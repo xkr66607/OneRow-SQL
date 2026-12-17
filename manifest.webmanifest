@@ -1,0 +1,19 @@
+{
+  "name": "拾问 · 个人学习工作台",
+  "short_name": "拾问",
+  "id": "./",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "lang": "zh-CN",
+  "theme_color": "#0c5446",
+  "background_color": "#f8f9f4",
+  "icons": [
+    {
+      "src": "./mark.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any"
+    }
+  ]
+}
