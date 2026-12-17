@@ -31,6 +31,17 @@ for (const file of [
   'core/src/main/kotlin/cn/shiwen/core/Models.kt',
   'server/.env.example',
   'server/index.mjs',
+  'server/learning/contrast.mjs',
+  'web/index.html',
+  'web/package-lock.json',
+  'web/scripts/prepare.mjs',
+  'web/scripts/offline.mjs',
+  'web/scripts/sw.template.js',
+  'web/public/mark.svg',
+  'web/src/main.tsx',
+  'web/src/storage.ts',
+  'web/src/phone.ts',
+  'web/tests/web_harness.py',
   'LICENSE',
 ]) {
   assert(statSync(join(root, file)).size > 0, file + ' is empty')

@@ -23,3 +23,9 @@
 - [JUnit 4](https://github.com/junit-team/junit4) 和 AndroidX Test 只用于测试。实际依赖版本以 [app/build.gradle](app/build.gradle) 和 [core/build.gradle](core/build.gradle) 为准。
 
 Node 网关使用内置模块。仓库不包含 DeepSeek 或 Ollama 的模型权重、服务器密钥、机构课件或真实学生数据。示例中的报道、人物、档案与答卷是为教学编写的虚构材料。
+
+## 网页版
+
+- [React 与 React DOM](https://github.com/facebook/react) 和 [Zod](https://github.com/colinhacks/zod) 使用 MIT 许可。图标来自 [Lucide](https://github.com/lucide-icons/lucide)，采用 ISC 许可，部分图标保留 Feather 的 MIT 声明。
+- [PDF.js](https://github.com/mozilla/pdf.js)、[Tesseract.js 及其内核](https://github.com/naptha/tesseract.js) 使用 Apache-2.0 许可。PDF 字体、颜色配置及解码器随原目录保留各自的声明。浏览器本机识别使用上面列出的两份 traineddata。
+- 依赖版本见 [Web 锁文件](web/package-lock.json)。生产构建在“设置与隐私 → 关于拾问”提供第三方许可与资源声明。模型服务口令及厂商密钥均不包含在静态包内。

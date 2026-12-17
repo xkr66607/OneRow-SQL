@@ -1,0 +1,411 @@
+import { useState, useEffect, useRef } from 'react'
+import { Send } from 'lucide-react'
+import { ask, modes, type ResponseData } from './service.ts'
+import { matchingBases, localContrast } from './comparison.ts'
+import {
+  sentences,
+  begin,
+  withHelp,
+  reviewAnswer,
+  type Entry,
+  type Mode,
+  type Transfer,
+} from './model.ts'
+import { Banner, Modal, Input, errorText, useApp, Spinner } from './ui.tsx'
+
+export function TransferForm({
+  entry: e,
+  close,
+  proposed,
+}: {
+  entry: Entry
+  close: () => void
+  proposed?: Transfer
+}) {
+  const { edit, notice } = useApp()
+  const [p, setP] = useState(proposed?.prompt || e.transfer?.prompt || ''),
+    [f, setF] = useState(proposed?.focus || e.transfer?.focus || ''),
+    [k, setK] = useState(proposed?.key || e.transfer?.key || '')
+  const [ok, check] = useState(false)
+  const [round, setRound] = useState(0)
+  const [authorship, origin] = useState(proposed?.source || e.transfer?.source || 'me')
+  const example = localContrast(e, round)
+  function vary() {
+    if (!example) return
+    if (
+      (p || f || k) &&
+      !window.confirm('将替换本窗口的题目、条件和参考思路，保存前不会影响已关联的换题。继续吗？')
+    )
+      return
+    setP(example.prompt)
+    setF(example.focus)
+    setK(example.key)
+    origin('rule')
+    setRound(round + 1)
+    check(false)
+  }
+  return (
+    <Modal title="准备一道换题" onClose={close}>
+      <small>保留原来想学会的内容，换一个对象、条件或场景。作答前只展示新问题。</small>
+      {example && (
+        <Banner>
+          原材料中上月和去年同月的数量相同，算对数字仍可能选错分母。
+          <br />
+          <button className="link" onClick={vary}>
+            {round ? '再换一组条件' : '用本机规则生成不同基数的换题'}
+          </button>
+        </Banner>
+      )}
+      {authorship === 'rule' && (
+        <small>规则生成的练习数据。请核对月份、单位与计算结果，可自行改题。</small>
+      )}
+      <Input
+        label="新情境与问题"
+        value={p}
+        set={(v) => {
+          setP(v)
+          check(false)
+        }}
+        multi={3}
+      />
+      {matchingBases(p, e.prompt) && (
+        <Banner tone="warn">
+          本机检查 ·
+          上月和去年同月的数值相同，选错分母也可能算对。可以改一个基数并复算参考，或保留题目、要求解释比较依据。
+        </Banner>
+      )}
+      <Input
+        label="要检验的条件"
+        placeholder="例如 哪个条件改变后，原先的结论不再成立？"
+        value={f}
+        set={(v) => {
+          setF(v)
+          check(false)
+        }}
+        max={320}
+      />
+      <Input
+        label="核对后的参考思路"
+        value={k}
+        set={(v) => {
+          setK(v)
+          check(false)
+        }}
+        multi={3}
+      />
+      <label className="toggle">
+        <input type="checkbox" checked={ok} onChange={(v) => check(v.target.checked)} />
+        我已核对题目、条件和参考思路，题面没有泄露答案
+      </label>
+      {e.draft?.variation && <Banner tone="warn">先完成当前换题草稿，再修改关联。</Banner>}
+      <button
+        className="primary"
+        disabled={
+          !ok ||
+          !f.trim() ||
+          !p.trim() ||
+          !k.trim() ||
+          p.trim() === e.prompt.trim() ||
+          e.draft?.variation
+        }
+        onClick={async () => {
+          if (
+            await edit(e, (x) => ({
+              ...x,
+              transfer: {
+                prompt: p.trim(),
+                focus: f.trim(),
+                key: k.trim(),
+                source: authorship,
+              },
+            }))
+          ) {
+            notice('已关联。原题作答和换题答卷分开记录。')
+            close()
+          }
+        }}
+      >
+        关联到这条疑问
+      </button>
+    </Modal>
+  )
+}
+export function ChatReview({
+  entry: e,
+  chat: c,
+  response = false,
+}: {
+  entry: Entry
+  chat: Entry['chat'][number]
+  response?: boolean
+}) {
+  const { edit, notice } = useApp()
+  const [busy, wait] = useState(false)
+  const [note, write] = useState(c.comment ?? '')
+  const [editing, show] = useState(false)
+  const changed = !!c.version && c.version !== e.version
+  async function mark(pending: boolean) {
+    if (busy || e.local) return
+    wait(true)
+    const ok = await edit(e, (item) => reviewAnswer(item, c.at, pending, note))
+    wait(false)
+    if (ok) {
+      show(false)
+      notice(
+        pending
+          ? '已加入「复习计划 → 待核实」。原有安排不变。'
+          : '已结束这条核实，保留原回答和备注。',
+      )
+    }
+  }
+  return (
+    <>
+      <div className={response ? 'evidence-split' : 'stack'}>
+        <div>
+          <h3>{c.provider === '网关规则换题' ? '换题检查' : '模型回答'}</h3>
+          <p className="prose">{c.answer}</p>
+        </div>
+        <div>
+          <h3>当时引用的原句</h3>
+          {c.source ? (
+            <blockquote className="prose">{c.source}</blockquote>
+          ) : (
+            <Banner tone="warn">模型没有给出可核对的原句。</Banner>
+          )}
+        </div>
+      </div>
+      <small>
+        {changed
+          ? '材料版本已更新，请对照最新原文。'
+          : '请核对回答是否能从原句推出，特别是数字、条件和因果关系。'}
+      </small>
+      {c.pending && <Banner tone="warn">这条回答待核实。保留原始记录，复习安排不变。</Banner>}
+      {!editing && c.comment && <p className="prose">核对备注 · {c.comment}</p>}
+      {editing ? (
+        <>
+          <Input
+            label="想核对的地方"
+            optional
+            multi={2}
+            value={note}
+            set={write}
+            max={500}
+            placeholder="哪一句缺少依据？可以留给老师或自己确认。"
+          />
+          <div className="row wrap">
+            <button className="primary" disabled={busy} onClick={() => mark(true)}>
+              {c.pending ? '保存核对备注' : '加入待核实'}
+            </button>
+            <button
+              className="textbutton"
+              disabled={busy}
+              onClick={() => {
+                show(false)
+                write(c.comment ?? '')
+              }}
+            >
+              取消
+            </button>
+          </div>
+        </>
+      ) : (
+        <div className="row wrap">
+          <button className="link" onClick={() => show(true)}>
+            {c.pending ? '编辑核对备注' : '这条回答存疑'}
+          </button>
+          {c.pending && (
+            <button className="outline" disabled={busy} onClick={() => mark(false)}>
+              结束核实
+            </button>
+          )}
+        </div>
+      )}
+    </>
+  )
+}
+
+export function Coach({ entry: e, close }: { entry: Entry; close: () => void }) {
+  const { server, go, edit } = useApp()
+  const source = sentences(e.text)
+  const [picked, set] = useState<string[]>(source[0] ? [source[0].id] : []),
+    [mode, select] = useState<Mode>('hint')
+  const [q, question] = useState(e.prompt.slice(0, 600)),
+    [confirm, review] = useState(false)
+  const [answer, result] = useState<ResponseData & { at: number }>(),
+    [error, fail] = useState(''),
+    [busy, wait] = useState(false)
+  const current = answer && e.chat.find((c) => c.at === answer.at)
+  const ctrl = useRef<AbortController | null>(null)
+  const [proposal, propose] = useState<Transfer>()
+  const selected = source.filter((v) => picked.includes(v.id))
+  function cancel() {
+    ctrl.current?.abort()
+    close()
+  }
+  useEffect(() => () => ctrl.current?.abort(), [])
+  async function send() {
+    if (!server || e.local || !confirm || busy) return
+    wait(true)
+    fail('')
+    const ac = new AbortController()
+    ctrl.current = ac
+    const timer = window.setTimeout(() => ac.abort(), 90000)
+    try {
+      const response = await ask(server, mode, q, selected, ac.signal)
+      if (ac.signal.aborted) return
+      const chat = {
+        at: Math.max(Date.now(), (e.chat.at(-1)?.at ?? 0) + 1),
+        version: e.version,
+        question: q,
+        answer: response.answer,
+        source: selected
+          .filter((x) => response.citations.includes(x.id))
+          .map((s) => s.id + ' ' + s.text)
+          .join('\n'),
+        provider: response.provider,
+      }
+      if (
+        !(await edit(e, (x) => ({
+          ...x,
+          chat: [...x.chat, chat],
+          draft:
+            mode === 'transfer'
+              ? x.draft
+              : withHelp(x.draft ?? begin(x, false), mode === 'hint' ? 'hint' : 'read'),
+        })))
+      )
+        throw Error('资料有变化。请核对当前版本后再试。')
+      result({ ...response, at: chat.at })
+    } catch (err) {
+      fail(
+        ac.signal.aborted
+          ? '已中止请求。记录仍在资料库。'
+          : err instanceof TypeError
+            ? '未连接到网关。检查网络、服务地址和站点授权，或改用本机提示。'
+            : errorText(err),
+      )
+    } finally {
+      window.clearTimeout(timer)
+      wait(false)
+    }
+  }
+  if (proposal) return <TransferForm entry={e} close={close} proposed={proposal} />
+  return (
+    <Modal title="结合原文问 AI" onClose={cancel} wide>
+      {e.local ? (
+        <Banner>这条资料仅限本机，不能发给模型。</Banner>
+      ) : !server ? (
+        <>
+          <Banner>
+            还没有连接模型。可以直接使用本机提示、自己制卡或手动准备换题。疑问已在本地保存。
+          </Banner>
+          <button className="outline" onClick={() => go('settings/' + e.id)}>
+            查看模型设置
+          </button>
+        </>
+      ) : !source.length ? (
+        <Banner>没有可发送的原句。请先在详情里补充材料文字，不会发送图片或录音。</Banner>
+      ) : answer && current ? (
+        <>
+          <span className="pill">
+            {answer.provider === '网关规则换题'
+              ? '网关规则换题 · 使用虚构数据'
+              : '模型生成 · ' + answer.provider}
+          </span>
+          <ChatReview entry={e} chat={current} response />
+          {!current.pending && current.source && answer.next && answer.reference && (
+            <>
+              <h3>待核对的练习草稿</h3>
+              <p>{answer.next}</p>
+              <p>参考思路 · {answer.reference}</p>
+              <button
+                className="primary"
+                onClick={() =>
+                  propose({
+                    prompt: answer.next,
+                    key: answer.reference,
+                    focus: answer.answer,
+                    source: answer.provider === '网关规则换题' ? 'rule' : 'model',
+                  })
+                }
+              >
+                检查并关联换题
+              </button>
+            </>
+          )}
+          <button className="outline" onClick={close}>
+            回到疑问
+          </button>
+        </>
+      ) : (
+        <>
+          {!confirm ? (
+            <>
+              <div className="tabs">
+                {(['hint', 'explain', 'transfer'] as Mode[]).map((t) => (
+                  <button aria-pressed={mode === t} key={t} onClick={() => select(t)}>
+                    {modes[t]}
+                  </button>
+                ))}
+              </div>
+              <Input label="要问的问题" multi={2} value={q} set={question} max={600} />
+              <strong>选择 1 至 4 句材料</strong>
+              <div className="quotes">
+                {source.map((s) => (
+                  <label className="quote" key={s.id}>
+                    <input
+                      type="checkbox"
+                      checked={picked.includes(s.id)}
+                      disabled={!picked.includes(s.id) && picked.length === 4}
+                      onChange={(v) =>
+                        set((old) =>
+                          v.target.checked ? [...old, s.id] : old.filter((id) => id !== s.id),
+                        )
+                      }
+                    />
+                    <span>{s.id}</span>
+                    {s.text}
+                  </label>
+                ))}
+              </div>
+              <button
+                className="primary"
+                disabled={!q.trim() || !picked.length}
+                onClick={() => review(true)}
+              >
+                预览发送范围
+              </button>
+            </>
+          ) : (
+            <>
+              <span className="pill">{modes[mode]}</span>
+              <strong>{q}</strong>
+              {selected.map((s) => (
+                <blockquote key={s.id}>
+                  {s.id} {s.text}
+                </blockquote>
+              ))}
+              <Banner>
+                仅把上面的问题、原句和请求类型发往 {server.url}
+                。网关可能转交给模型服务商。收到回答后会留下帮助记录，不会改写成绩。
+              </Banner>
+              {error && <Banner tone="bad">{error}</Banner>}
+              <div className="row wrap">
+                <button className="primary" disabled={busy} onClick={send}>
+                  {busy ? <Spinner /> : <Send />}
+                  {busy ? '等待模型…' : '确认本次发送'}
+                </button>
+                <button className="outline" disabled={busy} onClick={() => review(false)}>
+                  修改范围
+                </button>
+                <button className="textbutton" onClick={cancel}>
+                  {busy ? '停止请求' : '先不用'}
+                </button>
+              </div>
+            </>
+          )}
+        </>
+      )}
+    </Modal>
+  )
+}

@@ -1,0 +1,571 @@
+import { useState, useEffect } from 'react'
+import {
+  ArrowRight,
+  CalendarDays,
+  Ellipsis,
+  Lightbulb,
+  LockKeyhole,
+  Pin,
+  Play,
+  RefreshCw,
+  Sparkles,
+  Star,
+  Trash2,
+} from 'lucide-react'
+import { Original } from './media.tsx'
+import { Coach, TransferForm, ChatReview } from './coach.tsx'
+import { Banner, Input, Modal, Plan, Title, errorText, useApp } from './ui.tsx'
+import {
+  aidLabel,
+  begin,
+  day,
+  hasSecond,
+  hint,
+  kinds,
+  location,
+  nice,
+  planLabels,
+  previewCorrection,
+  resultLabel,
+  selfLabel,
+  stamp,
+  tasks,
+  withHelp,
+  type Entry,
+} from './model.ts'
+
+function Correct({ entry: e, close }: { entry: Entry; close: () => void }) {
+  const { edit, notice } = useApp()
+  const [value, set] = useState(''),
+    [reason, explain] = useState(''),
+    [preview, show] = useState<Entry>(),
+    [error, fail] = useState('')
+  function check() {
+    try {
+      show(previewCorrection(e, value, reason))
+      fail('')
+    } catch (err) {
+      fail(errorText(err))
+    }
+  }
+  return (
+    <Modal title="更正参考答案" onClose={close}>
+      {preview ? (
+        <>
+          <Banner>{preview.revisions.at(-1)?.impact}</Banner>
+          <p>只处理这条疑问。旧答、原来用过的提示、其他材料和手动计划都保留。</p>
+          <details open>
+            <summary>查看更正依据</summary>
+            <p>旧参考 · {e.term || '未设定'}</p>
+            <p>新参考 · {preview.term}</p>
+            <p>{reason}</p>
+          </details>
+          <div className="row wrap">
+            <button
+              className="primary"
+              onClick={async () => {
+                if (await edit(e, () => preview)) {
+                  close()
+                  notice('更正已保存，原始作答仍可查阅')
+                }
+              }}
+            >
+              确认更正
+            </button>
+            <button className="outline" onClick={() => show(undefined)}>
+              返回修改
+            </button>
+          </div>
+        </>
+      ) : (
+        <>
+          <p>当前参考 · {e.term || '还没有参考答案'}</p>
+          <Input
+            label="更正后的参考"
+            value={value}
+            set={set}
+            multi={2}
+            max={e.kind === 'cloze' ? 80 : 1600}
+          />
+          <Input
+            label="更正依据"
+            value={reason}
+            set={explain}
+            multi={2}
+            placeholder="例如 教师更正了哪一行、哪一项数据…"
+          />
+          {e.kind === 'cloze' && <small>只支持单一位置的原词更正。原始图片或 PDF 保持不变。</small>}
+          {error && <Banner tone="bad">{error}</Banner>}
+          <button
+            className="primary"
+            disabled={!value.trim() || !reason.trim() || e.term === value.trim()}
+            onClick={check}
+          >
+            预览影响
+          </button>
+        </>
+      )}
+    </Modal>
+  )
+}
+export default function Detail({ entry: e }: { entry: Entry }) {
+  const { lib, go, save, edit, notice } = useApp()
+  const [modal, show] = useState(''),
+    [note, write] = useState(e.note),
+    [text, source] = useState(e.text)
+  const [reveal, setReveal] = useState(false),
+    [tip, showTip] = useState(false)
+  const close = () => show('')
+  const pinned = e.id === lib.pinned,
+    has = e.attempts.length > 0
+  const last = e.attempts.at(-1)
+  const latest = e.revisions.at(-1)
+  const help = e.kind === 'cloze' || e.kind === 'cover' || !!e.draft
+  const active = !e.archived && !e.verify && !last?.dispute
+  useEffect(() => {
+    if (e.id !== lib.resume && !e.archived) void save((d) => ({ ...d, resume: e.id }))
+  }, [e.id])
+  async function assistance(kind: 'read' | 'hint') {
+    if (!active) return true
+    const draft = withHelp(e.draft ?? begin(e, false), kind)
+    return edit(e, (x) => ({ ...x, draft }))
+  }
+  const actions = (
+    <div className="row wrap">
+      {active ? (
+        <>
+          <button className="primary" onClick={() => go('test/' + e.id)}>
+            <Play />
+            {e.draft ? '继续作答' : !has ? '先自己试试' : hasSecond(e) ? '换题再试' : '再次自测'}
+          </button>
+          <button
+            className="outline"
+            onClick={async () => {
+              if (tip || (await assistance('hint'))) showTip(!tip)
+            }}
+          >
+            <Lightbulb />
+            {tip ? '收起提示' : '提示一步'}
+          </button>
+          <button className="outline" onClick={() => show('ai')}>
+            <Sparkles />问 AI
+          </button>
+        </>
+      ) : e.archived ? (
+        <button className="primary" onClick={() => edit(e, (x) => ({ ...x, archived: false }))}>
+          恢复到学习中
+        </button>
+      ) : (
+        <button className="primary" onClick={() => show('verify')}>
+          复核记录
+        </button>
+      )}
+    </div>
+  )
+  return (
+    <>
+      <Title title={e.archived ? '存档详情' : '疑问详情'} back="library">
+        <button
+          className={'icon' + (pinned ? ' on' : '')}
+          title="固定到今日"
+          aria-label={pinned ? '取消固定' : '固定到今日'}
+          aria-pressed={pinned}
+          disabled={e.archived}
+          onClick={async () => {
+            if (await save((d) => ({ ...d, pinned: pinned ? '' : e.id })))
+              notice(pinned ? '已取消固定' : '已固定在今日的「继续上次」')
+          }}
+        >
+          <Pin />
+        </button>
+        <button
+          className={'icon' + (e.favorite ? ' on' : '')}
+          aria-label={e.favorite ? '取消收藏' : '收藏'}
+          aria-pressed={e.favorite}
+          onClick={() =>
+            edit(e, (x) => ({
+              ...x,
+              favorite: !x.favorite,
+              due: { ...x.due, star: x.favorite ? '' : x.due.star },
+            }))
+          }
+        >
+          <Star />
+        </button>
+        <button className="outline" onClick={() => show('manage')}>
+          <Ellipsis />
+          管理
+        </button>
+      </Title>
+      <div className="workgrid">
+        <div className="stack">
+          <section className="sheet stack">
+            <div className="row wrap">
+              <span className="pill">{e.course}</span>
+              <small>
+                {kinds[e.kind]} · {stamp(e.created)}
+              </small>
+              {e.local && (
+                <small className="row">
+                  <LockKeyhole size={13} />
+                  仅本机
+                </small>
+              )}
+            </div>
+            <h2 className="question">{e.prompt}</h2>
+            {latest && <Banner>{latest.impact}</Banner>}
+            {(e.verify || last?.dispute) && (
+              <Banner tone="warn">此题提醒已暂停，核实后再恢复。{last?.dispute}</Banner>
+            )}
+            {!e.local && e.chat.some((c) => c.pending) && (
+              <button
+                className="link"
+                onClick={() =>
+                  document.getElementById('coach-history')?.scrollIntoView({ block: 'start' })
+                }
+              >
+                有模型回答待核实，查看引用
+              </button>
+            )}
+            {actions}
+            {tip && <Banner>本机规则 · {hint(e, e.draft?.variation)}</Banner>}
+            {e.draft && (
+              <small>这次作答 · {aidLabel[e.draft.help]}。保存草稿后，可从首页继续。</small>
+            )}
+          </section>
+          <section className="sheet stack">
+            <div className="sectionhead">
+              <h2>当时的材料</h2>
+              <small>{location(e)}</small>
+            </div>
+            {help && !reveal && active ? (
+              <>
+                <p>为了让你能独立作答，原文和旧依据暂时收起。展开会记录这次看过原文。</p>
+                <button
+                  className="soft"
+                  onClick={async () => {
+                    if (await assistance('read')) setReveal(true)
+                  }}
+                >
+                  查看原文
+                </button>
+              </>
+            ) : (
+              <>
+                {e.media && <Original m={e.media} />}
+                {e.text && <blockquote>{e.text}</blockquote>}
+                {!e.media && !e.text && <p>这条疑问还没有原材料。可以补上原文，方便以后找回。</p>}
+                {!e.media && e.text && <small>本条保存了文字，没有可回跳的原图。</small>}
+                {e.kind !== 'cloze' && (
+                  <button
+                    className="link"
+                    onClick={() => {
+                      source(e.text)
+                      show('append')
+                    }}
+                  >
+                    {e.text ? '补充新原句' : '添加原文'}
+                  </button>
+                )}
+                {help && active && (
+                  <button className="link" onClick={() => setReveal(false)}>
+                    收起原文
+                  </button>
+                )}
+              </>
+            )}
+          </section>
+          <section className="sheet stack">
+            <h2>我的笔记</h2>
+            <textarea
+              placeholder="把这一处用自己的话说清楚…"
+              maxLength={30000}
+              aria-label="我的笔记"
+              rows={4}
+              value={note}
+              onChange={(t) => write(t.target.value)}
+            />
+            <button
+              className="soft"
+              disabled={note === e.note}
+              onClick={async () => {
+                if (await edit(e, (x) => ({ ...x, note }))) notice('笔记已保存')
+              }}
+            >
+              保存笔记
+            </button>
+          </section>
+          {e.phone && (
+            <section className="sheet stack">
+              <h2>安卓文字记录</h2>
+              <small>
+                手机端原件未带入。
+                {e.phone.history ? '下列历史仅供回看，不计入网页作答。' : '手机与网页各自保存。'}
+              </small>
+              {e.phone.history && (
+                <details>
+                  <summary>手机上的作答、修订与安排</summary>
+                  <p className="prose">{e.phone.history}</p>
+                </details>
+              )}
+            </section>
+          )}
+          {!e.local && e.chat.length > 0 && (
+            <section className="sheet stack">
+              <h2 id="coach-history">问答记录</h2>
+              {[...e.chat].reverse().map((c) => (
+                <details key={c.at} open={c.pending || undefined}>
+                  <summary>
+                    {c.pending ? '待核实 · ' : ''}
+                    {c.question} · {stamp(c.at)}
+                  </summary>
+                  <div className="stack">
+                    <small>
+                      {c.provider === '网关规则换题' ? c.provider : '模型生成 · ' + c.provider}
+                    </small>
+                    <ChatReview entry={e} chat={c} />
+                  </div>
+                </details>
+              ))}
+            </section>
+          )}
+          {e.revisions.length > 0 && (
+            <section className="sheet stack">
+              <h2>更正依据</h2>
+              {[...e.revisions].reverse().map((r, i) => (
+                <details key={r.at}>
+                  <summary>
+                    第 {e.version - i} 版 · {stamp(r.at)}
+                  </summary>
+                  <p>
+                    {r.before} → {r.after}
+                  </p>
+                  <p>{r.reason}</p>
+                  <p>{r.impact}</p>
+                  {r.original && <blockquote>{r.original}</blockquote>}
+                </details>
+              ))}
+            </section>
+          )}
+        </div>
+        <div className="stack">
+          <section className="sheet stack">
+            <div className="sectionhead">
+              <h2>复习安排</h2>
+              {!e.archived && (
+                <button className="link" onClick={() => show('plan')}>
+                  <CalendarDays />
+                  改期
+                </button>
+              )}
+            </div>
+            {tasks(e).map(([k, d]) => (
+              <div key={k} className="sectionhead">
+                <span>{planLabels[k]}</span>
+                <b>{nice(d)}</b>
+              </div>
+            ))}
+            {!tasks(e).length && (
+              <p>{e.archived ? '存档内容不进入复习。' : '这条疑问还没有安排日期。'}</p>
+            )}
+            {active && (
+              <>
+                <button
+                  className="soft block"
+                  onClick={async () => {
+                    const d = new Date()
+                    d.setDate(d.getDate() + 1)
+                    if (await edit(e, (x) => ({ ...x, due: { ...x.due, manual: day(d) } })))
+                      notice('已加入明天的复习')
+                  }}
+                >
+                  <CalendarDays />
+                  加入明天
+                </button>
+                <hr />
+                <h3>{e.transfer ? '已准备一道换题' : '想检验自己是否理解？'}</h3>
+                <small>
+                  {e.transfer
+                    ? '完成原题后可以独立换题，答卷分开保存。'
+                    : '把原题换个情境。可自己写，也可让模型先起草。'}
+                </small>
+                <button className="outline block" onClick={() => show('transfer')}>
+                  <RefreshCw />
+                  {e.transfer ? '查看或调整换题' : '准备一道换题'}
+                </button>
+              </>
+            )}
+          </section>
+          <section className="sheet stack">
+            <div className="sectionhead">
+              <h2>作答记录</h2>
+              <span className="pill">{e.attempts.length} 次</span>
+            </div>
+            {!has && <p>提交后可在这里比较原题和换题时用了哪些帮助。</p>}
+            {[...e.attempts].reverse().map((a) => (
+              <details className="attempt" key={a.id}>
+                <summary>
+                  {a.variation ? '换题' : '原题'} · {aidLabel[a.help]}
+                  <small>
+                    {stamp(a.at)} · {a.dispute ? '待核实' : selfLabel[a.self]}
+                  </small>
+                </summary>
+                <p>{a.prompt}</p>
+                <p>{a.response}</p>
+                {a.why && <p>理由 · {a.why}</p>}
+                <p>
+                  {a.changed ? '更正后 · ' : ''}
+                  {resultLabel[a.verdict]}
+                </p>
+                {a.dispute && <p>异议 · {a.dispute}</p>}
+              </details>
+            ))}
+          </section>
+          <button className="link" onClick={() => show('correct')}>
+            老师更正了答案？核对影响 <ArrowRight />
+          </button>
+        </div>
+      </div>
+      {modal === 'ai' && <Coach entry={e} close={close} />}
+      {modal === 'transfer' && <TransferForm entry={e} close={close} />}
+      {modal === 'plan' && <Plan entry={e} close={close} />}
+      {modal === 'correct' && <Correct entry={e} close={close} />}
+      {modal === 'append' && (
+        <Modal title="补充材料原句" onClose={close}>
+          <Input
+            label="材料原文"
+            value={text}
+            set={source}
+            multi={6}
+            max={30000}
+            help="用于补充上下文。若参考本身改变，请单独更正答案。"
+          />
+          <button
+            className="primary"
+            disabled={!text.trim()}
+            onClick={async () => {
+              if (await edit(e, (x) => ({ ...x, text }))) close()
+            }}
+          >
+            保存材料
+          </button>
+        </Modal>
+      )}
+      {modal === 'verify' && (
+        <Modal title="复核记录" onClose={close}>
+          <p>{last?.dispute || '参考已更正。请先核对题面、原答和新参考是否仍然对应。'}</p>
+          <blockquote>
+            {last?.response} · {e.term || '无固定参考'}
+          </blockquote>
+          <button className="outline" onClick={() => show('correct')}>
+            再次更正
+          </button>
+          <button
+            className="primary"
+            onClick={async () => {
+              if (
+                await edit(e, (x) => ({
+                  ...x,
+                  verify: false,
+                  attempts: x.attempts.map((a) =>
+                    a.id === last?.id
+                      ? { ...a, remarks: a.remarks + ' 已复核 ' + a.dispute, dispute: '' }
+                      : a,
+                  ),
+                }))
+              )
+                close()
+            }}
+          >
+            已核实，恢复原计划
+          </button>
+        </Modal>
+      )}
+      {modal === 'manage' && (
+        <Modal title="管理这条疑问" onClose={close}>
+          <p>
+            {e.course} · 创建于 {stamp(e.created)}
+          </p>
+          <button
+            className="outline"
+            onClick={async () => {
+              if (await edit(e, (x) => ({ ...x, local: !x.local }))) close()
+            }}
+          >
+            {e.local ? '允许按次确认 AI 发送' : '设为仅本机，禁止发送给 AI'}
+          </button>
+          {e.chat.length > 0 && (
+            <small>
+              设为仅本机后，问答历史会隐藏并保留在本机。再次允许后可查看历史，发送仍需逐次确认。
+            </small>
+          )}
+          <button className="outline" onClick={() => show('correct')}>
+            更正参考答案
+          </button>
+          <button
+            className="outline"
+            onClick={async () => {
+              if (await edit(e, (x) => ({ ...x, archived: !x.archived }))) close()
+            }}
+          >
+            {e.archived ? '恢复到学习中' : '存档并暂停复习'}
+          </button>
+          {e.draft && (
+            <button className="textbutton" onClick={() => show('discard')}>
+              放弃本次草稿
+            </button>
+          )}
+          <button className="textbutton danger" onClick={() => show('delete')}>
+            <Trash2 />
+            删除这条记录
+          </button>
+        </Modal>
+      )}
+      {modal === 'discard' && (
+        <Modal title="放弃本次作答？" onClose={close}>
+          <p>会移除本次未提交的文字和提示状态。先前已提交的答卷仍保留。</p>
+          <button
+            className="primary danger"
+            onClick={async () => {
+              if (await edit(e, (x) => ({ ...x, draft: null }))) {
+                showTip(false)
+                setReveal(false)
+                close()
+              }
+            }}
+          >
+            确认放弃
+          </button>
+        </Modal>
+      )}
+      {modal === 'delete' && (
+        <Modal title="确认删除？" onClose={close}>
+          <p>本条疑问、答卷和最后一份引用的附件将从浏览器移除。删除后无法撤销。</p>
+          <div className="row">
+            <button className="outline" onClick={close}>
+              取消
+            </button>
+            <button
+              className="primary danger"
+              onClick={async () => {
+                if (
+                  await save((d) => ({
+                    ...d,
+                    entries: d.entries.filter((x) => x.id !== e.id),
+                    pinned: d.pinned === e.id ? '' : d.pinned,
+                    resume: d.resume === e.id ? '' : d.resume,
+                  }))
+                ) {
+                  go('library')
+                  notice('已从本机删除')
+                }
+              }}
+            >
+              确认删除
+            </button>
+          </div>
+        </Modal>
+      )}
+    </>
+  )
+}

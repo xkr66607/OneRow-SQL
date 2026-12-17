@@ -55,9 +55,17 @@ export function createGateway({
   parallel = 2,
   timeout = 85000,
   clock = Date.now,
+  webOrigin = "",
 }) {
   if (!/^[!-~]{24,256}$/.test(token || '') || token.startsWith('sk-'))
     throw Error('Set a separate random STUDY_TOKEN (24–256 ASCII characters)')
+  // CORS only controls browser access. All real requests still require the bearer token.
+  if (webOrigin) {
+    const u = new URL(webOrigin)
+    const local = u.protocol === 'http:' && ['127.0.0.1', 'localhost'].includes(u.hostname)
+    if (u.origin !== webOrigin || u.hostname.includes('*') || (!local && u.protocol !== 'https:'))
+      throw Error('STUDY_WEB_ORIGIN must be one exact HTTPS origin or a local development origin')
+  }
   const expected = digest('Bearer ' + token)
   let busy = 0,
     count = 0,
@@ -67,6 +75,27 @@ export function createGateway({
     { maxHeaderSize: 8192, requestTimeout: 15000, headersTimeout: 10000 },
     async (req, res) => {
       if (req.url === '/healthz' && req.method === 'GET') return respond(res, 200, { ready: true })
+      const origin = req.headers.origin
+      if (req.url === '/v1/help' && origin !== undefined) {
+        res.setHeader('vary', 'Origin')
+        if (!webOrigin || origin !== webOrigin) return respond(res, 403, { error: 'origin_denied' })
+        res.setHeader('access-control-allow-origin', webOrigin)
+        if (req.method === 'OPTIONS') {
+          const names = (req.headers['access-control-request-headers'] || '')
+            .toLowerCase().split(',').map(s => s.trim()).filter(Boolean)
+          if (req.headers['access-control-request-method'] !== 'POST' ||
+            names.some(name => !['content-type','authorization'].includes(name))) {
+            return respond(res,403,{error:'preflight_denied'})
+          }
+          res.writeHead(204,{
+            'access-control-allow-methods':'POST',
+            'access-control-allow-headers':'Content-Type, Authorization',
+            'cache-control':'no-store',
+          })
+          res.end()
+          return
+        }
+      }
       if (req.url !== '/v1/help' || req.method !== 'POST')
         return respond(res, 404, { error: 'not_found' })
       if (!timingSafeEqual(digest(req.headers.authorization || ''), expected))

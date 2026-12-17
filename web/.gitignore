@@ -1,0 +1,6 @@
+dist/
+public/pack/
+*.tsbuildinfo
+.vite/
+.env.*
+artifacts/

@@ -171,3 +171,29 @@ test('material instructions remain text in the user message', async () => {
   })
   assert.equal((await model(q)).answer, ok.answer)
 })
+
+test('browser access is opt-in and does not affect native token auth',async t=>{
+ const {send}=await use(t)
+ assert.equal((await send(task,{origin:'https://local.test'})).status,403)
+ assert.equal((await send()).status,200)
+ for(const webOrigin of ['*','null','http://example.com','https://example.com/path','https://*.example.com','https://user@example.com'])
+   assert.throws(()=>createGateway({token,ask:generated,webOrigin}))
+})
+test('preflight is narrow and makes no provider call',async t=>{
+ const origin='http://127.0.0.1:5173'
+ let count=0
+ const {url,send}=await use(t,{webOrigin:origin,ask:()=>{count++;return generated()}})
+ const pre=(src,headers='authorization, content-type')=>fetch(url+'/v1/help',{method:'OPTIONS',headers:{origin:src,'access-control-request-method':'POST','access-control-request-headers':headers}})
+ const allowed=await pre(origin)
+ assert.equal(allowed.status,204)
+ assert.equal(allowed.headers.get('access-control-allow-origin'),origin)
+ assert.equal(allowed.headers.get('access-control-allow-credentials'),null)
+ assert.equal((await pre(origin,'X-Debug')).status,403)
+ assert.equal((await pre(origin+'0')).headers.get('access-control-allow-origin'),null)
+ assert.equal((await send(task,{origin,authorization:''})).status,401)
+ assert.equal(count,0)
+ const reply=await send(task,{origin})
+ assert.equal(reply.status,200)
+ assert.equal(reply.headers.get('access-control-allow-origin'),origin)
+ assert.equal(count,1)
+})

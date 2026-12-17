@@ -1,0 +1,317 @@
+import { useState, useRef, useEffect } from 'react'
+import { Lightbulb, Check, Clock3, Eye, ArrowRight, CalendarDays, RotateCcw } from 'lucide-react'
+import {
+  aidLabel,
+  begin,
+  hasSecond,
+  hint,
+  reflect,
+  resultLabel,
+  stamp,
+  submit,
+  withHelp,
+  type Entry,
+  type Draft,
+  type Mark,
+} from './model.ts'
+import { Banner, Input, Modal, Plan, Title, useApp, usePrevent } from './ui.tsx'
+import { Original } from './media.tsx'
+export default function Practice({ entry: e }: { entry: Entry }) {
+  const { edit, go, block, notice } = useApp()
+  const [d, set] = useState<Draft>(() => e.draft ?? begin(e))
+  const [finished, finish] = useState(''),
+    [evidence, explain] = useState(false),
+    [showHint, reveal] = useState(false)
+  const [modal, show] = useState(''),
+    [objection, object] = useState(''),
+    [busy, wait] = useState(false)
+  const [dirty, change] = useState(false)
+  const result = e.attempts.find((a) => a.id === finished),
+    back = 'item/' + e.id
+  const [autosave, auto] = useState('')
+  const timer = useRef(0)
+  const revision = useRef(0)
+  const [writing, setWriting] = useState(false)
+  usePrevent(!finished && dirty ? '答卷还未保存。确认离开？' : '')
+  function update(next: Draft) {
+    revision.current++
+    set(next)
+    change(true)
+    auto('正在保存草稿…')
+  }
+  async function saveDraft() {
+    window.clearTimeout(timer.current)
+    // Typing while IndexedDB is committing must not mark a newer draft as saved.
+    const snapshot = revision.current
+    setWriting(true)
+    const ok = await edit(e, (x) => ({ ...x, draft: d }))
+    setWriting(false)
+    if (revision.current !== snapshot) return false
+    if (ok) {
+      change(false)
+      auto('草稿已存到本机')
+    } else auto('草稿未保存')
+    return ok
+  }
+  useEffect(() => {
+    if (!dirty || finished || busy || writing) return
+    timer.current = window.setTimeout(() => {
+      void saveDraft()
+    }, 800)
+    return () => window.clearTimeout(timer.current)
+  }, [d, finished, busy, e.updated])
+  async function send() {
+    if (!d.response.trim() || busy) return
+    window.clearTimeout(timer.current)
+    wait(true)
+    const saved = submit(e, d)
+    if (await edit(e, () => saved)) {
+      block('')
+      change(false)
+      finish(saved.attempts.at(-1)!.id)
+      window.scrollTo(0, 0)
+    }
+    wait(false)
+  }
+  if (result) {
+    const reference = result.reference || e.text
+    return (
+      <div className="reading">
+        <Title title="作答反馈" back={back} />
+        <section className="sheet stack">
+          <div className="row">
+            <small>
+              {result.variation ? '换题' : '原题'} · {aidLabel[result.help]}
+            </small>
+          </div>
+          <h2 className="question">
+            {result.dispute ? '已暂停判断，等待核实' : resultLabel[result.verdict]}
+          </h2>
+          {result.changed && <Banner>参考已有更正，请查看当时的判断记录。</Banner>}
+          <h3>我的作答</h3>
+          <p className="prose">{result.response}</p>
+          {result.why && <p>理由 · {result.why}</p>}
+          {reference && (
+            <>
+              <h3>{result.reference ? '参考思路' : '材料原文'}</h3>
+              <blockquote>{reference}</blockquote>
+            </>
+          )}
+          {e.media && !result.variation && e.kind === 'cover' && <Original m={e.media} />}
+          {result.verdict === 'open' && !reference && (
+            <p>没有写入参考答案。可以从疑问详情对照原件或补充参考。</p>
+          )}
+          <details>
+            <summary>查看判断依据</summary>
+            <p>{result.prompt}</p>
+            <p>
+              {stamp(result.at)} · 第 {result.version} 版
+            </p>
+            <p>
+              {result.verdict === 'open'
+                ? '开放问题由本人对照原文自评，系统不推断成绩。'
+                : '本机按原词比对，只忽略首尾空格。'}
+              {result.help === 'none' ? '未在此次作答中使用帮助。' : '已保留帮助情况。'}
+            </p>
+          </details>
+          {result.variation && e.attempts.some((a) => !a.variation) && (
+            <div className="comparison">
+              {[[...e.attempts].reverse().find((a) => !a.variation)!, result].map((a) => (
+                <div key={a.id}>
+                  <small>
+                    {a.variation ? '换题' : '上次原题'} · {stamp(a.at)}
+                  </small>
+                  <strong>{aidLabel[a.help]}</strong>
+                  <p>{a.response}</p>
+                </div>
+              ))}
+            </div>
+          )}
+          {!result.dispute && (
+            <>
+              <h3>现在感觉如何？</h3>
+              <div className="tabs">
+                {(
+                  [
+                    ['pass', '理解了'],
+                    ['retry', '还想再练'],
+                    ['open', '暂不判断'],
+                  ] as [Mark, string][]
+                ).map(([k, v]) => (
+                  <button
+                    key={k}
+                    aria-pressed={result.self === k}
+                    onClick={() => edit(e, (x) => reflect(x, k))}
+                  >
+                    {v}
+                  </button>
+                ))}
+              </div>
+              {(e.due.wrong || e.due.aid || e.due.practice) && (
+                <Banner>已根据本次情况安排复习。可调整日期或停止提醒。</Banner>
+              )}
+              <button className="link" onClick={() => show('dispute')}>
+                反馈有误？写下异议
+              </button>
+            </>
+          )}
+          <div className="row wrap">
+            <button className="primary" onClick={() => go(back)}>
+              回到疑问 <ArrowRight />
+            </button>
+            <button className="outline" onClick={() => show('plan')}>
+              <CalendarDays />
+              安排复习
+            </button>
+          </div>
+        </section>
+        {modal === 'plan' && <Plan entry={e} close={() => show('')} />}
+        {modal === 'dispute' && (
+          <Modal title="记录异议" onClose={() => show('')}>
+            <Input value={objection} set={object} label="我的说明" multi={3} />
+            <button
+              className="primary"
+              disabled={!objection.trim()}
+              onClick={async () => {
+                if (
+                  await edit(e, (x) => ({
+                    ...x,
+                    attempts: x.attempts.map((a) =>
+                      a.id === result.id ? { ...a, dispute: objection } : a,
+                    ),
+                  }))
+                ) {
+                  show('')
+                  notice('已列入待核实，提醒暂停')
+                }
+              }}
+            >
+              标为待核实
+            </button>
+          </Modal>
+        )}
+      </div>
+    )
+  }
+  if (e.archived || e.verify || e.attempts.at(-1)?.dispute)
+    return (
+      <div className="sheet stack">
+        <p>本条已存档或正在核实，暂不安排答题。</p>
+        <button className="outline" onClick={() => go(back)}>
+          查看材料
+        </button>
+      </div>
+    )
+  return (
+    <div className="reading">
+      <Title title="独立作答" back={back} />
+      <section className="sheet stack">
+        <div className="sectionhead">
+          <span className="pill">
+            {e.course} · {d.variation ? '换题' : '原题'}
+          </span>
+          <small>{aidLabel[d.help]}</small>
+        </div>
+        <h2 className="question">{d.prompt}</h2>
+        {e.kind === 'cover' && e.media && !d.variation && (
+          <Original m={e.media} covered={!evidence} />
+        )}
+        {hasSecond(e) && !e.draft && !dirty && !showHint && !evidence && (
+          <button className="link" onClick={() => set(begin(e, !d.variation))}>
+            <RotateCcw />
+            {d.variation ? '本次重做原题' : '改做换题'}
+          </button>
+        )}
+        <Input
+          label="我的答案"
+          value={d.response}
+          set={(response) => update({ ...d, response })}
+          multi={3}
+          placeholder="先写下自己的想法…"
+        />
+        <Input
+          label="为什么这样答？"
+          optional
+          value={d.why}
+          set={(why) => update({ ...d, why })}
+          multi={2}
+          placeholder="记录依据，方便以后找回自己的思路"
+        />
+        <div className="row wrap">
+          <button
+            className="textbutton"
+            onClick={() => {
+              update(withHelp(d, 'hint'))
+              reveal(true)
+            }}
+          >
+            <Lightbulb />
+            提示一步
+          </button>
+          <button className="textbutton" onClick={() => show('help')}>
+            <Eye />
+            {d.variation ? '查看参考思路' : '对照原文'}
+          </button>
+        </div>
+        {showHint && <Banner>本机提示 · {hint(e, d.variation)}</Banner>}
+        {evidence && (
+          <>
+            <blockquote>
+              {d.variation
+                ? e.transfer?.key
+                : e.text || e.term || '没有文字依据，回到疑问后可补充。'}
+            </blockquote>
+            {e.media && !d.variation && e.kind !== 'cover' && <Original m={e.media} />}
+          </>
+        )}
+        <hr />
+        <div className="row wrap">
+          <button
+            className="primary"
+            disabled={!d.response.trim() || busy || writing}
+            onClick={send}
+          >
+            <Check />
+            提交作答
+          </button>
+          <button
+            className="outline"
+            disabled={busy || writing}
+            onClick={async () => {
+              wait(true)
+              if (await saveDraft()) {
+                block('')
+                go('today')
+                notice('草稿已保存，回到「继续上次」续答')
+              } else wait(false)
+            }}
+          >
+            <Clock3 />
+            稍后继续
+          </button>
+          <small>{autosave}</small>
+        </div>
+      </section>
+      {modal === 'help' && (
+        <Modal title="查看后会留下帮助记录" onClose={() => show('')}>
+          <p>保留这份作答。下一次换题可以再独立试试。</p>
+          <div className="row">
+            <button
+              className="primary"
+              onClick={() => {
+                update(withHelp(d, 'read'))
+                explain(true)
+                show('')
+              }}
+            >
+              查看
+            </button>
+            <button className="outline" onClick={() => show('')}>
+              再想想
+            </button>
+          </div>
+        </Modal>
+      )}
+    </div>
+  )
+}
