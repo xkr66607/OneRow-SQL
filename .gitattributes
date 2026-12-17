@@ -1,0 +1,12 @@
+* text=auto eol=lf
+*.bat text eol=crlf
+*.jar binary
+*.png binary
+*.webp binary
+*.otf binary
+*.ttf binary
+*.wav binary
+*.traineddata binary
+*.zip binary
+# Keep license files byte-identical to the upstream distribution.
+THIRD_PARTY/*.txt -text linguist-vendored=true whitespace=-blank-at-eof

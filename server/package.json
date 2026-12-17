@@ -1,0 +1,13 @@
+{
+  "name": "shiwen-tutor-gateway",
+  "version": "1.0.0-beta.1",
+  "private": true,
+  "description": "Consent-scoped tutoring gateway for the Shiwen Android client",
+  "type": "module",
+  "engines": { "node": ">=22.14.0" },
+  "scripts": {
+    "start": "node --env-file-if-exists=.env index.mjs",
+    "test": "node --test",
+    "setup": "node setup.mjs"
+  }
+}

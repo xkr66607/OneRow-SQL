@@ -1,0 +1,643 @@
+package cn.shiwen.study
+
+import android.Manifest
+import android.annotation.SuppressLint
+import android.content.Context
+import android.content.pm.PackageManager
+import android.graphics.Bitmap
+import android.media.AudioFormat
+import android.media.AudioRecord
+import android.media.MediaRecorder
+import android.net.Uri
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.animation.*
+import androidx.compose.foundation.*
+import androidx.compose.foundation.gestures.detectDragGestures
+import androidx.compose.foundation.layout.*
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.outlined.*
+import androidx.compose.material3.*
+import androidx.compose.runtime.*
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.*
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.graphics.*
+import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.platform.*
+import androidx.compose.ui.semantics.*
+import androidx.compose.ui.text.*
+import androidx.compose.ui.text.font.*
+import androidx.compose.ui.text.input.*
+import androidx.compose.ui.text.style.*
+import androidx.compose.ui.unit.*
+import androidx.core.content.ContextCompat
+import androidx.core.content.FileProvider
+import androidx.core.graphics.createBitmap
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.compose.LifecycleEventEffect
+import cn.shiwen.core.*
+import java.io.ByteArrayOutputStream
+import java.io.File
+import java.util.concurrent.atomic.AtomicBoolean
+import kotlin.math.abs
+import kotlinx.coroutines.*
+
+@Composable
+fun Markable(
+    bitmap: Bitmap,
+    box: Box?,
+    covered: Boolean = false,
+    other: List<Box> = emptyList(),
+    onSelect: ((Box) -> Unit)? = null,
+) {
+    var moving by remember(bitmap) { mutableStateOf<Box?>(null) }
+    val r = moving ?: box
+    val update by rememberUpdatedState(onSelect)
+    Box(
+        Modifier.fillMaxWidth()
+            .clip(Mini)
+            .background(Mist)
+            .aspectRatio(bitmap.width.toFloat() / bitmap.height)
+            .then(
+                if (onSelect == null) Modifier
+                else
+                    Modifier.pointerInput(bitmap) {
+                        var from = Offset.Zero
+                        detectDragGestures(
+                            onDragStart = { from = it },
+                            onDragCancel = { moving = null },
+                            onDragEnd = {
+                                moving
+                                    ?.takeIf { it.w > .02f && it.h > .008f }
+                                    ?.let { update?.invoke(it) }
+                                moving = null
+                            },
+                        ) { change, _ ->
+                            change.consume()
+                            val x1 = (from.x / size.width).coerceIn(0f, 1f)
+                            val y1 = (from.y / size.height).coerceIn(0f, 1f)
+                            val x2 = (change.position.x / size.width).coerceIn(0f, 1f)
+                            val y2 = (change.position.y / size.height).coerceIn(0f, 1f)
+                            moving = Box(minOf(x1, x2), minOf(y1, y2), abs(x2 - x1), abs(y2 - y1))
+                        }
+                    },
+            )
+            .semantics {
+                contentDescription =
+                    if (covered) "已遮挡选区的材料" else if (r == null) "材料原页" else "材料原页与标记选区"
+            },
+    ) {
+        Image(
+            bitmap.asImageBitmap(),
+            null,
+            Modifier.fillMaxSize(),
+            contentScale = ContentScale.FillBounds,
+        )
+        if (r != null || other.isNotEmpty())
+            Canvas(Modifier.matchParentSize()) {
+                for (rect in other + listOfNotNull(r)) {
+                    val tl = Offset(size.width * rect.x, size.height * rect.y)
+                    val wh = Size(size.width * rect.w, size.height * rect.h)
+                    drawRect(if (covered) Night else Color(0x55FFC74D), tl, wh)
+                    drawRect(
+                        if (covered) Night else Color(0xFFD76321),
+                        tl,
+                        wh,
+                        style = Stroke(2.dp.toPx()),
+                    )
+                }
+            }
+    }
+}
+
+@Composable
+fun StoredPage(vm: StudyModel, e: Entry, covered: Boolean = false, open: (() -> Unit)? = null) {
+    if (!e.accessible || e.anchor.image.isBlank()) return
+    var failure by remember(e.id) { mutableStateOf(false) }
+    val bm by
+        produceState<Bitmap?>(null, e.anchor.image) {
+            value =
+                runCatching {
+                    withContext(Dispatchers.IO) {
+                        val bytes = vm.store.db.read(e.anchor.image)
+                        android.graphics.BitmapFactory.decodeByteArray(bytes, 0, bytes.size)
+                    }
+                }
+                    .getOrElse {
+                        failure = true
+                        null
+                    }
+        }
+    if (failure) Notice("图片原件无法打开。已保留文字记录。", tone = Sand)
+    else
+        bm?.let { image ->
+            Column(if (open != null) Modifier.clickable(onClick = open) else Modifier) {
+                Markable(image, e.anchor.box, covered, e.anchor.masks)
+            }
+        } ?: LinearProgressIndicator(Modifier.fillMaxWidth())
+}
+
+@Composable
+fun Handwriting(done: (Bitmap) -> Unit, close: () -> Unit, answer: Boolean = false) {
+    val strokes = remember { mutableStateListOf<List<Offset>>() }
+    var path by remember { mutableStateOf(emptyList<Offset>()) }
+    AlertDialog(
+        onDismissRequest = close,
+        containerColor = PaperWhite,
+        title = { Head("手写一页", 20) },
+        text = {
+            Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                Caption(if (answer) "在下方画图或写推导，图片将随这次作答保存在本机。" else "在下方写下公式或画图。保存后可以圈出想问的位置。")
+                Canvas(
+                    Modifier.fillMaxWidth()
+                        .aspectRatio(.94f)
+                        .clip(Mini)
+                        .background(Milk)
+                        .semantics { contentDescription = "手写区域" }
+                        .pointerInput(Unit) {
+                            fun norm(o: Offset) = Offset(o.x / size.width, o.y / size.height)
+                            detectDragGestures(
+                                onDragStart = { path = listOf(norm(it)) },
+                                onDragEnd = {
+                                    if (path.size > 1) strokes.add(path)
+                                    path = emptyList()
+                                },
+                                onDragCancel = { path = emptyList() },
+                            ) { change, _ ->
+                                change.consume()
+                                path = path + norm(change.position)
+                            }
+                        },
+                ) {
+                    for (i in 1..12) drawLine(
+                        Mist,
+                        Offset(0f, i * size.height / 13),
+                        Offset(size.width, i * size.height / 13),
+                        1f,
+                    )
+                    for (segment in strokes + listOf(path)) segment.zipWithNext { a, b ->
+                        drawLine(
+                            Ink,
+                            Offset(a.x * size.width, a.y * size.height),
+                            Offset(b.x * size.width, b.y * size.height),
+                            2.dp.toPx(),
+                            StrokeCap.Round,
+                        )
+                    }
+                }
+                Link("撤回一笔") { if (strokes.isNotEmpty()) strokes.removeAt(strokes.lastIndex) }
+            }
+        },
+        confirmButton = {
+            Action("用这页", enabled = strokes.isNotEmpty()) {
+                val b = createBitmap(1128, 1200)
+                val c = android.graphics.Canvas(b)
+                c.drawColor(android.graphics.Color.WHITE)
+                val p =
+                    android.graphics.Paint(android.graphics.Paint.ANTI_ALIAS_FLAG).apply {
+                        color = android.graphics.Color.BLACK
+                        strokeWidth = 7f
+                        strokeCap = android.graphics.Paint.Cap.ROUND
+                    }
+                strokes.forEach { seq ->
+                    seq.zipWithNext { a, d ->
+                        c.drawLine(a.x * 1128, a.y * 1200, d.x * 1128, d.y * 1200, p)
+                    }
+                }
+                done(b)
+            }
+        },
+        dismissButton = { Link("取消", onClick = close) },
+    )
+}
+
+@SuppressLint("MissingPermission")
+private suspend fun say(ctx: Context, finish: AtomicBoolean): String =
+    withContext(Dispatchers.IO) {
+        require(
+            ContextCompat.checkSelfPermission(ctx, Manifest.permission.RECORD_AUDIO) ==
+                PackageManager.PERMISSION_GRANTED,
+        )
+        if (LectureService.state.value.busy) error("请先结束课堂录音")
+        val min =
+            AudioRecord.getMinBufferSize(
+                16000,
+                AudioFormat.CHANNEL_IN_MONO,
+                AudioFormat.ENCODING_PCM_16BIT,
+            )
+        val mic =
+            AudioRecord(
+                MediaRecorder.AudioSource.MIC,
+                16000,
+                AudioFormat.CHANNEL_IN_MONO,
+                AudioFormat.ENCODING_PCM_16BIT,
+                maxOf(min, 16000),
+            )
+        val out = ByteArrayOutputStream()
+        try {
+            mic.startRecording()
+            val buffer = ByteArray(3200)
+            while (isActive && !finish.get() && out.size() < 640000) {
+                val n = mic.read(buffer, 0, buffer.size)
+                require(n > 0)
+                out.write(buffer, 0, n)
+            }
+        } finally {
+            runCatching { mic.stop() }
+            mic.release()
+        }
+        ensureActive()
+        LocalMedia.transcribe(ctx, out.toByteArray())
+    }
+
+@Composable
+fun Dictate(vm: StudyModel, add: (String) -> Unit) {
+    val ctx = LocalContext.current
+    val scope = rememberCoroutineScope()
+    val stop = remember { AtomicBoolean(false) }
+    var listening by remember { mutableStateOf(false) }
+    var job by remember { mutableStateOf<Job?>(null) }
+    val paste by rememberUpdatedState(add)
+    fun start() {
+        if (LectureService.state.value.busy) {
+            vm.notice("录课时请用文字标记，避免中断录音。")
+            return
+        }
+        stop.set(false)
+        listening = true
+        job = scope.launch {
+            try {
+                val result = say(ctx, stop)
+                if (result.isBlank()) vm.notice("没听清，请换个安静的位置或输入文字。") else paste(result)
+            } catch (_: CancellationException) {} catch (_: Exception) {
+                vm.notice("麦克风或本机识别不可用，请输入文字。")
+            } finally {
+                listening = false
+                job = null
+            }
+        }
+    }
+    val permission =
+        rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) {
+            if (it) start() else vm.notice("未录音，仍可手输或手写。")
+        }
+    LifecycleEventEffect(Lifecycle.Event.ON_STOP) {
+        stop.set(true)
+        job?.cancel()
+    }
+    if (listening)
+        Link("停止并识别", color = Red) {
+            stop.set(true)
+            listening = false
+        }
+    else if (job != null) Caption("本机识别中")
+    else Link("语音输入") { permission.launch(Manifest.permission.RECORD_AUDIO) }
+}
+
+@Composable
+fun Capture(vm: StudyModel, r: Route, shelf: Shelf) {
+    val ctx = LocalContext.current
+    val scope = rememberCoroutineScope()
+    var page by remember { mutableStateOf<Page?>(null) }
+    var pdf by remember { mutableStateOf<ByteArray?>(null) }
+    var box by remember { mutableStateOf<Box?>(null) }
+    var masks by remember { mutableStateOf<List<Box>>(emptyList()) }
+    var append by rememberSaveable { mutableStateOf(false) }
+    val linked = if (r.opt == "mark") shelf.recording(r.id) else null
+    if (r.opt == "mark" && linked == null) {
+        FailurePane("找不到这节课", "原始录音已被移除，不能再关联到该时间点。", "返回") { vm.back() }
+        return
+    }
+    var drawing by rememberSaveable { mutableStateOf(false) }
+    var retain by rememberSaveable { mutableStateOf(true) }
+    var keepPdf by rememberSaveable { mutableStateOf(false) }
+    var course by rememberSaveable { mutableStateOf(linked?.title.orEmpty()) }
+    var prompt by rememberSaveable { mutableStateOf(if (linked != null) r.incoming else "") }
+    var text by rememberSaveable {
+        mutableStateOf(if (linked == null) r.incoming.take(16000) else "")
+    }
+    var answer by rememberSaveable { mutableStateOf("") }
+    var tip by rememberSaveable { mutableStateOf("") }
+    var kind by rememberSaveable { mutableStateOf(if (r.opt == "cloze") Kind.CLOZE else Kind.NOTE) }
+    var localOnly by rememberSaveable { mutableStateOf(false) }
+    var mode by rememberSaveable { mutableStateOf("现在解决") }
+    var busy by remember { mutableStateOf("") }
+    var warning by remember { mutableStateOf("") }
+    var tmp by rememberSaveable { mutableStateOf("") }
+    var started by rememberSaveable { mutableStateOf(false) }
+    fun runHere(label: String, job: suspend () -> Unit) {
+        if (busy.isNotBlank()) return
+        warning = ""
+        busy = label
+        scope.launch {
+            try {
+                job()
+            } catch (ex: CancellationException) {
+                throw ex
+            } catch (_: Exception) {
+                warning = "未完成操作。请检查是否是可读的图片、PDF 或文字文件，大小不超过 24 MB。"
+            } finally {
+                busy = ""
+            }
+        }
+    }
+    fun clearSelection() {
+        box = null
+        masks = emptyList()
+        append = false
+    }
+    fun replacePage(p: Page?, file: ByteArray? = null) {
+        page = p
+        pdf = file
+        clearSelection()
+        retain = true
+        keepPdf = false
+    }
+    fun load(uri: Uri, mime: String? = null) =
+        runHere("正在读取") {
+            val bytes = withContext(Dispatchers.IO) { Paper.import(ctx, uri) }
+            if ((mime ?: ctx.contentResolver.getType(uri)).orEmpty().startsWith("text/")) {
+                text = bytes.decodeToString().take(16000)
+                if (bytes.size > 16000) warning = "长文本最多导入前 16000 个字符，请检查内容。"
+            } else {
+                val result = withContext(Dispatchers.IO) { Paper.decode(ctx, bytes) }
+                replacePage(result, bytes.takeIf { Paper.isPdf(it) })
+            }
+        }
+    val docs =
+        rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
+            uri?.let { load(it) }
+        }
+    fun choose() {
+        docs.launch(arrayOf("image/*", "application/pdf", "text/plain", "text/markdown"))
+    }
+    val camera =
+        rememberLauncherForActivityResult(ActivityResultContracts.TakePicture()) { ok ->
+            val f = File(tmp)
+            if (
+                f.parentFile?.canonicalFile == File(ctx.cacheDir, "capture").canonicalFile &&
+                    f.name.startsWith("page-")
+            ) {
+                if (!ok) {
+                    f.delete()
+                    warning = "未拍照，你可以从相册导入或输入文字。"
+                } else
+                    runHere("正在读图") {
+                        val result =
+                            withContext(Dispatchers.IO) {
+                                try {
+                                    Paper.decode(
+                                        ctx,
+                                        f.inputStream().use { it.limited(24 * 1024 * 1024) },
+                                    )
+                                } finally {
+                                    f.delete()
+                                }
+                            }
+                        replacePage(result)
+                    }
+            }
+        }
+    fun photo() {
+        runCatching {
+            val f =
+                File.createTempFile(
+                    "page-",
+                    ".jpg",
+                    File(ctx.cacheDir, "capture").apply { mkdirs() },
+                )
+            tmp = f.absolutePath
+            camera.launch(FileProvider.getUriForFile(ctx, ctx.packageName + ".camera", f))
+        }
+            .onFailure { warning = "设备没有可用相机。可以从相册导入，或手写一页。" }
+    }
+    LaunchedEffect(r.nonce) {
+        if (!started) {
+            started = true
+            when {
+                r.uri != null -> load(r.uri)
+                r.opt == "file" -> choose()
+                r.opt == "photo" -> photo()
+            }
+        }
+    }
+    val effectiveKind = if (kind == Kind.COVER && (page == null || !retain)) Kind.NOTE else kind
+    val valid =
+        when (effectiveKind) {
+            Kind.CLOZE ->
+                answer.isNotBlank() && text.contains(answer.trim()) && text.trim() != answer.trim()
+            Kind.COVER -> page != null && box != null
+            else -> prompt.isNotBlank() || text.isNotBlank() || (page != null && retain)
+        }
+    fun save() {
+        val bm = page
+        val usePhoto = retain && bm != null
+        val chosen = if (usePhoto && keepPdf) pdf else null
+        val anchor =
+            Anchor(
+                image = if (usePhoto) uid() else "",
+                document = if (chosen != null) uid() else "",
+                box = if (usePhoto) box else null,
+                page = bm?.number ?: 1,
+                pageCount = bm?.total ?: 1,
+                masks = if (usePhoto) masks else emptyList(),
+                recording = linked?.id.orEmpty(),
+                markMs = if (linked == null) 0 else r.n.toLong(),
+            )
+        val q =
+            when (effectiveKind) {
+                Kind.CLOZE -> text.trim().replace(answer.trim(), "［　　　］")
+                Kind.COVER -> prompt.trim().ifBlank { "被遮住的部分写了什么？" }
+                else ->
+                    prompt.trim().ifBlank {
+                        if (page != null) "第 ${anchor.page} 页，刚刚没听懂" else text.trim().take(60)
+                    }
+            }
+        val item =
+            Entry(
+                    kind = effectiveKind,
+                    course = course.trim().ifBlank { "我的学习" },
+                    source = text.trim(),
+                    answer = answer.trim(),
+                    question = q,
+                    hint = tip.trim(),
+                    anchor = anchor,
+                    hidden = mode == "只存档",
+                    protected = localOnly,
+                )
+                .let {
+                    if (mode == "明天复测") it.plan(Origin.PERSONAL, vm.today + 1) else it
+                }
+        busy = "正在加密保存"
+        vm.job {
+            try {
+                val bytes =
+                    if (usePhoto) withContext(Dispatchers.Default) { Paper.jpg(bm!!.bitmap) }
+                    else null
+                insert(item, bytes, chosen)
+                if (vm.route.nonce == r.nonce) {
+                    if (linked != null) {
+                        vm.back()
+                        vm.notice("已保留同一刻的课堂标记和材料")
+                    } else if (mode == "现在解决") vm.replace(Place.ITEM, item.id) else vm.back()
+                }
+                if (mode != "现在解决") vm.notice(if (mode == "只存档") "已保存到资料库的已存档分组" else "已加入明天的复习")
+            } finally {
+                busy = ""
+            }
+        }
+    }
+    FlowPage(
+        vm,
+        if (r.opt == "cloze") "制一张学习卡" else "记下疑问",
+        footer = {
+            Foot {
+                Action(
+                    if (busy.isEmpty()) "保存并" + mode else busy,
+                    Modifier.fillMaxWidth(),
+                    enabled = valid && busy.isEmpty(),
+                ) {
+                    save()
+                }
+            }
+        },
+    ) {
+        Head("哪里还没想通？")
+        if (linked != null)
+            Notice(
+                "${linked.title}  ·  ${stamp(r.n.toLong())}\n本页将关联到此时的录音。离开应用拍照时，按你选择的锁屏规则决定是否暂停。",
+                "课堂标记",
+            )
+        else Caption("可以先留下一句话，稍后再补材料。")
+        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            LightAction("拍照", Modifier.weight(1f), Icons.Outlined.CameraAlt) { photo() }
+            LightAction("导入", Modifier.weight(1f), Icons.Outlined.FileOpen) { choose() }
+            LightAction("手写", Modifier.weight(1f), Icons.Outlined.Draw) { drawing = true }
+        }
+        if (warning.isNotBlank()) Notice(warning, tone = Sand)
+        if (busy.isNotBlank()) LinearProgressIndicator(Modifier.fillMaxWidth())
+        page?.let { p ->
+            Panel(gap = 9, pad = 12) {
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Label("第 ${p.number} / ${p.total} 页", 15, modifier = Modifier.weight(1f))
+                    if (p.total > 1) {
+                        fun show(n: Int) =
+                            runHere("正在翻页") {
+                                page = withContext(Dispatchers.IO) { Paper.decode(ctx, pdf!!, n) }
+                                clearSelection()
+                            }
+                        if (p.number > 1) Link("上一页") { show(p.number - 1) }
+                        if (p.number < p.total) Link("下一页") { show(p.number + 1) }
+                    }
+                    IconTouch(Icons.Outlined.Close, "移除原图") { replacePage(null) }
+                }
+                Caption("在图上拖动框选一行，识别后可以修改文字。")
+                Markable(p.bitmap, box, other = masks) { rect ->
+                    if (append && masks.size < 11) box?.let { masks = masks + it }
+                    box = rect
+                    append = false
+                }
+                if (box != null) {
+                    FlowRow(
+                        horizontalArrangement = Arrangement.spacedBy(7.dp),
+                        verticalArrangement = Arrangement.spacedBy(6.dp),
+                    ) {
+                        Caption("${masks.size+1} 处标记")
+                        if (masks.size < 11)
+                            Link(if (append) "拖动添加中" else "再框一处") { append = !append }
+                        if (masks.isNotEmpty())
+                            Link("撤回一处") {
+                                box = masks.last()
+                                masks = masks.dropLast(1)
+                                append = false
+                            }
+                    }
+                }
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(6.dp),
+                ) {
+                    if (box != null) Link("重选") { clearSelection() }
+                    LightAction(
+                        if (masks.isNotEmpty()) "识别最后一处" else if (box != null) "识别选区" else "识别本页",
+                        Modifier.weight(1f),
+                        Icons.Outlined.DocumentScanner,
+                        enabled = busy.isBlank(),
+                    ) {
+                        val area = box
+                        runHere("本机识别中") {
+                            val result =
+                                withContext(Dispatchers.Default) {
+                                    LocalMedia.readText(ctx, p.bitmap, area)
+                                }
+                            if (result.isBlank()) warning = "没有识别到印刷文字，仍可手动补充。"
+                            else {
+                                text = (text.trimEnd() + "\n" + result).trim().take(16000)
+                                warning = "识别结果已填入材料栏，请校对公式、数字和专有名词。"
+                            }
+                        }
+                    }
+                }
+                Toggle("保留这页图片", retain, "关闭后只保留你选定的文字，不能跳回原图。") {
+                    retain = it
+                    if (!it) keepPdf = false
+                }
+                if (pdf != null && retain)
+                    Toggle("同时保存整份 PDF", keepPdf, "默认仅保存当前页。") { keepPdf = it }
+            }
+        }
+        FlowRow(
+            horizontalArrangement = Arrangement.spacedBy(7.dp),
+            verticalArrangement = Arrangement.spacedBy(6.dp),
+        ) {
+            Choose("疑问 / 问答", kind == Kind.NOTE) { kind = Kind.NOTE }
+            Choose("文字挖空", kind == Kind.CLOZE) { kind = Kind.CLOZE }
+            if (page != null && retain) Choose("图片遮挡", kind == Kind.COVER) { kind = Kind.COVER }
+        }
+        Field(course, { course = it }, "课程或主题 · 选填", "例如 近代史", max = 36)
+        if (effectiveKind != Kind.CLOZE) {
+            Field(prompt, { prompt = it }, "我的疑问", "例如 为什么用上月的数据作分母？", lines = 2, max = 500)
+            Row(
+                Modifier.fillMaxWidth(),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.SpaceBetween,
+            ) {
+                Caption("录音仅用于本机识别，最长 20 秒。", Modifier.weight(1f))
+                Dictate(vm) { prompt = (prompt + it).take(500) }
+            }
+        }
+        Field(text, { text = it }, "材料原文", "粘贴讲义原句，也可以识别图片。", lines = 4, max = 16000)
+        if (effectiveKind == Kind.CLOZE) {
+            Field(answer, { answer = it }, "想遮住的原词", "请填写原文中确实出现的词", max = 80)
+            if (valid) Notice(text.replace(answer.trim(), "［　　　］").take(500), "遮挡预览")
+            else Caption("请先写下一段话，再选其中一个词。同名词会一并隐藏。")
+        } else {
+            if (effectiveKind == Kind.COVER && box == null)
+                Notice("在图片上拖动框出答案，复习时会先遮住这个位置。", tone = Sand)
+            Field(answer, { answer = it }, "参考答案 · 选填", "没有可靠答案时保持为空", lines = 2, max = 1500)
+        }
+        Field(tip, { tip = it }, "给自己的一步提示 · 选填", "例如 先找比较对象", max = 300)
+        Toggle("只在本机学习", localOnly, "开启后该条材料不能发给外部 AI。") { localOnly = it }
+        Label("这条疑问怎么处理？")
+        FlowRow(
+            horizontalArrangement = Arrangement.spacedBy(7.dp),
+            verticalArrangement = Arrangement.spacedBy(6.dp),
+        ) {
+            listOf("现在解决", "明天复测", "只存档").forEach { Choose(it, it == mode) { mode = it } }
+        }
+    }
+    if (drawing)
+        Handwriting(
+            {
+                replacePage(Page(it))
+                drawing = false
+            },
+            { drawing = false },
+        )
+}

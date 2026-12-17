@@ -1,0 +1,420 @@
+package cn.shiwen.study
+
+import android.os.Build
+import androidx.compose.ui.test.*
+import androidx.compose.ui.test.junit4.createAndroidComposeRule
+import androidx.test.ext.junit.runners.AndroidJUnit4
+import androidx.test.platform.app.InstrumentationRegistry
+import cn.shiwen.core.*
+import kotlinx.coroutines.runBlocking
+import org.junit.*
+import org.junit.Assert.*
+import org.junit.runner.RunWith
+
+@RunWith(AndroidJUnit4::class)
+class StudentFlows {
+    @get:Rule val app = createAndroidComposeRule<MainActivity>()
+    private val context
+        get() = InstrumentationRegistry.getInstrumentation().targetContext
+
+    private val store
+        get() = Store.get(context)
+
+    private val before = mutableSetOf<String>()
+    private var prepared = false
+    private var profile = Profile()
+
+    @Before
+    fun start() {
+        Assume.assumeTrue(
+            "Isolated emulator only",
+            Build.FINGERPRINT.contains("generic") ||
+                Build.MODEL.contains("sdk") ||
+                Build.PRODUCT.contains("sdk"),
+        )
+        app.waitUntil(15000) { store.ready.value }
+        profile = store.shelf.value.profile
+        store.shelf.value.items.forEach { before.add(it.id) }
+        Assume.assumeTrue(
+            "Use a fresh emulator for the sample suite",
+            store.shelf.value.items.none { it.sample && !it.hidden },
+        )
+        prepared = true
+        app.waitForIdle()
+    }
+
+    @After
+    fun cleanup() {
+        if (prepared)
+            runBlocking {
+                store.shelf.value.items.filter { it.id !in before }.forEach { store.delete(it.id) }
+                store.settings { profile }
+            }
+    }
+
+    private fun node(matcher: SemanticsMatcher): SemanticsNodeInteraction {
+        app.waitUntil(8000) { app.onAllNodes(matcher).fetchSemanticsNodes().isNotEmpty() }
+        app.waitForIdle()
+        return app.onAllNodes(matcher).onFirst()
+    }
+
+    private fun visible(text: String) = node(hasText(text, true))
+
+    private fun hit(text: String) {
+        val n = node(hasText(text) and hasClickAction())
+        runCatching { n.performScrollTo() }
+        app.waitForIdle()
+        assertTrue("Expected visible action: $text", n.isDisplayed())
+        n.performClick()
+        app.waitForIdle()
+    }
+
+    private fun fill(i: Int, text: String) {
+        val n = app.onAllNodes(hasSetTextAction())[i]
+        runCatching { n.performScrollTo() }
+        n.performTextReplacement(text)
+        app.waitForIdle()
+    }
+
+    @Test
+    fun transferIsReviewedThenTestedWithoutRevealingTheKey() {
+        hit("做卡片")
+        visible("想遮住的原词")
+        fill(0, "物理")
+        fill(1, "低气压下水的沸点会降低。")
+        fill(2, "气压")
+        hit("保存并现在解决")
+        hit("先自己试试")
+        visible("我的答案")
+        fill(0, "气压")
+        hit("提交作答")
+        visible("结果正确")
+        hit("回到疑问")
+        hit("准备一道换题")
+        visible("新情境与问题")
+        fill(0, "高山上的水也在一百度沸腾吗？")
+        fill(1, "分清标准气压和低气压")
+        fill(2, "山上气压低，提前沸腾。")
+        node(hasContentDescription("我已复核题面和参考")).performScrollTo().performClick()
+        hit("关联到这条疑问")
+        hit("换题再试")
+        visible("高山上的水")
+        app.onAllNodes(hasText("提前沸腾", true)).assertCountEquals(0)
+        fill(0, "不一定")
+        hit("提交作答")
+        visible("换题仅供自评")
+        visible("提前沸腾")
+        val a = store.shelf.value.items.first().attempts
+        assertEquals(2, a.size)
+        assertEquals(1, a.last().variant)
+        assertEquals(Result.OPEN, a.last().latest.result)
+        assertEquals(Aid.NONE, a.last().submitted.help)
+    }
+
+    @Test
+    fun correctionUpdatesOnlyTheSelectedOccurrenceAndProtectsPlans() {
+        val original = Entry(question = "哪组采用了这个基数", source = "本组120人。另组120人。")
+        fun card(n: Int): Entry {
+            val term = Tutor.lines(original)[n]
+            val e =
+                Entry(
+                    question = "样本［　］人",
+                    kind = Kind.CLOZE,
+                    answer = "120",
+                    source = term.text,
+                    links = listOf(Evidence.cite(original, term)),
+                )
+            return Practice.submit(e, Work("132"), 0)
+                .plan(Origin.STAR, day() + 2)
+                .plan(Origin.PERSONAL, day() + 5)
+        }
+        val one = card(0)
+        val other = card(1)
+        runBlocking {
+            store.insert(original)
+            store.insert(one)
+            store.insert(other)
+        }
+        val preview =
+            SourceChanges.preview(store.shelf.value, original.id, 1, "S1", "120", "132", "教师修订")
+        val edit = preview.source.edits.last()
+        runBlocking {
+            store.correct(edit, preview)
+            assertTrue(runCatching { store.correct(edit, preview) }.isFailure)
+            store.restrict(original.id, true)
+            assertTrue(store.shelf.value.items.none { it.accessible })
+            assertTrue(Access.exportable(store.shelf.value).isEmpty())
+            store.restrict(original.id, false)
+        }
+        val saved = runBlocking(kotlinx.coroutines.Dispatchers.IO) { store.db.snapshot() }
+        assertEquals(other, saved.entry(other.id))
+        val target = saved.entry(one.id)!!
+        assertEquals("132", target.answer)
+        assertEquals(Result.BAD, target.attempts.first().original.result)
+        assertEquals(Result.OK, target.grade(target.attempts.first()).result)
+        assertEquals(one.plans.filterNot { it.origin == Origin.ERROR }, target.plans)
+        assertEquals(Corrections.starMessage, target.revisions.last().message)
+    }
+
+    private fun drawLine() {
+        node(hasContentDescription("手写区域")).performTouchInput {
+            swipe(topLeft + androidx.compose.ui.geometry.Offset(45f, 60f), center, 450)
+        }
+        hit("用这页")
+    }
+
+    @Test
+    fun handwrittenWorkSurvivesDraftSubmissionAndDeletesWithItsOwner() {
+        hit("做卡片")
+        visible("想遮住的原词")
+        hit("疑问 / 问答")
+        fill(0, "素描")
+        fill(1, "演示如何画出透视线")
+        hit("保存并现在解决")
+        hit("先自己试试")
+        hit("手写推导")
+        drawLine()
+        visible("随答卷保存的图")
+        val x = store.shelf.value.items.first()
+        val key = checkNotNull(x.draft).artwork
+        assertTrue(key.startsWith("drawing-"))
+        hit("稍后继续")
+        hit("继续作答")
+        visible("随答卷保存的图")
+        hit("提交作答")
+        visible("留下判断")
+        val e = store.shelf.value.entry(x.id)!!
+        assertEquals(key, e.attempts.single().submitted.artwork)
+        assertEquals(Result.OPEN, e.attempts.single().original.result)
+        assertTrue(Access.exportable(store.shelf.value).single { it.id == e.id }.artIds.isEmpty())
+        assertTrue(store.db.read(key).isNotEmpty())
+        runBlocking { store.delete(e.id) }
+        assertTrue(runCatching { store.db.read(key) }.isFailure)
+    }
+
+    @Test
+    fun multipleCoveredRegionsRemainHiddenUntilReveal() {
+        hit("做卡片")
+        visible("想遮住的原词")
+        hit("手写")
+        drawLine()
+        val art = node(hasContentDescription("材料原页"))
+        art.performScrollTo().performTouchInput {
+            swipe(center, center + androidx.compose.ui.geometry.Offset(160f, 100f), 450)
+        }
+        hit("再框一处")
+        node(hasContentDescription("材料原页与标记选区")).performScrollTo().performTouchInput {
+            swipe(center, center - androidx.compose.ui.geometry.Offset(130f, 90f), 450)
+        }
+        visible("2 处标记")
+        hit("图片遮挡")
+        hit("保存并现在解决")
+        hit("先自己试试")
+        node(hasContentDescription("已遮挡选区的材料"))
+        val item = store.shelf.value.items.first()
+        assertEquals(1, item.anchor.masks.size)
+        assertTrue(item.anchor.box!!.valid())
+        hit("看讲解")
+        hit("查看")
+        node(hasContentDescription("材料原页与标记选区"))
+        fill(0, "透视线")
+        hit("提交作答")
+        visible("看过讲解")
+        assertEquals(Aid.EXAMPLE, store.shelf.value.items.first().attempts.single().submitted.help)
+    }
+
+    @Test
+    fun linkedClozeDoesNotRevealItsAnswerBeforeAttempt() {
+        val parent = Entry(question = "样本分组", source = "本组120人。另组120人。")
+        val line = Tutor.lines(parent).first()
+        val child =
+            Entry(
+                kind = Kind.CLOZE,
+                question = "本组［　］人。",
+                answer = "120",
+                source = line.text,
+                links = listOf(Evidence.cite(parent, line)),
+            )
+        runBlocking {
+            store.insert(parent)
+            store.insert(child)
+        }
+        app.waitForIdle()
+        hit("继续学习")
+        visible("引用与更正内容已折叠")
+        app.onAllNodes(hasText("120", true)).assertCountEquals(0)
+        hit("先自己试试")
+        visible("我的答案")
+        app.onAllNodes(hasText("120", true)).assertCountEquals(0)
+        fill(0, "132")
+        hit("稍后继续")
+        hit("展开引用与更正依据")
+        visible("本组120人。")
+        app.waitUntil(5000) { store.shelf.value.entry(child.id)?.draft?.help == Aid.EXAMPLE }
+        hit("继续作答")
+        visible("看过讲解")
+        hit("提交作答")
+        visible("结果有误")
+        assertEquals(
+            Aid.EXAMPLE,
+            store.shelf.value.entry(child.id)!!.attempts.last().submitted.help,
+        )
+    }
+
+    private fun ratio() {
+        hit("试做一题")
+        hit("先自己试试")
+        visible("增长率")
+        fill(0, "10%")
+    }
+
+    @Test
+    fun ambiguousAnswerCanBeSkippedWithoutAddedTasks() {
+        ratio()
+        hit("提交作答")
+        visible("一次可选追问")
+        hit("跳过追问")
+        visible("你跳过了追问")
+        val x = store.shelf.value.items.first()
+        assertEquals(Probe.SKIP, x.attempts.single().latest.probe)
+        assertTrue(x.plans.isEmpty())
+        hit("回到疑问")
+        hit("换题再试")
+        visible("460")
+        app.onAllNodes(hasText("10%", true)).assertCountEquals(0)
+        hit("提示一步")
+        visible("用过提示")
+        fill(0, "15%")
+        fill(1, "分母来自今年4月")
+        hit("提交作答")
+        visible("结果正确")
+        val again = store.shelf.value.items.first()
+        assertEquals(2, again.attempts.size)
+        assertEquals(Aid.HINT, again.attempts.last().submitted.help)
+        assertEquals(day() + 1, again.due)
+    }
+
+    @Test
+    fun explicitReasonGoesStraightThrough() {
+        ratio()
+        fill(1, "今年2月作分母，差值为12")
+        hit("提交作答")
+        visible("无需追加追问")
+        app.onAllNodes(hasText("一次可选追问")).assertCountEquals(0)
+        assertEquals("独立完成", Practice.level(store.shelf.value.items.first()))
+        hit("动手改一个条件")
+        hit("去年改为 100")
+        visible("32%")
+        visible("10%")
+        assertEquals("10%", store.shelf.value.items.first().attempts.single().submitted.response)
+    }
+
+    @Test
+    fun contradictoryReasonAndNumericCollision() {
+        ratio()
+        fill(1, "我用去年3月的120")
+        hit("提交作答")
+        visible("再看比较对象")
+        assertEquals(Reason.WRONG, store.shelf.value.items.first().attempts.last().latest.reason)
+    }
+
+    @Test
+    fun voluntarilyAnswerTheProbe() {
+        ratio()
+        hit("提交作答")
+        visible("一次可选追问")
+        fill(0, "不变，比较今年2月和3月")
+        hit("提交解释")
+        visible("解释与环比一致")
+        assertEquals(Reason.CLEAR, store.shelf.value.items.first().attempts.first().latest.reason)
+    }
+
+    @Test
+    fun historyDistinguishesReprintsAndInterview() {
+        hit("两篇报道，几份证据？")
+        hit("先自己试试")
+        visible("虚构教学材料")
+        listOf("甲1", "乙1", "乙2").forEach { c ->
+            val n = node(hasContentDescription("选中 $c"))
+            n.performScrollTo().performClick()
+        }
+        fill(0, "甲1和乙1转述同一封信，乙2是独立采访。")
+        fill(1, "我认可有限开放。守门人提到接待了工友。")
+        fill(2, "尚不确定是否向所有人开放。需要对外公告。")
+        hit("提交作答")
+        visible("逐项复看")
+        hit("看两份不同立场的例答")
+        visible("暂不接受")
+        hit("会了")
+        app.waitUntil(5000) {
+            store.shelf.value.items.first().attempts.last().reflection == Reflection.GOOD
+        }
+        val result = store.shelf.value.items.first()
+        assertEquals(Result.OPEN, result.attempts.first().original.result)
+        assertEquals(3, result.attempts.first().submitted.lines.size)
+        assertEquals("自评 · 会了", Practice.level(result))
+    }
+
+    @Test
+    fun erratumWalksAllThreeAndNeedsAuthorConsent() {
+        hit("答案改了，我还要复习吗？")
+        hit("确认教师勘误，查看影响")
+        visible("你收藏过这道题")
+        visible("1 项计划 · 2 个原因")
+        hit("查看乙的记录")
+        visible("掌握状态不变")
+        assertTrue(store.shelf.value.profile.demoReport.isEmpty())
+        hit("以作者身份复核修改")
+        hit("作者确认")
+        visible("作者已确认修改")
+        hit("查看丙的记录")
+        visible("未收到本题提醒")
+        hit("重置示例")
+        hit("重置")
+        visible("v1 待更正")
+    }
+
+    @Test
+    fun offlineClozeCreationRetryAndCorrection() {
+        hit("做卡片")
+        visible("想遮住的原词")
+        fill(0, "离线课堂")
+        fill(1, "潮汐主要与月球和太阳的引力有关。")
+        fill(2, "月球")
+        hit("保存并现在解决")
+        hit("先自己试试")
+        visible("我的答案")
+        fill(0, "潮水")
+        hit("提交作答")
+        visible("结果有误")
+        hit("回到疑问")
+        hit("再次自测")
+        visible("我的答案")
+        fill(0, "月球")
+        hit("提交作答")
+        visible("结果正确")
+        hit("加入明天")
+        app.waitForIdle()
+        app.waitUntil(5000) { store.shelf.value.items.first().due == day() + 1 }
+        val q = store.shelf.value.items.first()
+        assertEquals(2, q.attempts.size)
+        assertFalse(q.question.contains("月球"))
+        assertEquals(
+            q,
+            runBlocking(kotlinx.coroutines.Dispatchers.IO) { store.db.snapshot().entry(q.id) },
+        )
+    }
+
+    @Test
+    fun localTutorAndNoUnconsentedModel() {
+        hit("试做一题")
+        hit("问一问")
+        hit("对照原文")
+        hit("获取本机引导")
+        visible("本机原文检索")
+        val e = store.shelf.value.items.first()
+        assertTrue(e.chat.last().text.contains("S"))
+        assertFalse(store.shelf.value.profile.enabled)
+        assertEquals(Aid.EXAMPLE, e.draft?.help)
+    }
+}
