@@ -78,12 +78,13 @@ class StudentFlows {
 
     @Test
     fun transferIsReviewedThenTestedWithoutRevealingTheKey() {
-        hit("做卡片")
+        hit("用我的资料提问")
+        hit("文字挖空")
         visible("想遮住的原词")
         fill(0, "物理")
         fill(1, "低气压下水的沸点会降低。")
         fill(2, "气压")
-        hit("保存并现在解决")
+        hit("保存并继续学习")
         hit("先自己试试")
         visible("我的答案")
         fill(0, "气压")
@@ -103,6 +104,7 @@ class StudentFlows {
         fill(0, "不一定")
         hit("提交作答")
         visible("换题仅供自评")
+        hit("查看判断依据")
         visible("提前沸腾")
         val a = store.shelf.value.items.first().attempts
         assertEquals(2, a.size)
@@ -165,12 +167,13 @@ class StudentFlows {
 
     @Test
     fun handwrittenWorkSurvivesDraftSubmissionAndDeletesWithItsOwner() {
-        hit("做卡片")
+        hit("用我的资料提问")
+        hit("文字挖空")
         visible("想遮住的原词")
-        hit("疑问 / 问答")
+        hit("提问")
         fill(0, "素描")
         fill(1, "演示如何画出透视线")
-        hit("保存并现在解决")
+        hit("保存并继续学习")
         hit("先自己试试")
         hit("手写推导")
         drawLine()
@@ -194,7 +197,8 @@ class StudentFlows {
 
     @Test
     fun multipleCoveredRegionsRemainHiddenUntilReveal() {
-        hit("做卡片")
+        hit("用我的资料提问")
+        hit("文字挖空")
         visible("想遮住的原词")
         hit("手写")
         drawLine()
@@ -208,7 +212,7 @@ class StudentFlows {
         }
         visible("2 处标记")
         hit("图片遮挡")
-        hit("保存并现在解决")
+        hit("保存并继续学习")
         hit("先自己试试")
         node(hasContentDescription("已遮挡选区的材料"))
         val item = store.shelf.value.items.first()
@@ -262,7 +266,8 @@ class StudentFlows {
     }
 
     private fun ratio() {
-        hit("试做一题")
+        hit("试用示例")
+        hit("两个 120，该用哪个？")
         hit("先自己试试")
         visible("增长率")
         fill(0, "10%")
@@ -273,7 +278,7 @@ class StudentFlows {
         ratio()
         hit("提交作答")
         visible("一次可选追问")
-        hit("跳过追问")
+        hit("先跳过")
         visible("你跳过了追问")
         val x = store.shelf.value.items.first()
         assertEquals(Probe.SKIP, x.attempts.single().latest.probe)
@@ -323,6 +328,8 @@ class StudentFlows {
         ratio()
         hit("提交作答")
         visible("一次可选追问")
+        app.onAllNodes(hasText("原版 v1")).assertCountEquals(0)
+        hit("说说理由")
         fill(0, "不变，比较今年2月和3月")
         hit("提交解释")
         visible("解释与环比一致")
@@ -331,6 +338,7 @@ class StudentFlows {
 
     @Test
     fun historyDistinguishesReprintsAndInterview() {
+        hit("试用示例")
         hit("两篇报道，几份证据？")
         hit("先自己试试")
         visible("虚构教学材料")
@@ -357,7 +365,8 @@ class StudentFlows {
 
     @Test
     fun erratumWalksAllThreeAndNeedsAuthorConsent() {
-        hit("答案改了，我还要复习吗？")
+        hit("试用示例")
+        hit("同一份勘误，三种结果")
         hit("确认教师勘误，查看影响")
         visible("你收藏过这道题")
         visible("1 项计划 · 2 个原因")
@@ -376,12 +385,13 @@ class StudentFlows {
 
     @Test
     fun offlineClozeCreationRetryAndCorrection() {
-        hit("做卡片")
+        hit("用我的资料提问")
+        hit("文字挖空")
         visible("想遮住的原词")
         fill(0, "离线课堂")
         fill(1, "潮汐主要与月球和太阳的引力有关。")
         fill(2, "月球")
-        hit("保存并现在解决")
+        hit("保存并继续学习")
         hit("先自己试试")
         visible("我的答案")
         fill(0, "潮水")
@@ -406,8 +416,55 @@ class StudentFlows {
     }
 
     @Test
+    fun personalHandoutReturnsToSourceAndUsesASingleHelpRecord() {
+        val phrase = "叶片蒸腾速率与空气湿度有关。"
+        val shared =
+            android.content.Intent(context, MainActivity::class.java).apply {
+                action = android.content.Intent.ACTION_SEND
+                type = "text/plain"
+                putExtra(android.content.Intent.EXTRA_TEXT, phrase)
+                addFlags(android.content.Intent.FLAG_ACTIVITY_SINGLE_TOP)
+            }
+        app.runOnUiThread { app.activity.startActivity(shared) }
+        visible(phrase)
+        fill(0, "植物生理学")
+        fill(1, "为什么湿度增大时蒸腾减慢？")
+        hit("补充参考答案和提示（选填）")
+        fill(3, "水蒸气扩散的浓度差减小。")
+        fill(4, "比较叶片内外的水蒸气浓度。")
+        hit("保存并继续学习")
+        hit("查看原文")
+        visible(phrase)
+        node(hasContentDescription("返回")).performClick()
+        hit("先自己试试")
+        hit("提示一步")
+        visible("比较叶片内外")
+        fill(0, "扩散的浓度差减小")
+        hit("提交作答")
+        visible("留下判断")
+        hit("回到疑问")
+        hit("准备一道换题")
+        fill(0, "温室除湿之后水分散失会更快吗？")
+        fill(1, "环境湿度对扩散的影响")
+        fill(2, "相同条件下湿度降低使浓度差增大。")
+        node(hasContentDescription("我已复核题面和参考")).performScrollTo().performClick()
+        hit("关联到这条疑问")
+        hit("换题再试")
+        visible("温室除湿")
+        app.onAllNodes(hasText("浓度差增大", true)).assertCountEquals(0)
+        fill(0, "会加快")
+        hit("提交作答")
+        visible("换题仅供自评")
+        val e = store.shelf.value.items.first { it.course == "植物生理学" && it.id !in before }
+        assertEquals(phrase, e.source)
+        assertEquals(listOf(Aid.HINT, Aid.NONE), e.attempts.map { it.submitted.help })
+        assertEquals(1, e.attempts.last().variant)
+    }
+
+    @Test
     fun localTutorAndNoUnconsentedModel() {
-        hit("试做一题")
+        hit("试用示例")
+        hit("两个 120，该用哪个？")
         hit("问一问")
         hit("对照原文")
         hit("获取本机引导")

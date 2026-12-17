@@ -100,6 +100,10 @@ fun Detail(vm: StudyModel, s: Shelf, e: Entry) {
         }
         Head(e.question, if (e.question.length > 60) 18 else 24)
         Caption("${formatTime(e.created)}    ·    ${e.kind.label}    ·    ${Practice.level(e)}")
+        if (e.revisions.isNotEmpty()) {
+            val rev = e.revisions.last()
+            Notice(rev.message, "对我的影响", Sand, Icons.AutoMirrored.Outlined.FactCheck)
+        }
         if (
             e.protectsAnswer &&
                 (e.links.isNotEmpty() || e.edits.isNotEmpty() || e.revisions.isNotEmpty())
@@ -133,16 +137,14 @@ fun Detail(vm: StudyModel, s: Shelf, e: Entry) {
                 if (e.kind == Kind.ANALOGY) Link("换个熟悉的例子") { vm.go(Place.SAMPLES) }
             }
         }
-        if (e.revisions.isNotEmpty()) {
-            val rev = e.revisions.last()
-            Notice(rev.message, "资料更新至 v${e.version}", Sand, Icons.AutoMirrored.Outlined.FactCheck)
-        }
         if (e.accessible) {
             Panel(gap = 9) {
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     Label("当时的材料", 16, modifier = Modifier.weight(1f))
                     Link("查看原文") { openSource() }
                 }
+                if (e.anchor.fileLabel.isNotBlank() && show)
+                    Caption(e.anchor.fileLabel + " · " + formatTime(e.created))
                 if (e.anchor.image.isNotBlank() && (show || e.kind == Kind.COVER))
                     StoredPage(vm, e, !show && e.kind == Kind.COVER) { openSource() }
                 if (e.source.isNotBlank()) {
@@ -398,6 +400,7 @@ fun SourcePage(vm: StudyModel, s: Shelf, e: Entry) {
         if (e.accessible) {
             Head(e.course)
             Caption("${formatTime(e.created)}   ·   v${e.version}")
+            if (e.anchor.fileLabel.isNotBlank()) Body(e.anchor.fileLabel, 14, Sub)
             if (e.anchor.image.isNotBlank()) {
                 Label("第 $requested / ${e.anchor.pageCount} 页")
                 if (requested == e.anchor.page) StoredPage(vm, e)

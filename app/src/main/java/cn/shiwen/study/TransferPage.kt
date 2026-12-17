@@ -56,6 +56,7 @@ fun PairTransfer(vm: StudyModel, e: Entry, r: Route) {
     var approved by rememberSaveable { mutableStateOf(false) }
     var schedule by rememberSaveable { mutableStateOf(canAdd && e.due == null) }
     var saving by remember { mutableStateOf(false) }
+    val sameBases = remember(prompt, e.question) { Comparison.matchingBases(prompt, e.question) }
     val ok =
         prompt.isNotBlank() &&
             prompt.trim() != e.question.trim() &&
@@ -124,6 +125,8 @@ fun PairTransfer(vm: StudyModel, e: Entry, r: Route) {
             3,
             max = 1000,
         )
+        if (sameBases)
+            Notice("上月和去年同月的数值相同，选错分母也可能算对。可以改一个基数并复算参考，或保留题目、要求解释比较依据。", "本机检查 · 两个基数相同", Sand)
         if (prompt.trim() == e.question.trim()) Caption("请换一个情境，避免只记住原答案。")
         Field(
             focus,

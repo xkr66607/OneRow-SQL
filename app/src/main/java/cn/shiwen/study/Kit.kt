@@ -559,16 +559,22 @@ fun Dock(vm: StudyModel, selected: Place, total: Int) {
         ) {
             tabs.forEachIndexed { i, (place, label, icon) ->
                 if (i == 2) {
-                    Box(Modifier.weight(.96f), contentAlignment = Alignment.Center) {
+                    Column(
+                        Modifier.weight(.96f)
+                            .heightIn(min = 58.dp)
+                            .clip(Mini)
+                            .clickable(role = RoleButton) { vm.go(Place.CAPTURE) }
+                            .padding(vertical = 2.dp),
+                        horizontalAlignment = Alignment.CenterHorizontally,
+                        verticalArrangement = Arrangement.spacedBy(2.dp),
+                    ) {
                         Box(
-                            Modifier.size(50.dp)
-                                .clip(RoundedCornerShape(18.dp))
-                                .background(Pine)
-                                .clickable(role = RoleButton) { vm.go(Place.CAPTURE) },
+                            Modifier.size(34.dp).clip(RoundedCornerShape(12.dp)).background(Pine),
                             contentAlignment = Alignment.Center,
                         ) {
-                            Icon(Icons.Outlined.Add, "新建疑问", Modifier.size(29.dp), PaperWhite)
+                            Icon(Icons.Outlined.Add, null, Modifier.size(23.dp), PaperWhite)
                         }
+                        Label("新建", 12, Pine)
                     }
                 }
                 val here = selected == place

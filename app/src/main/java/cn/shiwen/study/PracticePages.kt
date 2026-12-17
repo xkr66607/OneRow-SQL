@@ -338,7 +338,9 @@ fun Results(vm: StudyModel, e: Entry, aid: String) {
             e.accessible &&
             !e.reviewSource &&
             !e.hidden
-    var follow by rememberSaveable { mutableStateOf("") }
+    var details by rememberSaveable(aid) { mutableStateOf(false) }
+    var explain by rememberSaveable(aid) { mutableStateOf(false) }
+    var follow by rememberSaveable(aid) { mutableStateOf("") }
     var editing by rememberSaveable { mutableStateOf(false) }
     var objection by rememberSaveable { mutableStateOf(a.objection) }
     var samples by remember { mutableStateOf(false) }
@@ -357,19 +359,21 @@ fun Results(vm: StudyModel, e: Entry, aid: String) {
         footer = {
             Foot {
                 LightAction("回到疑问", Modifier.weight(1f)) { vm.item(e.id) }
-                Action(if (wait) "跳过追问" else "回到复习", Modifier.weight(1f)) {
-                    if (wait) change { Grader.follow(it, null) } else vm.home(Place.REVIEW)
-                }
+                if (wait)
+                    LightAction("先跳过", Modifier.weight(1f)) { change { Grader.follow(it, null) } }
+                else
+                    Action(if (e.sample) "回到示例" else "回到复习", Modifier.weight(1f)) {
+                        if (e.sample) {
+                            vm.home()
+                            vm.go(Place.SAMPLES)
+                        } else vm.home(Place.REVIEW)
+                    }
             }
         },
     ) {
-        Row(horizontalArrangement = Arrangement.spacedBy(7.dp)) {
-            Chip(a.submitted.help.label, if (a.submitted.help == Aid.NONE) Bud else Sand)
-            Chip(if (g.result == Result.OPEN) "个人复核" else "本机规则", Sky, Ocean)
-            Chip("原版 v${a.version}", MilkyTag, Sub)
-        }
         Head(
             when {
+                wait -> "数字答对了，你比较的是哪个月？"
                 e.invalid(a) -> "旧题已退出判断"
                 a.objection.isNotEmpty() -> "已标记，等待核实"
                 g.reason == Reason.WRONG && g.result == Result.OK -> "数字对了，再看比较对象"
@@ -379,64 +383,85 @@ fun Results(vm: StudyModel, e: Entry, aid: String) {
             },
             23,
         )
-        Panel(bg = if (g.result == Result.BAD || g.reason == Reason.WRONG) Sand else Bud) {
-            Body(g.detail)
-            if (a.follow.isNotBlank()) Caption("补充说明  ·  ${a.follow}")
-            if (a.objection.isNotBlank()) Caption("我的异议  ·  ${a.objection}")
-            if (a.mistake.isNotBlank()) Caption("我想再看  ·  ${a.mistake}  ${a.takeaway}")
-            if (a.original != g) Caption("初次反馈  ·  ${a.original.detail}")
-        }
+        if (!wait)
+            Panel(bg = if (g.result == Result.BAD || g.reason == Reason.WRONG) Sand else Bud) {
+                Body(g.detail)
+                if (a.follow.isNotBlank()) Caption("补充说明  ·  ${a.follow}")
+                if (a.objection.isNotBlank()) Caption("我的异议  ·  ${a.objection}")
+                if (a.mistake.isNotBlank()) Caption("我想再看  ·  ${a.mistake}  ${a.takeaway}")
+                if (a.submitted.help != Aid.NONE) Caption(a.submitted.help.label + " · 本次记录会保留帮助情况")
+            }
         if (wait)
             Panel {
-                Chip("一次可选追问", Sand, Ochre)
+                Caption("一次可选追问 · 两个月的数值碰巧一样，只看数字还分不清。")
                 Label(Lessons.probe(a.variant), 17)
-                Caption("想分清你比较的是相邻月份，还是去年同月。若只想记录数字，可以跳过。")
-                Field(follow, { follow = it }, "会变吗？为什么？", lines = 2)
-                Action("提交解释", Modifier.fillMaxWidth(), enabled = follow.isNotBlank()) {
-                    change { Grader.follow(it, follow.trim()) }
+                if (!explain) {
+                    Action("说说理由", Modifier.fillMaxWidth()) { explain = true }
+                    Caption("可以先跳过，不会因此新增复习。")
+                } else {
+                    Field(follow, { follow = it }, "会变吗？为什么？", lines = 2)
+                    Action("提交解释", Modifier.fillMaxWidth(), enabled = follow.isNotBlank()) {
+                        change { Grader.follow(it, follow.trim()) }
+                    }
                 }
             }
-        Panel {
-            Caption(formatTime(a.at) + "  ·  " + if (a.variant == 0) "最初情境" else "换题情境")
-            Label(a.prompt)
-            if (a.submitted.lines.isNotEmpty())
-                Caption("你选了 " + a.submitted.lines.joinToString("、"))
-            if (e.kind == Kind.HISTORY)
-                Lessons.history[a.variant]
-                    .sentences
-                    .filter { it.code in a.submitted.lines }
-                    .forEach { Caption(it.code + "  " + it.text) }
-            Separation()
-            Label("我的作答", 14, Pine)
-            if (a.submitted.response.isNotBlank()) Body(a.submitted.response)
-            if (a.submitted.artwork.isNotEmpty())
-                StoredPage(vm, e.copy(anchor = Anchor(image = a.submitted.artwork)))
-            listOf(a.submitted.reasoning, a.submitted.link, a.submitted.limit)
-                .filter { it.isNotEmpty() }
-                .forEach { Body(it, 14, Sub) }
-            if (!wait && e.accessible && !e.invalid(a) && !e.reviewSource) {
-                if (e.kind == Kind.COVER && a.variant == 0) StoredPage(vm, e)
-                val paired = a.alternate
-                val answer = paired?.reference ?: Lessons.key(e, a.variant)
-                if (paired != null) {
-                    Caption("出题依据 · " + paired.origin)
-                    Body(paired.focus, 14, Sub)
-                    if (paired.version != e.version) Notice("这是提交时的换题参考，原始材料现已更新。", tone = Sand)
+        Link(if (details) "收起判断依据" else "查看判断依据") { details = !details }
+        if (details)
+            Panel {
+                FlowRow(
+                    horizontalArrangement = Arrangement.spacedBy(7.dp),
+                    verticalArrangement = Arrangement.spacedBy(5.dp),
+                ) {
+                    Chip(a.submitted.help.label, if (a.submitted.help == Aid.NONE) Bud else Sand)
+                    Chip(if (g.result == Result.OPEN) "个人复核" else "本机规则", Sky, Ocean)
+                    Chip("原版 v${a.version}", MilkyTag, Sub)
                 }
-                if (answer.isNotBlank()) {
-                    Separation()
-                    Label("参考依据 · v${paired?.version?:e.version}", 14, Pine)
-                    Body(answer)
-                } else if (e.source.isNotBlank()) {
-                    Separation()
-                    Label("材料原文", 14, Pine)
-                    Body(e.source)
-                }
-                LightAction("回到原文", Modifier.fillMaxWidth(), Icons.AutoMirrored.Outlined.MenuBook) {
-                    vm.go(Place.SOURCE, e.id)
+                if (wait) Body(g.detail)
+                if (a.original != g) Caption("初次反馈  ·  ${a.original.detail}")
+                Caption(formatTime(a.at) + "  ·  " + if (a.variant == 0) "最初情境" else "换题情境")
+                Label(a.prompt)
+                if (a.submitted.lines.isNotEmpty())
+                    Caption("你选了 " + a.submitted.lines.joinToString("、"))
+                if (e.kind == Kind.HISTORY)
+                    Lessons.history[a.variant]
+                        .sentences
+                        .filter { it.code in a.submitted.lines }
+                        .forEach { Caption(it.code + "  " + it.text) }
+                Separation()
+                Label("我的作答", 14, Pine)
+                if (a.submitted.response.isNotBlank()) Body(a.submitted.response)
+                if (a.submitted.artwork.isNotEmpty())
+                    StoredPage(vm, e.copy(anchor = Anchor(image = a.submitted.artwork)))
+                listOf(a.submitted.reasoning, a.submitted.link, a.submitted.limit)
+                    .filter { it.isNotEmpty() }
+                    .forEach { Body(it, 14, Sub) }
+                if (!wait && e.accessible && !e.invalid(a) && !e.reviewSource) {
+                    if (e.kind == Kind.COVER && a.variant == 0) StoredPage(vm, e)
+                    val paired = a.alternate
+                    val answer = paired?.reference ?: Lessons.key(e, a.variant)
+                    if (paired != null) {
+                        Caption("出题依据 · " + paired.origin)
+                        Body(paired.focus, 14, Sub)
+                        if (paired.version != e.version) Notice("这是提交时的换题参考，原始材料现已更新。", tone = Sand)
+                    }
+                    if (answer.isNotBlank()) {
+                        Separation()
+                        Label("参考依据 · v${paired?.version?:e.version}", 14, Pine)
+                        Body(answer)
+                    } else if (e.source.isNotBlank()) {
+                        Separation()
+                        Label("材料原文", 14, Pine)
+                        Body(e.source)
+                    }
+                    LightAction(
+                        "回到原文",
+                        Modifier.fillMaxWidth(),
+                        Icons.AutoMirrored.Outlined.MenuBook,
+                    ) {
+                        vm.go(Place.SOURCE, e.id)
+                    }
                 }
             }
-        }
         if (e.kind == Kind.RATIO && !wait && e.accessible) ConditionLab(a.variant)
         if (e.kind == Kind.HISTORY && e.accessible) {
             Panel(bg = Sand) {
@@ -520,11 +545,14 @@ fun Schedule(vm: StudyModel, e: Entry) {
     fun personal(d: Long) {
         vm.edit(e) { it.plan(Origin.PERSONAL, d) }
     }
-    fun datePicker() {
+    fun datePicker(shiftPending: Boolean = false) {
         val d = (e.due ?: vm.today + 1).date()
         DatePickerDialog(
                 context,
-                { _, y, m, x -> personal(LocalDate.of(y, m + 1, x).toEpochDay()) },
+                { _, y, m, x ->
+                    val target = LocalDate.of(y, m + 1, x).toEpochDay()
+                    if (shiftPending) vm.edit(e) { it.moveDue(target) } else personal(target)
+                },
                 d.year,
                 d.monthValue - 1,
                 d.dayOfMonth,
@@ -552,6 +580,7 @@ fun Schedule(vm: StudyModel, e: Entry) {
         FlowRow(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
             Link("加入明天") { personal(vm.today + 1) }
             Link("自选日期") { datePicker() }
+            if (e.plans.any { it.done == null }) Link("未完成项统一改期") { datePicker(true) }
             Link(if (e.starred) "已收藏" else "收藏复习") {
                 if (!e.starred) vm.edit(e) { it.plan(Origin.STAR, it.due ?: vm.today + 1) }
                 else vm.notice("可在上方取消收藏。")

@@ -17,9 +17,7 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.*
-import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.*
-import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.*
 import androidx.compose.ui.res.painterResource
@@ -34,235 +32,214 @@ import kotlinx.coroutines.*
 
 @Composable
 fun Today(vm: StudyModel, shelf: Shelf) {
-    val current = shelf.resume(vm.today)
-    val ready = shelf.review(vm.today)
-    val mine = shelf.real
-    LazyColumn(
-        Modifier.fillMaxSize(),
-        contentPadding = PaddingValues(start = Sides, end = Sides, top = 17.dp, bottom = 30.dp),
-        verticalArrangement = Arrangement.spacedBy(16.dp),
+    val current = shelf.continuePersonal()
+    val ready = shelf.personalDue(vm.today)
+    val hasNotes = current != null
+    val lastLecture = shelf.lectures.firstOrNull { it.ended && it.duration > 0 }
+    Column(
+        Modifier.fillMaxSize()
+            .verticalScroll(rememberScrollState())
+            .padding(start = Sides, end = Sides, top = 17.dp, bottom = 30.dp),
+        verticalArrangement = Arrangement.spacedBy(15.dp),
     ) {
-        item {
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(5.dp)) {
-                    Caption(dayTitle(vm.today))
-                    Head("今天学什么？", 29)
-                }
-                IconTouch(Icons.Outlined.Search, "搜索笔记、疑问和录音", PaperWhite) { vm.go(Place.SEARCH) }
-                Spacer(Modifier.width(7.dp))
-                Box(
-                    Modifier.size(42.dp).clip(CircleShape).background(Bud).clickable {
-                        vm.home(Place.ME)
-                    },
-                    contentAlignment = Alignment.Center,
-                ) {
-                    if (shelf.profile.userName.isNotBlank())
-                        Head(shelf.profile.userName.take(1), 19, color = Pine)
-                    else Image(painterResource(R.drawable.badge), "我的拾问", Modifier.size(42.dp))
-                }
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                Caption(dayTitle(vm.today))
+                Head(if (hasNotes) "今天接着学" else "今天学什么？", 28)
             }
-        }
-        item { Hero(vm, shelf, current) }
-        item {
-            Row(
-                Modifier.fillMaxWidth().padding(vertical = 3.dp),
-                horizontalArrangement = Arrangement.spacedBy(9.dp),
+            IconTouch(Icons.Outlined.Search, "搜索笔记、疑问和录音", PaperWhite) { vm.go(Place.SEARCH) }
+            Spacer(Modifier.width(7.dp))
+            Box(
+                Modifier.size(40.dp).clip(CircleShape).background(Bud).clickable {
+                    vm.home(Place.ME)
+                },
+                contentAlignment = Alignment.Center,
             ) {
-                Quick("录课堂", Icons.Outlined.MicNone, Bud, Pine) { vm.go(Place.LIVE) }
-                Quick("拍照问", Icons.Outlined.CameraAlt, Sand, Ochre) {
-                    vm.go(Place.CAPTURE, opt = "photo")
+                if (shelf.profile.userName.isNotBlank())
+                    Head(shelf.profile.userName.take(1), 19, color = Pine)
+                else Image(painterResource(R.drawable.badge), "我的拾问", Modifier.size(40.dp))
+            }
+        }
+        if (!hasNotes) Hero(vm)
+        if (current != null) {
+            val resume = current.draft != null && !current.waitingForCheck
+            val go =
+                when {
+                    current.waitingForCheck -> "复核材料"
+                    resume -> "继续作答"
+                    else -> "继续学习"
                 }
-                Quick("导资料", Icons.Outlined.FileOpen, Sky, Ocean) {
-                    vm.go(Place.CAPTURE, opt = "file")
+            val course = if (current.protected) "仅本机" else current.course
+            val pinned = current.id == shelf.profile.pinned
+            Panel(bg = Pine, pad = 20, gap = 13) {
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(7.dp),
+                ) {
+                    Icon(
+                        if (pinned) Icons.Outlined.PushPin else Icons.Outlined.History,
+                        null,
+                        Modifier.size(18.dp),
+                        Lime,
+                    )
+                    Body(
+                        "继续上次  ·  " + (if (pinned) "已固定  ·  " else "") + course,
+                        13,
+                        Bud,
+                        lines = 1,
+                    )
                 }
-                Quick("做卡片", Icons.Outlined.Style, Lilac, Purple) {
-                    vm.go(Place.CAPTURE, opt = "cloze")
+                Text(
+                    if (current.protected) "继续你的保密记录" else current.question,
+                    color = PaperWhite,
+                    fontSize = 21.sp,
+                    lineHeight = 30.sp,
+                    fontFamily = Display,
+                    maxLines = 2,
+                    overflow = TextOverflow.Ellipsis,
+                )
+                Action(
+                    go,
+                    tint = Lime,
+                    fg = Night,
+                    icon = Icons.AutoMirrored.Outlined.ArrowForward,
+                ) {
+                    if (resume) vm.startTest(current) else vm.item(current.id)
                 }
             }
         }
-        if (shelf.lectures.any { it.ended && it.duration > 0 }) {
-            val talk = shelf.lectures.first { it.ended && it.duration > 0 }
-            item {
-                Panel(bg = Bud, pad = 10) {
+        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+            if (hasNotes)
+                LightAction("用我的资料提问", Modifier.weight(1.35f), Icons.Outlined.Add) {
+                    vm.go(Place.CAPTURE)
+                }
+            LightAction("录课堂", Modifier.weight(1f), Icons.Outlined.MicNone) { vm.go(Place.LIVE) }
+            if (!hasNotes)
+                LightAction("试用示例", Modifier.weight(1f), Icons.Outlined.AutoStories) {
+                    vm.go(Place.SAMPLES)
+                }
+        }
+        if (!hasNotes) {
+            Row(
+                Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                Icon(Icons.Outlined.History, null, Modifier.size(18.dp), Sub)
+                Label("继续上次", 15)
+                Caption("保存第一条疑问后，在这里继续。", Modifier.weight(1f))
+            }
+        }
+        Separation()
+        Section("今日复习", if (ready.isEmpty()) "全部复习" else "查看全部 · ${ready.size}") {
+            vm.home(Place.REVIEW)
+        }
+        if (ready.isEmpty()) {
+            Caption("今天没有到期任务。可以在答题后安排复习。")
+        } else {
+            Column {
+                ready.take(2).forEachIndexed { i, e ->
+                    if (i > 0) Separation()
+                    val next =
+                        when {
+                            e.draft != null -> "继续作答"
+                            e.attempts.lastOrNull()?.submitted?.help?.let { it != Aid.NONE } ==
+                                true -> "上次用过帮助，这次自己试试"
+                            e.attempts.isNotEmpty() && e.canVary -> "独立换题"
+                            else -> "独立自测"
+                        }
                     LineItem(
-                        "回听 · ${talk.title}",
-                        Icons.Outlined.GraphicEq,
-                        "${stamp(talk.duration)}  /  ${shelf.items.count{it.anchor.recording==talk.id}} 处标记",
-                        PaperWhite to Pine,
+                        if (e.protected) "保密记录" else e.question,
+                        e.kind.icon(),
+                        (if (e.protected) "仅本机" else e.course) + "  ·  " + next,
+                        e.kind.tones(),
                     ) {
-                        vm.go(Place.RECORDING, talk.id)
+                        vm.startTest(e)
                     }
                 }
             }
         }
-        if (shelf.active.isNotEmpty()) {
-            item {
-                Section(
-                    if (ready.isEmpty()) "最近的疑问" else "今天到期 · ${ready.size}",
-                    if (ready.isEmpty()) "全部资料" else "查看复习",
+        if (lastLecture != null) {
+            val marks = shelf.active.filter { it.anchor.recording == lastLecture.id }
+            Separation()
+            LineItem(
+                lastLecture.title + " · ${marks.size} 处标记",
+                Icons.Outlined.GraphicEq,
+                "回听课堂  ·  " + stamp(lastLecture.duration),
+                Sky to Ocean,
+            ) {
+                vm.go(Place.RECORDING, lastLecture.id)
+            }
+            marks.take(2).forEach { mark ->
+                Link(
+                    stamp(mark.anchor.markMs) +
+                        "  " +
+                        if (mark.protected) "保密记录" else mark.question.take(42),
                 ) {
-                    vm.home(if (ready.isEmpty()) Place.LIBRARY else Place.REVIEW)
+                    vm.item(mark.id)
                 }
             }
-            items(ready.ifEmpty { shelf.active }.take(3), key = { it.id }) {
-                EntryRow(it, vm, shelf.profile)
-            }
         }
-        item {
-            Section(if (mine.isEmpty() && current == null) "再试一种学法" else "学习实验室", "全部示例") {
+        if (hasNotes) {
+            Separation()
+            LineItem("试用示例", Icons.Outlined.AutoStories, "统计学、史料研读、编程与勘误", Sand to Ochre) {
                 vm.go(Place.SAMPLES)
             }
-            Spacer(Modifier.height(7.dp))
-            Panel(pad = 12, gap = 3) {
-                LineItem("两篇报道，几份证据？", Icons.Outlined.HistoryEdu, "史料研读  ·  逐句找出处", Sand to Ochre) {
-                    vm.openSample(Kind.HISTORY)
-                }
-                Separation()
-                LineItem("从生活中学 Python", Icons.Outlined.Code, "跨科练习  ·  自选熟悉的例子", Sky to Ocean) {
-                    vm.go(Place.SAMPLES, opt = "analogy")
-                }
-                Separation()
-                LineItem(
-                    "答案改了，我还要复习吗？",
-                    Icons.AutoMirrored.Outlined.FactCheck,
-                    "勘误演示  ·  对照三份学习记录",
-                    Bud to Pine,
-                ) {
-                    vm.go(Place.ERRATA)
-                }
-            }
         }
-        item {
-            Row(
-                Modifier.fillMaxWidth().padding(top = 2.dp),
-                horizontalArrangement = Arrangement.spacedBy(6.dp, Alignment.CenterHorizontally),
-                verticalAlignment = Alignment.CenterVertically,
-            ) {
-                Icon(Icons.Outlined.Lock, null, Modifier.size(14.dp), Fine)
-                Caption("资料保存在本机   ·   示例不计入个人成果", color = Fine)
-            }
+        Row(
+            Modifier.fillMaxWidth().padding(top = 4.dp),
+            horizontalArrangement = Arrangement.spacedBy(6.dp, Alignment.CenterHorizontally),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            Icon(Icons.Outlined.Lock, null, Modifier.size(14.dp), Fine)
+            Caption("保存在本机  ·  示例不计入个人成果", color = Fine)
         }
     }
 }
 
 @Composable
-private fun Hero(vm: StudyModel, shelf: Shelf, e: Entry?) {
-    val pinned = e != null && shelf.profile.pinned == e.id
-    val transfer = e?.draft != null || (e?.due ?: Long.MAX_VALUE) <= vm.today
-    val label =
-        when {
-            e == null -> "统计学  ·  2 分钟体验"
-            e.protected -> "保密记录  ·  仅本机"
-            pinned -> "已固定  ·  " + e.course
-            e.draft != null -> "上次做到这里"
-            transfer -> "今日复测  ·  " + e.course
-            e.attempts.isEmpty() -> "继续上次的疑问"
-            else -> "最近学习  ·  " + e.course
-        }
-    val action =
-        when {
-            e == null -> "试做一题"
-            e.draft != null -> "继续作答"
-            transfer -> "开始复测"
-            else -> "继续学习"
-        }
-    fun open() {
-        if (e == null) vm.openSample(Kind.RATIO)
-        else if (transfer && e.accessible && !e.reviewSource) vm.startTest(e) else vm.item(e.id)
-    }
+private fun Hero(vm: StudyModel) {
     BoxWithConstraints(
         Modifier.fillMaxWidth()
-            .clip(RoundedCornerShape(24.dp))
+            .clip(RoundedCornerShape(22.dp))
             .background(
                 Brush.linearGradient(
-                    listOf(Color(0xFF0B503F), Color(0xFF11634A), Color(0xFF084436)),
+                    listOf(Color(0xFF0B503F), Color(0xFF15624D), Color(0xFF084436)),
                 ),
-            )
-            .clickable { open() },
+            ),
     ) {
-        val width = maxWidth
-        val small = width < 320.dp || LocalDensity.current.fontScale > 1.22f
-        Canvas(Modifier.matchParentSize()) {
-            val w = size.width
-            val h = size.height
-            drawCircle(Color.White.copy(alpha = .035f), w * .36f, Offset(w * .91f, h * .7f))
-            drawCircle(Color.White.copy(alpha = .026f), w * .48f, Offset(w * .91f, h * .7f))
-        }
-        Image(
-            painterResource(R.drawable.flight),
-            null,
-            Modifier.width(width * (if (small) .40f else .5f))
-                .aspectRatio(1f)
-                .align(Alignment.BottomEnd)
-                .offset(x = 2.dp, y = (-4).dp),
-            contentScale = ContentScale.Fit,
-        )
+        val small = maxWidth < 320.dp || LocalDensity.current.fontScale > 1.2f
+        if (!small)
+            Image(
+                painterResource(R.drawable.flight),
+                null,
+                Modifier.width(maxWidth * .405f)
+                    .aspectRatio(1f)
+                    .align(Alignment.CenterEnd)
+                    .offset(x = 3.dp),
+                contentScale = ContentScale.Fit,
+            )
         Column(
-            Modifier.width(width * (if (small) .69f else .64f))
-                .padding(start = 19.dp, top = 18.dp, bottom = 19.dp),
+            Modifier.fillMaxWidth(if (small) 1f else .67f)
+                .padding(
+                    start = 18.dp,
+                    top = 22.dp,
+                    end = if (small) 18.dp else 0.dp,
+                    bottom = 20.dp,
+                ),
             verticalArrangement = Arrangement.spacedBy(12.dp),
         ) {
-            Row(
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(6.dp),
+            Head("哪一行没听懂？", if (small) 22 else 21, color = PaperWhite)
+            Body("拍照、选相册或导入文件，\n圈出一行，课后接着问。", 13, Bud)
+            Action(
+                "用我的资料提问",
+                tint = Lime,
+                fg = Night,
+                icon = Icons.AutoMirrored.Outlined.ArrowForward,
             ) {
-                Icon(
-                    if (pinned) Icons.Outlined.PushPin else Icons.Outlined.AutoAwesome,
-                    null,
-                    Modifier.size(15.dp),
-                    Lime,
-                )
-                Body(label, 12, Color(0xFFD8EEDD), lines = 1)
-            }
-            Text(
-                if (e == null) "同样是 120，\n该用哪一个？"
-                else if (e.protected) "继续你的\n保密记录"
-                else if (transfer && e.draft == null) "这一次，\n自己试试看" else e.question,
-                color = Color(0xFFFFFEED),
-                fontSize = (if (small) 20 else 23).sp,
-                lineHeight = (if (small) 29 else 32).sp,
-                minLines = 2,
-                maxLines = 2,
-                overflow = TextOverflow.Ellipsis,
-                fontFamily = Display,
-                fontWeight = FontWeight.Bold,
-            )
-            Surface(shape = RoundedCornerShape(29.dp), color = Lime) {
-                Row(
-                    Modifier.heightIn(min = 44.dp).padding(horizontal = 16.dp, vertical = 9.dp),
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(9.dp),
-                ) {
-                    Label(action, 15, Night)
-                    Icon(
-                        Icons.AutoMirrored.Outlined.ArrowForward,
-                        null,
-                        Modifier.size(18.dp),
-                        Night,
-                    )
-                }
+                vm.go(Place.CAPTURE)
             }
         }
-    }
-}
-
-@Composable
-private fun RowScope.Quick(s: String, ico: ImageVector, bg: Color, tint: Color, click: () -> Unit) {
-    Column(
-        Modifier.weight(1f).clip(Mini).clickable(onClick = click).padding(vertical = 3.dp),
-        horizontalAlignment = Alignment.CenterHorizontally,
-        verticalArrangement = Arrangement.spacedBy(8.dp),
-    ) {
-        Box(
-            Modifier.fillMaxWidth(.92f)
-                .height(55.dp)
-                .clip(RoundedCornerShape(17.dp))
-                .background(bg),
-            contentAlignment = Alignment.Center,
-        ) {
-            Icon(ico, null, Modifier.size(27.dp), tint)
-        }
-        Label(s, 14)
     }
 }
 
@@ -293,7 +270,16 @@ fun EntryRow(e: Entry, vm: StudyModel, p: Profile) {
                     (if (e.sample) "示例 · " else "") +
                         (if (e.protected) "仅本机" else e.course) +
                         "  /  " +
-                        formatTime(e.touched, "M月d日"),
+                        formatTime(e.touched, "M月d日 HH:mm") +
+                        (if (e.protected) ""
+                        else
+                            when {
+                                e.anchor.recording.isNotBlank() -> " · " + stamp(e.anchor.markMs)
+                                e.anchor.image.isNotBlank() ->
+                                    " · 第 ${e.anchor.page} 页" +
+                                        if (e.anchor.box != null) " 已圈选" else ""
+                                else -> ""
+                            }),
                     13,
                     Sub,
                     lines = 1,
@@ -303,6 +289,7 @@ fun EntryRow(e: Entry, vm: StudyModel, p: Profile) {
             else if (e.starred) Icon(Icons.Outlined.Bookmark, "已收藏", Modifier.size(18.dp), Ochre)
             else Icon(Icons.Outlined.ChevronRight, null, Modifier.size(20.dp), Fine)
         }
+        if (!e.protected && e.anchor.fileLabel.isNotBlank()) Caption(e.anchor.fileLabel)
         if (e.due != null || e.attempts.isNotEmpty() || e.hidden) {
             Row(
                 verticalAlignment = Alignment.CenterVertically,
@@ -382,6 +369,8 @@ fun Library(vm: StudyModel, s: Shelf, route: Route) {
                             entry.note +
                             if (entry.accessible)
                                 "\n" +
+                                    entry.anchor.fileLabel +
+                                    "\n" +
                                     entry.source +
                                     "\n" +
                                     entry.chat.joinToString("\n") { it.text }
@@ -485,9 +474,16 @@ fun Library(vm: StudyModel, s: Shelf, route: Route) {
 
 @Composable
 fun Reviews(vm: StudyModel, s: Shelf) {
-    val due = s.review(vm.today)
-    val upcoming = s.active.filter { (it.due ?: Long.MIN_VALUE) > vm.today }.sortedBy { it.due }
-    val noPlans = s.active.filter { it.due == null }
+    val due = s.personalDue(vm.today)
+    val mine = s.active.filterNot { it.sample }
+    var onlyHelp by rememberSaveable { mutableStateOf(false) }
+    val pending = mine.filter { it.waitingForCheck }
+    val queue = mine.filterNot { it.waitingForCheck }
+    val upcoming = queue.filter { (it.due ?: Long.MIN_VALUE) > vm.today }.sortedBy { it.due }
+    val noPlans = queue.filter { it.due == null }
+    val assisted = queue.filter {
+        (it.attempts.lastOrNull()?.submitted?.help ?: Aid.NONE) != Aid.NONE
+    }
     LazyColumn(
         Modifier.fillMaxSize(),
         contentPadding = PaddingValues(start = Sides, end = Sides, top = 23.dp, bottom = 35.dp),
@@ -509,7 +505,30 @@ fun Reviews(vm: StudyModel, s: Shelf) {
                 }
             }
         }
-        for ((title, entries) in listOf("今天与此前" to due, "之后再练" to upcoming, "未设日期" to noPlans)) {
+        item {
+            FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                Choose("全部计划", !onlyHelp) { onlyHelp = false }
+                Choose("上次用过帮助 · ${assisted.size}", onlyHelp) { onlyHelp = true }
+            }
+        }
+        if (onlyHelp && assisted.isEmpty()) item { Caption("还没有借助提示或讲解的答卷。") }
+        if (!onlyHelp && pending.isNotEmpty()) {
+            item { Section("待核实") }
+            items(pending, key = { it.id }) { e ->
+                LineItem(
+                    if (e.protected) "保密记录" else e.question,
+                    Icons.Outlined.FactCheck,
+                    "先确认依据，再决定是否继续",
+                    Sand to Ochre,
+                ) {
+                    vm.item(e.id)
+                }
+            }
+        }
+        val groups =
+            if (onlyHelp) listOf("再独立试试" to assisted)
+            else listOf("今天与此前" to due, "之后再练" to upcoming, "未设日期" to noPlans)
+        for ((title, entries) in groups) {
             if (entries.isNotEmpty()) item { Head(title, 19) }
             items(entries, key = { it.id }) { e ->
                 EntryRow(e, vm, s.profile)

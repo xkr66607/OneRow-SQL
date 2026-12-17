@@ -37,7 +37,7 @@ class MainActivity : ComponentActivity() {
 
     override fun onNewIntent(intent: Intent) {
         super.onNewIntent(intent)
-        setIntent(intent)
+        // Route each share once. Keep the launch intent free of later students’ excerpts.
         receive(intent)
     }
 
@@ -247,7 +247,8 @@ fun StudyApp(vm: StudyModel) {
                 contentAlignment = Alignment.TopCenter,
             ) {
                 Column(Modifier.fillMaxHeight().widthIn(max = 720.dp).fillMaxWidth()) {
-                    if (mic.busy && current.place != Place.LIVE) NowRecording(vm, mic)
+                    if (mic.busy && current.place !in listOf(Place.LIVE, Place.TODAY))
+                        NowRecording(vm, mic)
                     Box(Modifier.weight(1f)) {
                         when {
                             vm.startupError ->
@@ -282,7 +283,7 @@ fun StudyApp(vm: StudyModel) {
                             current.place in
                                 listOf(Place.TODAY, Place.LIBRARY, Place.REVIEW, Place.ME)
                     )
-                        Dock(vm, current.place, shelf.review(vm.today).size)
+                        Dock(vm, current.place, shelf.personalDue(vm.today).size)
                 }
             }
         }
@@ -293,7 +294,10 @@ fun StudyApp(vm: StudyModel) {
 private fun PageContent(r: Route, shelf: Shelf, vm: StudyModel) {
     val e = shelf.entry(r.id)
     when (r.place) {
-        Place.TODAY -> Today(vm, shelf)
+        Place.TODAY -> {
+            val activeLecture by LectureService.state.collectAsStateWithLifecycle()
+            if (activeLecture.busy) Live(vm, shelf, r) else Today(vm, shelf)
+        }
         Place.LIBRARY,
         Place.SEARCH -> Library(vm, shelf, r)
         Place.REVIEW -> Reviews(vm, shelf)

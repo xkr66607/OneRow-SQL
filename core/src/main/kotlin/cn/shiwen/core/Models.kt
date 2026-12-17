@@ -105,6 +105,7 @@ data class Anchor(
     val extendMs: Long = 0,
     val selected: String = "",
     val masks: List<Box> = emptyList(),
+    val fileLabel: String = "",
 )
 
 @Serializable
@@ -230,6 +231,9 @@ data class Entry(
             if (hidden || !accessible || reviewSource) null
             else plans.filter { it.done == null }.minOfOrNull { it.due }
 
+    val waitingForCheck
+        get() = reviewSource || attempts.lastOrNull()?.objection.orEmpty().isNotBlank()
+
     val starred
         get() = plans.any { it.origin == Origin.STAR }
 
@@ -282,7 +286,7 @@ data class Entry(
     fun cancel(origin: Origin) = copy(plans = plans.filterNot { it.origin == origin })
 
     fun moveDue(target: Long): Entry =
-        copy(plans = plans.map { it.copy(due = target, done = null) })
+        copy(plans = plans.map { if (it.done == null) it.copy(due = target) else it })
 
     fun archive() = copy(hidden = true, plans = emptyList(), draft = null)
 }
@@ -342,6 +346,16 @@ data class Shelf(
 
     fun review(today: Long) =
         active.filter { (it.due ?: Long.MAX_VALUE) <= today }.sortedBy { it.due }
+
+    // A deadline changes the review list, never the location of the student's previous work.
+    fun continuePersonal(): Entry? {
+        val own = active.filterNot { it.sample }
+        return own.firstOrNull { it.id == profile.pinned }
+            ?: own.filter { it.draft != null }.maxByOrNull { it.touched }
+            ?: own.maxByOrNull { it.touched }
+    }
+
+    fun personalDue(today: Long) = review(today).filterNot { it.sample || it.waitingForCheck }
 
     fun resume(today: Long): Entry? =
         active.firstOrNull { it.id == profile.pinned }

@@ -306,6 +306,7 @@ fun Capture(vm: StudyModel, r: Route, shelf: Shelf) {
     val scope = rememberCoroutineScope()
     var page by remember { mutableStateOf<Page?>(null) }
     var pdf by remember { mutableStateOf<ByteArray?>(null) }
+    var fileLabel by rememberSaveable { mutableStateOf("") }
     var box by remember { mutableStateOf<Box?>(null) }
     var masks by remember { mutableStateOf<List<Box>>(emptyList()) }
     var append by rememberSaveable { mutableStateOf(false) }
@@ -325,6 +326,8 @@ fun Capture(vm: StudyModel, r: Route, shelf: Shelf) {
     var answer by rememberSaveable { mutableStateOf("") }
     var tip by rememberSaveable { mutableStateOf("") }
     var kind by rememberSaveable { mutableStateOf(if (r.opt == "cloze") Kind.CLOZE else Kind.NOTE) }
+    var more by rememberSaveable { mutableStateOf(false) }
+    var excerpt by rememberSaveable { mutableStateOf(false) }
     var localOnly by rememberSaveable { mutableStateOf(false) }
     var mode by rememberSaveable { mutableStateOf("现在解决") }
     var busy by remember { mutableStateOf("") }
@@ -354,6 +357,7 @@ fun Capture(vm: StudyModel, r: Route, shelf: Shelf) {
     }
     fun replacePage(p: Page?, file: ByteArray? = null) {
         page = p
+        fileLabel = ""
         pdf = file
         clearSelection()
         retain = true
@@ -362,20 +366,55 @@ fun Capture(vm: StudyModel, r: Route, shelf: Shelf) {
     fun load(uri: Uri, mime: String? = null) =
         runHere("正在读取") {
             val bytes = withContext(Dispatchers.IO) { Paper.import(ctx, uri) }
-            if ((mime ?: ctx.contentResolver.getType(uri)).orEmpty().startsWith("text/")) {
+            val displayName =
+                withContext(Dispatchers.IO) {
+                    runCatching {
+                            ctx.contentResolver
+                                .query(
+                                    uri,
+                                    arrayOf(android.provider.OpenableColumns.DISPLAY_NAME),
+                                    null,
+                                    null,
+                                    null,
+                                )
+                                ?.use {
+                                    if (it.moveToFirst()) it.getString(0) else ""
+                                }
+                        }
+                        .getOrNull()
+                        .orEmpty()
+                        .filterNot { it.isISOControl() }
+                        .takeLast(120)
+                }
+            if (
+                (mime ?: ctx.contentResolver.getType(uri)).orEmpty().startsWith("text/") ||
+                    displayName.substringAfterLast('.').lowercase() in setOf("md", "txt")
+            ) {
+                replacePage(null)
                 text = bytes.decodeToString().take(16000)
                 if (bytes.size > 16000) warning = "长文本最多导入前 16000 个字符，请检查内容。"
             } else {
                 val result = withContext(Dispatchers.IO) { Paper.decode(ctx, bytes) }
                 replacePage(result, bytes.takeIf { Paper.isPdf(it) })
             }
+            fileLabel = displayName
         }
     val docs =
         rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
-            uri?.let { load(it) }
+            if (uri != null) load(uri) else warning = "已取消选择，当前输入仍保留。"
         }
+    val album =
+        rememberLauncherForActivityResult(ActivityResultContracts.GetContent()) { uri ->
+            if (uri != null) load(uri) else warning = "已取消选择，仍可以手输材料。"
+        }
+    fun selectAlbum() {
+        runCatching { album.launch("image/*") }.onFailure { warning = "未找到相册，可从文件导入。" }
+    }
     fun choose() {
-        docs.launch(arrayOf("image/*", "application/pdf", "text/plain", "text/markdown"))
+        runCatching {
+            docs.launch(arrayOf("image/*", "application/pdf", "text/plain", "text/markdown"))
+        }
+            .onFailure { warning = "文件选择暂不可用，可直接粘贴文字。" }
     }
     val camera =
         rememberLauncherForActivityResult(ActivityResultContracts.TakePicture()) { ok ->
@@ -429,12 +468,16 @@ fun Capture(vm: StudyModel, r: Route, shelf: Shelf) {
     }
     val effectiveKind = if (kind == Kind.COVER && (page == null || !retain)) Kind.NOTE else kind
     val valid =
-        when (effectiveKind) {
-            Kind.CLOZE ->
-                answer.isNotBlank() && text.contains(answer.trim()) && text.trim() != answer.trim()
-            Kind.COVER -> page != null && box != null
-            else -> prompt.isNotBlank() || text.isNotBlank() || (page != null && retain)
-        }
+        if (excerpt) text.isNotBlank() || (page != null && retain)
+        else
+            when (effectiveKind) {
+                Kind.CLOZE ->
+                    answer.isNotBlank() &&
+                        text.contains(answer.trim()) &&
+                        text.trim() != answer.trim()
+                Kind.COVER -> page != null && box != null
+                else -> prompt.isNotBlank() || text.isNotBlank() || (page != null && retain)
+            }
     fun save() {
         val bm = page
         val usePhoto = retain && bm != null
@@ -442,6 +485,7 @@ fun Capture(vm: StudyModel, r: Route, shelf: Shelf) {
         val anchor =
             Anchor(
                 image = if (usePhoto) uid() else "",
+                fileLabel = if (usePhoto || page == null) fileLabel else "",
                 document = if (chosen != null) uid() else "",
                 box = if (usePhoto) box else null,
                 page = bm?.number ?: 1,
@@ -451,22 +495,24 @@ fun Capture(vm: StudyModel, r: Route, shelf: Shelf) {
                 markMs = if (linked == null) 0 else r.n.toLong(),
             )
         val q =
-            when (effectiveKind) {
-                Kind.CLOZE -> text.trim().replace(answer.trim(), "［　　　］")
-                Kind.COVER -> prompt.trim().ifBlank { "被遮住的部分写了什么？" }
-                else ->
-                    prompt.trim().ifBlank {
-                        if (page != null) "第 ${anchor.page} 页，刚刚没听懂" else text.trim().take(60)
-                    }
-            }
+            if (excerpt) text.trim().take(60).ifBlank { "第 ${anchor.page} 页摘录" }
+            else
+                when (effectiveKind) {
+                    Kind.CLOZE -> text.trim().replace(answer.trim(), "［　　　］")
+                    Kind.COVER -> prompt.trim().ifBlank { "被遮住的部分写了什么？" }
+                    else ->
+                        prompt.trim().ifBlank {
+                            if (page != null) "第 ${anchor.page} 页，刚刚没听懂" else text.trim().take(60)
+                        }
+                }
         val item =
             Entry(
                     kind = effectiveKind,
                     course = course.trim().ifBlank { "我的学习" },
                     source = text.trim(),
-                    answer = answer.trim(),
+                    answer = if (excerpt) "" else answer.trim(),
                     question = q,
-                    hint = tip.trim(),
+                    hint = if (excerpt) "" else tip.trim(),
                     anchor = anchor,
                     hidden = mode == "只存档",
                     protected = localOnly,
@@ -485,7 +531,14 @@ fun Capture(vm: StudyModel, r: Route, shelf: Shelf) {
                     if (linked != null) {
                         vm.back()
                         vm.notice("已保留同一刻的课堂标记和材料")
-                    } else if (mode == "现在解决") vm.replace(Place.ITEM, item.id) else vm.back()
+                    } else if (mode == "现在解决") {
+                        vm.replace(Place.ITEM, item.id)
+                        vm.notice(
+                            "已存到资料库 · " +
+                                (if (localOnly) "仅本机" else item.course) +
+                                if (usePhoto) " · 第 ${anchor.page} 页" else "",
+                        )
+                    } else vm.back()
                 }
                 if (mode != "现在解决") vm.notice(if (mode == "只存档") "已保存到资料库的已存档分组" else "已加入明天的复习")
             } finally {
@@ -495,11 +548,18 @@ fun Capture(vm: StudyModel, r: Route, shelf: Shelf) {
     }
     FlowPage(
         vm,
-        if (r.opt == "cloze") "制一张学习卡" else "记下疑问",
+        if (r.opt == "cloze") "制一张学习卡" else "新建",
         footer = {
             Foot {
                 Action(
-                    if (busy.isEmpty()) "保存并" + mode else busy,
+                    if (busy.isNotEmpty()) busy
+                    else if (excerpt) "保存摘录到资料库"
+                    else
+                        when (mode) {
+                            "只存档" -> "保存到资料库"
+                            "明天复测" -> "保存并安排明天复测"
+                            else -> "保存并继续学习"
+                        },
                     Modifier.fillMaxWidth(),
                     enabled = valid && busy.isEmpty(),
                 ) {
@@ -508,25 +568,52 @@ fun Capture(vm: StudyModel, r: Route, shelf: Shelf) {
             }
         },
     ) {
-        Head("哪里还没想通？")
+        Head(if (page == null) "哪一行没听懂？" else "圈出想问的那一行", 21)
         if (linked != null)
             Notice(
                 "${linked.title}  ·  ${stamp(r.n.toLong())}\n本页将关联到此时的录音。离开应用拍照时，按你选择的锁屏规则决定是否暂停。",
                 "课堂标记",
             )
-        else Caption("可以先留下一句话，稍后再补材料。")
+        else Caption("选一份材料，或直接在下方输入。保存后可从资料库找回。")
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            LightAction("拍照", Modifier.weight(1f), Icons.Outlined.CameraAlt) { photo() }
-            LightAction("导入", Modifier.weight(1f), Icons.Outlined.FileOpen) { choose() }
-            LightAction("手写", Modifier.weight(1f), Icons.Outlined.Draw) { drawing = true }
+            LightAction(
+                "相册",
+                Modifier.weight(1f),
+                Icons.Outlined.PhotoLibrary,
+                enabled = busy.isEmpty(),
+            ) {
+                selectAlbum()
+            }
+            LightAction(
+                "拍照",
+                Modifier.weight(1f),
+                Icons.Outlined.CameraAlt,
+                enabled = busy.isEmpty(),
+            ) {
+                photo()
+            }
         }
+        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            LightAction(
+                "文件 / PDF",
+                Modifier.weight(1f),
+                Icons.Outlined.FileOpen,
+                enabled = busy.isEmpty(),
+            ) {
+                choose()
+            }
+            LightAction("手写", Modifier.weight(1f), Icons.Outlined.Draw, enabled = busy.isEmpty()) {
+                drawing = true
+            }
+        }
+        if (fileLabel.isNotBlank()) Caption("已选 · " + fileLabel)
         if (warning.isNotBlank()) Notice(warning, tone = Sand)
         if (busy.isNotBlank()) LinearProgressIndicator(Modifier.fillMaxWidth())
         page?.let { p ->
             Panel(gap = 9, pad = 12) {
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     Label("第 ${p.number} / ${p.total} 页", 15, modifier = Modifier.weight(1f))
-                    if (p.total > 1) {
+                    if (p.total > 1 && busy.isEmpty()) {
                         fun show(n: Int) =
                             runHere("正在翻页") {
                                 page = withContext(Dispatchers.IO) { Paper.decode(ctx, pdf!!, n) }
@@ -535,7 +622,25 @@ fun Capture(vm: StudyModel, r: Route, shelf: Shelf) {
                         if (p.number > 1) Link("上一页") { show(p.number - 1) }
                         if (p.number < p.total) Link("下一页") { show(p.number + 1) }
                     }
-                    IconTouch(Icons.Outlined.Close, "移除原图") { replacePage(null) }
+                    if (busy.isEmpty()) {
+                        if (pdf == null)
+                            IconTouch(Icons.Outlined.RotateRight, "向右旋转照片") {
+                                val rotated =
+                                    Bitmap.createBitmap(
+                                        p.bitmap,
+                                        0,
+                                        0,
+                                        p.bitmap.width,
+                                        p.bitmap.height,
+                                        android.graphics.Matrix().apply { postRotate(90f) },
+                                        true,
+                                    )
+                                page = p.copy(bitmap = rotated)
+                                clearSelection()
+                                warning = "图片已旋转，请重新圈选。"
+                            }
+                        IconTouch(Icons.Outlined.Close, "移除原图") { replacePage(null) }
+                    }
                 }
                 Caption("在图上拖动框选一行，识别后可以修改文字。")
                 Markable(p.bitmap, box, other = masks) { rect ->
@@ -596,12 +701,34 @@ fun Capture(vm: StudyModel, r: Route, shelf: Shelf) {
             horizontalArrangement = Arrangement.spacedBy(7.dp),
             verticalArrangement = Arrangement.spacedBy(6.dp),
         ) {
-            Choose("疑问 / 问答", kind == Kind.NOTE) { kind = Kind.NOTE }
-            Choose("文字挖空", kind == Kind.CLOZE) { kind = Kind.CLOZE }
-            if (page != null && retain) Choose("图片遮挡", kind == Kind.COVER) { kind = Kind.COVER }
+            Choose("提问", kind == Kind.NOTE && !excerpt) {
+                if (kind != Kind.NOTE) answer = ""
+                kind = Kind.NOTE
+                if (excerpt) mode = "现在解决"
+                excerpt = false
+            }
+            if (linked == null)
+                Choose("摘录", excerpt) {
+                    kind = Kind.NOTE
+                    excerpt = true
+                    mode = "只存档"
+                }
+            Choose("文字挖空", kind == Kind.CLOZE) {
+                if (excerpt) mode = "现在解决"
+                excerpt = false
+                if (kind != Kind.CLOZE) answer = ""
+                kind = Kind.CLOZE
+            }
+            if (page != null && retain)
+                Choose("图片遮挡", kind == Kind.COVER) {
+                    if (excerpt) mode = "现在解决"
+                    excerpt = false
+                    if (kind != Kind.COVER) answer = ""
+                    kind = Kind.COVER
+                }
         }
         Field(course, { course = it }, "课程或主题 · 选填", "例如 近代史", max = 36)
-        if (effectiveKind != Kind.CLOZE) {
+        if (effectiveKind != Kind.CLOZE && !excerpt) {
             Field(prompt, { prompt = it }, "我的疑问", "例如 为什么用上月的数据作分母？", lines = 2, max = 500)
             Row(
                 Modifier.fillMaxWidth(),
@@ -612,24 +739,30 @@ fun Capture(vm: StudyModel, r: Route, shelf: Shelf) {
                 Dictate(vm) { prompt = (prompt + it).take(500) }
             }
         }
-        Field(text, { text = it }, "材料原文", "粘贴讲义原句，也可以识别图片。", lines = 4, max = 16000)
+        Field(text, { text = it }, "材料原文", "粘贴一段原文，或校对刚识别的文字", lines = 3, max = 16000)
+        if (excerpt) Caption("只存到资料库的「已存档」，不会自动安排练习。")
         if (effectiveKind == Kind.CLOZE) {
             Field(answer, { answer = it }, "想遮住的原词", "请填写原文中确实出现的词", max = 80)
             if (valid) Notice(text.replace(answer.trim(), "［　　　］").take(500), "遮挡预览")
             else Caption("请先写下一段话，再选其中一个词。同名词会一并隐藏。")
-        } else {
+        } else if (!excerpt) {
             if (effectiveKind == Kind.COVER && box == null)
                 Notice("在图片上拖动框出答案，复习时会先遮住这个位置。", tone = Sand)
-            Field(answer, { answer = it }, "参考答案 · 选填", "没有可靠答案时保持为空", lines = 2, max = 1500)
+            Link(if (more) "收起参考和提示" else "补充参考答案和提示（选填）") { more = !more }
+            if (more)
+                Field(answer, { answer = it }, "参考答案 · 选填", "没有可靠答案时保持为空", lines = 2, max = 1500)
         }
-        Field(tip, { tip = it }, "给自己的一步提示 · 选填", "例如 先找比较对象", max = 300)
+        if (!excerpt && (more || effectiveKind == Kind.CLOZE))
+            Field(tip, { tip = it }, "给自己的一步提示 · 选填", "例如 先找比较对象", max = 300)
         Toggle("只在本机学习", localOnly, "开启后该条材料不能发给外部 AI。") { localOnly = it }
-        Label("这条疑问怎么处理？")
-        FlowRow(
-            horizontalArrangement = Arrangement.spacedBy(7.dp),
-            verticalArrangement = Arrangement.spacedBy(6.dp),
-        ) {
-            listOf("现在解决", "明天复测", "只存档").forEach { Choose(it, it == mode) { mode = it } }
+        if (!excerpt) {
+            Label("保存之后")
+            FlowRow(
+                horizontalArrangement = Arrangement.spacedBy(7.dp),
+                verticalArrangement = Arrangement.spacedBy(6.dp),
+            ) {
+                listOf("现在解决", "明天复测", "只存档").forEach { Choose(it, it == mode) { mode = it } }
+            }
         }
     }
     if (drawing)
