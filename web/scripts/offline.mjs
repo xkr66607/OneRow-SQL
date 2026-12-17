@@ -8,20 +8,22 @@ const files = (await readdir(dir, { recursive: true, withFileTypes: true }))
   .map((e) => path.relative(dir, path.join(e.parentPath, e.name)).split(path.sep).join('/'))
   .filter((f) => f !== 'sw.js' && f !== '.nojekyll')
   .sort()
-const hash = createHash('sha256')
-for (const file of files) hash.update(file).update(await readFile(path.join(dir, file)))
+const integrity = new Map()
+for (const file of files) {
+  const bytes = await readFile(path.join(dir, file))
+  integrity.set(file, 'sha256-' + createHash('sha256').update(bytes).digest('base64'))
+}
+const manifest = (names) => JSON.stringify(names.map((n) => [n, integrity.get(n)]))
 const template = await readFile(new URL('./sw.template.js', import.meta.url), 'utf8')
-const version = hash.update(template).digest('hex').slice(0, 14)
 const app = files.filter(
-  (f) => !f.startsWith('pack/') || ['pack/flight.png', 'pack/display.ttf'].includes(f),
+  (f) =>
+    !f.startsWith('pack/') ||
+    ['pack/flight.png', 'pack/display.ttf', 'pack/version.txt'].includes(f),
 )
 const extras = files.filter((f) => !app.includes(f))
-await writeFile(
-  path.join(dir, 'sw.js'),
-  template
-    .replace('__VERSION__', version)
-    .replace('__APP__', JSON.stringify(app))
-    .replace('__EXTRAS__', JSON.stringify(extras)),
-)
+// Include the required/optional grouping as well as all file hashes in the cache identifier.
+const worker = template.replace('__APP__', manifest(app)).replace('__EXTRAS__', manifest(extras))
+const version = createHash('sha256').update(worker).digest('hex').slice(0, 14)
+await writeFile(path.join(dir, 'sw.js'), worker.replace('__VERSION__', version))
 await writeFile(path.join(dir, '.nojekyll'), '')
 console.log('offline', version, 'core', app.length, 'additional', extras.length)

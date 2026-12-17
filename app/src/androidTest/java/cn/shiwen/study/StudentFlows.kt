@@ -462,6 +462,99 @@ class StudentFlows {
     }
 
     @Test
+    fun disputedAnswerAndPermissionChangesBlockOldSuggestions() {
+        val reply =
+            Turn(
+                "这句推断待核对",
+                Role.COACH,
+                attribution = "模型 · 测试数据",
+                quotes = listOf(Passage("S1", "叶片材料小节")),
+                next = "换个例子，湿度变高呢？",
+                reference = "温度不变",
+                mode = Teaching.TRANSFER.code,
+            )
+        val entry =
+            Entry(
+                    question = "气孔和水分散失有什么关系？",
+                    source = "叶片材料小节",
+                    chat = listOf(Turn("如何判断水分变化？", Role.STUDENT), reply),
+                )
+                .plan(Origin.PERSONAL, day() + 1)
+        runBlocking {
+            store.settings { it.copy(enabled = true) }
+            store.insert(entry)
+        }
+        hit("继续学习")
+        hit("问一问")
+        visible("复核后设为换题")
+        hit("这条回答存疑")
+        fill(1, "检查温度条件")
+        hit("加入待核实")
+        visible("核对备注 · 检查温度条件")
+        app.onAllNodes(hasText("复核后设为换题")).assertCountEquals(0)
+        assertEquals(entry.plans, store.shelf.value.entry(entry.id)!!.plans)
+        hit("结束核实")
+        hit("复核后设为换题")
+        visible("换个例子，湿度变高呢？")
+        runBlocking { store.edit(entry.id) { it.copy(protected = true) } }
+        visible("先核对当前材料")
+        app.onAllNodes(hasText("换个例子，湿度变高呢？")).assertCountEquals(0)
+        hit("回到疑问")
+        app.onAllNodes(hasText("上次问答")).assertCountEquals(0)
+        hit("问一问")
+        visible("部分问答及引用已隐藏")
+        app.onAllNodes(hasText("这句推断待核对")).assertCountEquals(0)
+        app.onAllNodes(hasText("检查温度条件", true)).assertCountEquals(0)
+        hit("获取本机引导")
+        visible("本机学习引导")
+        app.onAllNodes(hasText("如何判断水分变化？")).assertCountEquals(0)
+        assertEquals(entry.plans, store.shelf.value.entry(entry.id)!!.plans)
+    }
+
+    @Test
+    fun historyReviewAndCardRespectDisconnection() {
+        val reply =
+            Turn(
+                "这条推论有待核查",
+                Role.COACH,
+                attribution = "网关规则换题",
+                viaGateway = true,
+                pendingReview = true,
+                reviewNote = "核验基数",
+                next = "问答卡正面来自模型",
+                reference = "问答卡背面的参考",
+                mode = Teaching.CARD.code,
+            )
+        val entry =
+            Entry(
+                    question = "怎么比较两个月的增幅？",
+                    source = "按上个月的数值作分母。",
+                    chat = listOf(Turn("为什么用上月？", Role.STUDENT), reply),
+                )
+                .plan(Origin.PERSONAL, day() + 1)
+        runBlocking {
+            store.settings { it.copy(enabled = true) }
+            store.insert(entry)
+        }
+        hit("复习")
+        visible("问答待核实")
+        hit("回答存疑，原有安排不变")
+        visible("核对备注 · 核验基数")
+        app.onAllNodes(hasText("复核并制卡")).assertCountEquals(0)
+        hit("结束核实")
+        hit("复核并制卡")
+        visible("问答卡背面的参考")
+        runBlocking { store.settings { it.copy(enabled = false, token = "", gateway = "") } }
+        visible("暂时不能采用")
+        app.onAllNodes(hasText("问答卡正面来自模型")).assertCountEquals(0)
+        app.onAllNodes(hasText("保存并加入明天")).assertCountEquals(0)
+        hit("回到疑问")
+        app.onAllNodes(hasText("上次问答")).assertCountEquals(0)
+        assertEquals(entry.plans, store.shelf.value.entry(entry.id)!!.plans)
+        assertEquals(1, store.shelf.value.items.count { it.id !in before })
+    }
+
+    @Test
     fun localTutorAndNoUnconsentedModel() {
         hit("试用示例")
         hit("两个 120，该用哪个？")

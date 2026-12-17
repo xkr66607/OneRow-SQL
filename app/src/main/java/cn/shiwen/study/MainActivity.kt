@@ -324,9 +324,9 @@ private fun PageContent(r: Route, shelf: Shelf, vm: StudyModel) {
                     Place.TALK -> Conversation(vm, shelf, e)
                     Place.REVISE -> Revise(vm, e)
                     Place.SOURCE -> SourcePage(vm, shelf, e)
-                    Place.CARD -> MakeCard(vm, e, r)
+                    Place.CARD -> MakeCard(vm, e, r, shelf.profile.enabled)
                     Place.CORRECT -> CorrectSource(vm, shelf, e)
-                    Place.TRANSFER -> PairTransfer(vm, e, r)
+                    Place.TRANSFER -> PairTransfer(vm, e, r, shelf.profile.enabled)
                     else -> Unit
                 }
     }

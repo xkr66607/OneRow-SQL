@@ -246,24 +246,29 @@ class Store private constructor(ctx: Context) {
             }
         }
 
-    suspend fun insert(e: Entry, image: ByteArray? = null, document: ByteArray? = null) =
-        write { before ->
-            check(before.entry(e.id) == null)
-            e.links.forEach { link ->
-                val bound = checkNotNull(before.entry(link.ownerId))
-                check(
-                    bound.accessible &&
-                        bound.version == link.version &&
-                        (!bound.protected || e.protected),
-                )
-                check(Passage(link.segment, link.quote) in Tutor.lines(bound))
-            }
-            if (image != null) db.store(e.anchor.image, image)
-            if (document != null) db.store(e.anchor.document, document)
-            if (e.anchor.recording.isNotEmpty()) check(before.recording(e.anchor.recording) != null)
-            db.put(e)
-            before.copy(items = listOf(e) + before.items)
+    suspend fun insert(
+        e: Entry,
+        image: ByteArray? = null,
+        document: ByteArray? = null,
+        verify: (Shelf) -> Unit = {},
+    ) = write { before ->
+        check(before.entry(e.id) == null)
+        verify(before)
+        e.links.forEach { link ->
+            val bound = checkNotNull(before.entry(link.ownerId))
+            check(
+                bound.accessible &&
+                    bound.version == link.version &&
+                    (!bound.protected || e.protected),
+            )
+            check(Passage(link.segment, link.quote) in Tutor.lines(bound))
         }
+        if (image != null) db.store(e.anchor.image, image)
+        if (document != null) db.store(e.anchor.document, document)
+        if (e.anchor.recording.isNotEmpty()) check(before.recording(e.anchor.recording) != null)
+        db.put(e)
+        before.copy(items = listOf(e) + before.items)
+    }
 
     suspend fun edit(id: String, art: Pair<String, ByteArray>? = null, change: (Entry) -> Entry) =
         write { before ->

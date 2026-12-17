@@ -53,6 +53,8 @@ with scenario("devices") as app:
     app.see("第 2 / 2 页")
     checkpoint("offline reload, 4 rotations, OCR, two covered regions, PDF second page")
     ctx.set_offline(False)
+    # Edge can leave an unhandled microphone prompt pending in headless mode.
+    ctx.grant_permissions([])
     app.goto("record")
     app.page.get_by_role("checkbox").check()
     app.hit("开始录课")
@@ -60,6 +62,7 @@ with scenario("devices") as app:
     app.hit("不录音，只记问题")
     app.see("选择相册或文件")
     checkpoint("microphone denied and fallback")
+    ctx.clear_permissions()
     ctx.grant_permissions(["microphone"])
     app.goto("record")
     app.page.get_by_role("checkbox").check()

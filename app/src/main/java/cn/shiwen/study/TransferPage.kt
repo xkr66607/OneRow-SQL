@@ -22,14 +22,9 @@ import kotlinx.coroutines.*
 
 /** The learner explicitly checks the premise and reference before a variation can be used. */
 @Composable
-fun PairTransfer(vm: StudyModel, e: Entry, r: Route) {
+fun PairTransfer(vm: StudyModel, e: Entry, r: Route, enabled: Boolean) {
     val suggestion =
-        e.chat.lastOrNull {
-            it.at.toString() == r.opt &&
-                it.mode == Teaching.TRANSFER.code &&
-                it.version == e.version &&
-                it.next.isNotBlank()
-        }
+        Dialogue.suggestion(e, enabled, r.opt)?.takeIf { it.mode == Teaching.TRANSFER.code }
     if (
         !e.accessible ||
             e.hidden ||
@@ -37,7 +32,7 @@ fun PairTransfer(vm: StudyModel, e: Entry, r: Route) {
             e.isDemo ||
             (r.opt.isNotBlank() && suggestion == null)
     ) {
-        FailurePane("先核对当前材料", "引用或版本已经改变，请根据当前材料重新准备。", "回到疑问") { vm.item(e.id) }
+        FailurePane("先核对当前材料", "引用、核实状态或权限已改变，请根据当前材料重新准备。", "回到疑问") { vm.item(e.id) }
         return
     }
     if (e.draft != null && e.draftVariant == 1) {
@@ -87,6 +82,14 @@ fun PairTransfer(vm: StudyModel, e: Entry, r: Route) {
                                         old.source == e.source &&
                                         old.transfer == initial,
                                 )
+                                if (suggestion != null)
+                                    check(
+                                        Dialogue.suggestion(
+                                            old,
+                                            vm.store.shelf.value.profile.enabled,
+                                            r.opt,
+                                        ) == suggestion,
+                                    )
                                 Practice.prepare(
                                     old,
                                     paired,

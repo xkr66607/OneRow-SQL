@@ -373,7 +373,9 @@ fun Library(vm: StudyModel, s: Shelf, route: Route) {
                                     "\n" +
                                     entry.source +
                                     "\n" +
-                                    entry.chat.joinToString("\n") { it.text }
+                                    Dialogue.history(entry, s.profile.enabled)
+                                        .flatMap { listOf(it.question, it.reply) }
+                                        .joinToString("\n") { it.text }
                             else "")
                         .contains(query.trim(), ignoreCase = true))
         }
@@ -478,6 +480,7 @@ fun Reviews(vm: StudyModel, s: Shelf) {
     val mine = s.active.filterNot { it.sample }
     var onlyHelp by rememberSaveable { mutableStateOf(false) }
     val pending = mine.filter { it.waitingForCheck }
+    val flagged = mine.filter { Dialogue.pending(it, s.profile.enabled) }
     val queue = mine.filterNot { it.waitingForCheck }
     val upcoming = queue.filter { (it.due ?: Long.MIN_VALUE) > vm.today }.sortedBy { it.due }
     val noPlans = queue.filter { it.due == null }
@@ -522,6 +525,14 @@ fun Reviews(vm: StudyModel, s: Shelf) {
                     Sand to Ochre,
                 ) {
                     vm.item(e.id)
+                }
+            }
+        }
+        if (!onlyHelp && flagged.isNotEmpty()) {
+            item { Section("问答待核实") }
+            items(flagged, key = { "answer:" + it.id }) { e ->
+                LineItem(e.question, Icons.Outlined.FactCheck, "回答存疑，原有安排不变", Sand to Ochre) {
+                    vm.go(Place.TALK, e.id)
                 }
             }
         }

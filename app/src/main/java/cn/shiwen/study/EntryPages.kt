@@ -29,6 +29,7 @@ import kotlinx.coroutines.*
 @Composable
 fun Detail(vm: StudyModel, s: Shelf, e: Entry) {
     val pinned = s.profile.pinned == e.id
+    val history = remember(e, s.profile.enabled) { Dialogue.history(e, s.profile.enabled) }
     var confirm by remember { mutableStateOf("") }
     var note by rememberSaveable(e.id) { mutableStateOf(e.note) }
     var memo by rememberSaveable(e.id) { mutableStateOf(e.memo) }
@@ -202,11 +203,12 @@ fun Detail(vm: StudyModel, s: Shelf, e: Entry) {
                 if (Evidence.eligible(e)) Link("更正原文，检查引用") { vm.go(Place.CORRECT, e.id) }
             }
         }
-        if (e.chat.isNotEmpty())
+        if (history.isNotEmpty())
             Panel(onClick = { vm.go(Place.TALK, e.id) }) {
                 Label("上次问答", 16)
-                if (show) Body(e.chat.last().text, 14, Sub, lines = 3)
-                Caption("${e.chat.size/2} 轮对话   ·   回到问答")
+                if (show) Body(history.last().reply.text, 14, Sub, lines = 3)
+                if (history.any { it.reply.pendingReview }) Caption("有回答待核实", color = Ochre)
+                Caption("${history.size} 轮对话   ·   回到问答")
             }
         if (!e.hidden && e.accessible && !e.reviewSource) {
             if (!e.isDemo)
@@ -280,7 +282,7 @@ fun Detail(vm: StudyModel, s: Shelf, e: Entry) {
                     vm.go(Place.REVISE, e.id)
                 }
                 Separation()
-                Toggle("仅限本机", e.protected, "禁止将该条材料发给模型服务。") {
+                Toggle("仅限本机", e.protected, "禁止发送给模型并隐藏旧模型问答。本机引导仍可用。") {
                     if (!it) confirm = "unprotect"
                     else vm.edit(e) { old -> old.copy(protected = true, memo = "") }
                 }
@@ -439,11 +441,16 @@ fun SourcePage(vm: StudyModel, s: Shelf, e: Entry) {
 }
 
 @Composable
-fun MakeCard(vm: StudyModel, e: Entry, r: Route) {
+fun MakeCard(vm: StudyModel, e: Entry, r: Route, enabled: Boolean) {
+    val suggestion = Dialogue.suggestion(e, enabled, r.opt)
+    if (r.opt.isNotBlank() && suggestion == null) {
+        FailurePane("暂时不能采用", "回答待核实、材料有变化或权限已关闭。", "回到疑问") { vm.item(e.id) }
+        return
+    }
     var term by rememberSaveable { mutableStateOf("") }
-    var question by rememberSaveable { mutableStateOf(r.incoming) }
-    var answer by rememberSaveable { mutableStateOf(r.opt) }
-    var cloze by rememberSaveable { mutableStateOf(r.incoming.isEmpty()) }
+    var question by rememberSaveable { mutableStateOf(suggestion?.next.orEmpty()) }
+    var answer by rememberSaveable { mutableStateOf(suggestion?.reference.orEmpty()) }
+    var cloze by rememberSaveable { mutableStateOf(suggestion == null) }
     var saving by remember { mutableStateOf(false) }
     val canLink = e.links.isEmpty() && !e.sample && !e.reviewSource
     val passages = remember(e.source) { Tutor.lines(e) }
@@ -484,7 +491,22 @@ fun MakeCard(vm: StudyModel, e: Entry, r: Route) {
                             .plan(Origin.PERSONAL, vm.today + 1)
                     vm.job {
                         try {
-                            insert(x)
+                            insert(x) { current ->
+                                val source = checkNotNull(current.entry(e.id))
+                                check(
+                                    source.accessible &&
+                                        source.version == e.version &&
+                                        source.protected == e.protected,
+                                )
+                                if (suggestion != null)
+                                    check(
+                                        Dialogue.suggestion(
+                                            source,
+                                            current.profile.enabled,
+                                            r.opt,
+                                        ) == suggestion,
+                                    )
+                            }
                             vm.replace(Place.ITEM, x.id)
                         } finally {
                             saving = false

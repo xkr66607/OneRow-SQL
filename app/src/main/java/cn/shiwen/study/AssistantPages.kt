@@ -64,7 +64,7 @@ fun Settings(vm: StudyModel, p: Profile) {
     ) {
         Head("学习资料由你决定")
         Panel {
-            Toggle("允许按次使用模型", on, "默认关闭。关闭并保存后清除地址和口令。") { on = it }
+            Toggle("允许按次使用模型", on, "关闭并保存后清除地址和口令，隐藏此前的模型问答。") { on = it }
             if (on) {
                 Field(
                     endpoint,
@@ -105,7 +105,8 @@ fun Conversation(vm: StudyModel, s: Shelf, e: Entry) {
     var pairs by rememberSaveable { mutableIntStateOf(4) }
     var mem by remember { mutableStateOf<Entry?>(null) }
     val scope = rememberCoroutineScope()
-    val cloudAvailable = p.enabled && !e.protected && e.accessible && !e.reviewSource
+    val cloudAvailable = Dialogue.permitted(e, p.enabled)
+    val history = remember(e, p.enabled) { Dialogue.history(e, p.enabled) }
     val cloud = external && cloudAvailable
     LaunchedEffect(cloudAvailable) {
         if (!cloudAvailable) {
@@ -139,11 +140,9 @@ fun Conversation(vm: StudyModel, s: Shelf, e: Entry) {
                         val current = vm.store.shelf.value
                         val fresh = checkNotNull(current.entry(e.id))
                         check(
-                            fresh.accessible &&
-                                !fresh.protected &&
+                            Dialogue.permitted(fresh, current.profile.enabled) &&
                                 fresh.version == version &&
                                 fresh.source == courseText &&
-                                current.profile.enabled &&
                                 current.profile.gateway == consent.gateway &&
                                 current.profile.token == consent.token,
                         )
@@ -151,7 +150,10 @@ fun Conversation(vm: StudyModel, s: Shelf, e: Entry) {
                         Turn(
                             result.answer,
                             Speaker.COACH,
-                            attribution = "模型 · " + result.provider,
+                            attribution =
+                                if (result.provider == "网关规则换题") result.provider
+                                else "模型 · " + result.provider,
+                            viaGateway = true,
                             version = version,
                             quotes = request.sources.filter { it.id in result.citations },
                             next = result.next,
@@ -165,7 +167,9 @@ fun Conversation(vm: StudyModel, s: Shelf, e: Entry) {
                             old.accessible &&
                             old.source == courseText &&
                             (request == null ||
-                                (!old.protected && vm.store.shelf.value.profile.enabled)),
+                                (Dialogue.permitted(old, vm.store.shelf.value.profile.enabled) &&
+                                    vm.store.shelf.value.profile.gateway == consent.gateway &&
+                                    vm.store.shelf.value.profile.token == consent.token)),
                     )
                     val help =
                         when (picked) {
@@ -182,7 +186,12 @@ fun Conversation(vm: StudyModel, s: Shelf, e: Entry) {
                             (old.draft ?: Work()).let { it.copy(help = it.help.plus(help)) }
                         else old.draft
                     old.copy(
-                        chat = old.chat + Turn(q, Speaker.STUDENT, version = version) + answer,
+                        chat =
+                            old.chat +
+                                Turn(q, Speaker.STUDENT, version = version) +
+                                answer.copy(
+                                    at = maxOf(answer.at, (old.chat.lastOrNull()?.at ?: 0L) + 1),
+                                ),
                         draft = draft,
                     )
                 }
@@ -259,40 +268,46 @@ fun Conversation(vm: StudyModel, s: Shelf, e: Entry) {
         }
         if (e.chat.isNotEmpty()) {
             Section("最近问答", "清空记录") { confirmClear = true }
-            e.chat.chunked(2).asReversed().take(pairs).forEach { pair ->
-                val a = pair.last()
-                Panel {
-                    Caption(formatTime(a.at) + "  ·  " + a.attribution)
-                    Label(pair.first().text, 15)
-                    if (a.version != e.version) Notice("这段问答依照旧版材料生成，请先对照新版。", tone = Sand)
-                    Body(a.text)
-                    if (a.quotes.isNotEmpty()) {
-                        Separation()
-                        Label("参考片段 · 请核实是否支持结论", 14, Pine)
-                        a.quotes.forEach { ref -> Body("〔${ref.id}〕${ref.text}", 14, Sub) }
-                    }
-                    if (a.next.isNotBlank()) {
-                        Label("换一个问题")
-                        Body(a.next)
-                        if (a.version == e.version && !e.reviewSource) {
-                            if (a.mode == Teaching.TRANSFER.code && !e.isDemo && !e.hidden)
-                                Link("复核后设为换题") { vm.go(Place.TRANSFER, e.id, a.at.toString()) }
-                            else
-                                Link("复核并制卡") {
-                                    vm.go(
-                                        Route(
-                                            Place.CARD,
-                                            e.id,
-                                            opt = a.reference,
-                                            incoming = a.next,
-                                        ),
-                                    )
-                                }
+            if (history.size * 2 < e.chat.size) Caption("部分问答及引用已隐藏。重新允许后可以查看，清空记录会同时删除隐藏内容。")
+            history
+                .asReversed()
+                .sortedByDescending { it.reply.pendingReview }
+                .take(pairs)
+                .forEach { pair ->
+                    val a = pair.reply
+                    Panel {
+                        Caption(formatTime(a.at) + "  ·  " + a.attribution)
+                        Label(pair.question.text, 15)
+                        if (a.version != e.version) Notice("这段问答依照旧版材料生成，请先对照新版。", tone = Sand)
+                        Body(a.text)
+                        if (a.quotes.isNotEmpty()) {
+                            Separation()
+                            Label("参考片段 · 请核实是否支持结论", 14, Pine)
+                            a.quotes.forEach { ref -> Body("〔${ref.id}〕${ref.text}", 14, Sub) }
                         }
-                    } else if (e.source.isNotBlank()) Link("从材料做一张卡") { vm.go(Place.CARD, e.id) }
+                        if (Dialogue.usesGateway(a)) {
+                            key(a.at, a.pendingReview, a.reviewNote) {
+                                ReviewReply(vm, e, a)
+                            }
+                        }
+                        if (a.pendingReview) {
+                            Caption("待核实 · 暂停采用这条回答，个人复习安排不变。", color = Ochre)
+                        } else if (a.next.isNotBlank()) {
+                            Label("换一个问题")
+                            Body(a.next)
+                            if (a.version == e.version && !e.reviewSource) {
+                                if (a.mode == Teaching.TRANSFER.code && !e.isDemo && !e.hidden)
+                                    Link("复核后设为换题") { vm.go(Place.TRANSFER, e.id, a.at.toString()) }
+                                else
+                                    Link("复核并制卡") {
+                                        vm.go(Place.CARD, e.id, a.at.toString())
+                                    }
+                            }
+                        } else if (e.source.isNotBlank())
+                            Link("从材料做一张卡") { vm.go(Place.CARD, e.id) }
+                    }
                 }
-            }
-            if (e.chat.size > pairs * 2) Link("更早的问答") { pairs += 4 }
+            if (history.size > pairs) Link("更早的问答") { pairs += 4 }
         } else Caption("记录会留在这条疑问下。模型输出不能直接改变成绩、计划或你的记忆。")
     }
     pending?.let { req ->
@@ -352,11 +367,39 @@ fun Conversation(vm: StudyModel, s: Shelf, e: Entry) {
     if (confirmClear)
         Confirm(
             "清空本条问答？",
-            "移除本机对话和引用快照。已记录的帮助程度不变。",
+            "删除本条全部问答和引用快照，包含已隐藏的记录。已记录的帮助程度不变。",
             "清空",
             true,
             { confirmClear = false },
         ) {
             vm.edit(e) { it.copy(chat = emptyList()) }
         }
+}
+
+@Composable
+private fun ReviewReply(vm: StudyModel, e: Entry, a: Turn) {
+    var editing by remember { mutableStateOf(false) }
+    var note by remember { mutableStateOf(a.reviewNote) }
+    fun update(pending: Boolean) {
+        vm.edit(e) { old ->
+            Dialogue.review(old, vm.store.shelf.value.profile.enabled, a, pending, note)
+        }
+        editing = false
+    }
+    if (editing) {
+        Field(note, { note = it }, "核对备注（选填）", "哪一步需要再查原文？", lines = 2, max = 400)
+        Row {
+            Link(if (a.pendingReview) "保存核对备注" else "加入待核实") { update(true) }
+            Link("取消") {
+                note = a.reviewNote
+                editing = false
+            }
+        }
+    } else {
+        if (a.reviewNote.isNotBlank()) Caption("核对备注 · ${a.reviewNote}")
+        FlowRow {
+            Link(if (a.pendingReview) "编辑核对备注" else "这条回答存疑") { editing = true }
+            if (a.pendingReview) Link("结束核实") { update(false) }
+        }
+    }
 }

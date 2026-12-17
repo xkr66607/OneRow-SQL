@@ -119,6 +119,9 @@ data class Turn(
     val next: String = "",
     val reference: String = "",
     val mode: String = "",
+    val viaGateway: Boolean = false,
+    val pendingReview: Boolean = false,
+    val reviewNote: String = "",
 )
 
 @Serializable

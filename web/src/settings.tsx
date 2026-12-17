@@ -9,6 +9,7 @@ function Offline() {
   const [msg, text] = useState(''),
     [working, busy] = useState(false)
   const [ready, complete] = useState(false)
+  const [upgrade, promptUpgrade] = useState(false)
   async function send(data: 'offline' | 'status') {
     if (!import.meta.env.PROD || !('serviceWorker' in navigator)) {
       text('当前为开发预览或浏览器不支持离线包。请使用已发布的 HTTPS 版。')
@@ -55,10 +56,31 @@ function Offline() {
   }
   useEffect(() => {
     void send('status')
+    if (!import.meta.env.PROD || !('serviceWorker' in navigator)) return
+    const controller = new AbortController()
+    const { signal } = controller
+    void navigator.serviceWorker.ready
+      .then((reg) => {
+        if (signal.aborted) return
+        const check = () => promptUpgrade(!!reg.waiting && !!reg.active)
+        function watch() {
+          check()
+          reg.installing?.addEventListener('statechange', check, { signal })
+        }
+        watch()
+        reg.addEventListener('updatefound', watch, { signal })
+      })
+      .catch(() => {})
+    return () => controller.abort()
   }, [])
   return (
     <section className="sheet stack">
       <h2>离线资源</h2>
+      {upgrade && (
+        <Banner>
+          已有新版。先保存正在做的内容，关闭所有拾问标签页，再重新打开。请勿清除站点数据。
+        </Banner>
+      )}
       <p>{msg || '检查浏览器缓存…'}</p>
       {!ready && (
         <button
@@ -308,12 +330,12 @@ export default function Settings() {
           <PhoneImport />
           <section className="sheet stack">
             <h2>关于拾问</h2>
-            <small>Web · 1.0.0 Beta 2</small>
+            <small>Web · 1.0.0 Beta 2.1</small>
             <a href="https://github.com/xkr66607/OneRow-SQL" target="_blank" rel="noreferrer">
               源代码与反馈
             </a>
             <a
-              href="https://github.com/xkr66607/OneRow-SQL/releases/tag/shiwen-v1.0.0-beta.2"
+              href="https://github.com/xkr66607/OneRow-SQL/releases/tag/shiwen-v1.0.0-beta.2.1"
               target="_blank"
               rel="noreferrer"
             >

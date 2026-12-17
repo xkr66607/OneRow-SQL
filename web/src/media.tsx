@@ -29,8 +29,10 @@ export async function renderPage(src: Blob, page = 1, angle = 0): Promise<Sheet>
   let pages = 1,
     content = ''
   if (src.type === 'application/pdf') {
-    const pdf = await import('pdfjs-dist')
-    const { default: worker } = await import('pdfjs-dist/build/pdf.worker.min.mjs?url')
+    // Use a matched main/worker pair with the typed-array helpers that older
+    // Chromium and WebKit builds lack, including Uint8Array.prototype.toHex.
+    const pdf = await import('pdfjs-dist/legacy/build/pdf.mjs')
+    const { default: worker } = await import('pdfjs-dist/legacy/build/pdf.worker.min.mjs?url')
     pdf.GlobalWorkerOptions.workerSrc = worker
     const task = pdf.getDocument({
       data: new Uint8Array(await src.arrayBuffer()),

@@ -1,6 +1,6 @@
 # 拾问网页版
 
-[公开网页](https://xkr66607.github.io/OneRow-SQL/) · [预构建静态包](https://github.com/xkr66607/OneRow-SQL/releases/download/shiwen-v1.0.0-beta.2/Shiwen-Web-1.0.0-beta.2.zip) · [这版的验收记录](beta2.md) · [网关接入](model-service.md)
+[公开网页](https://xkr66607.github.io/OneRow-SQL/) · [预构建静态包](https://github.com/xkr66607/OneRow-SQL/releases/download/shiwen-v1.0.0-beta.2.1/Shiwen-Web-1.0.0-beta.2.1.zip) · [这版的验收记录](beta2.md) · [网关接入](model-service.md)
 
 ## 从一份自己的资料开始
 
@@ -17,7 +17,7 @@
 
 首次联网打开 [设置与隐私](https://xkr66607.github.io/OneRow-SQL/#/settings)，点「准备离线包」。等待「当前版本的页面、OCR 和 PDF 资源已存到本浏览器」，再断网刷新。下载失败时检查空闲空间和站点权限，重试会补齐缺少的文件。模型网关仍需能连通。
 
-生产包使用相对地址与哈希路由。Service Worker 只缓存发布时列出的同站静态文件，按站点路径和构建版本区分。新版本准备好后，先保存手头内容并关闭本站所有标签页，再联网重开，重新检查离线包。不要通过清除站点数据来更新，否则可能丢失资料。
+生产包使用相对地址与哈希路由。Service Worker 只缓存发布时列出的同站静态文件，按站点路径和构建版本区分。新版本准备好后，先保存手头内容并关闭本站所有标签页，再联网重开，在「设置与隐私」底部确认版本。新版按 SHA-256 逐份检查旧缓存，只复用内容一致的离线文件。若设备空间不足或文件有变化，点「准备离线包」补齐。网页不会为了更新在后台自动下载整套识别模型。不要通过清除站点数据来更新，否则可能丢失资料。
 
 ## 安卓端转到网页
 
@@ -69,6 +69,13 @@ python -m venv work/web-qa
 .\work\web-qa\Scripts\python.exe web/tests/bridge.py
 ```
 
+要验证升级，先构建网页。下面的脚本自行在本机启动临时静态站点，先留一条疑问并下载离线包，再让新版接管，断网后检查版本和原记录。它还会在隔离的测试浏览器里放入一份内容错误的缓存，验证只补齐缺失文件。默认模拟两代构建，也可给 `--prior` 传入本项目受信任的 [Beta 2 网页包](https://github.com/xkr66607/OneRow-SQL/releases/download/shiwen-v1.0.0-beta.2/Shiwen-Web-1.0.0-beta.2.zip) 进行实测。
+
+```powershell
+.\work\web-qa\Scripts\python.exe web/tests/upgrade.py
+.\work\web-qa\Scripts\python.exe web/tests/upgrade.py --channel msedge --prior outputs/Shiwen-Web-1.0.0-beta.2.zip
+```
+
 额外的真实模型用例需要已经启动 Ollama 并安装所选模型。它只使用本机网页、临时端口和随机网关口令，检查点击确认前没有模型请求、选句范围、存疑记录与刷新后口令失效。
 
 ```powershell
@@ -77,7 +84,7 @@ python -m venv work/web-qa
 
 ## 托管静态文件
 
-`npm --prefix web run build` 会校验 OCR 资源、准备字库与工作线程，生成 `web/dist`。也可以解压 [该版本静态包](https://github.com/xkr66607/OneRow-SQL/releases/download/shiwen-v1.0.0-beta.2/Shiwen-Web-1.0.0-beta.2.zip)，在解压目录运行 `python -m http.server 8080 --bind 127.0.0.1`，然后访问 [127.0.0.1 端口 8080](http://127.0.0.1:8080/)。不要用 `file://` 打开。
+`npm --prefix web run build` 会校验 OCR 资源、准备字库与工作线程，生成 `web/dist`。也可以解压 [该版本静态包](https://github.com/xkr66607/OneRow-SQL/releases/download/shiwen-v1.0.0-beta.2.1/Shiwen-Web-1.0.0-beta.2.1.zip)，在解压目录运行 `python -m http.server 8080 --bind 127.0.0.1`，然后访问 [127.0.0.1 端口 8080](http://127.0.0.1:8080/)。不要用 `file://` 打开。
 
 发布使用 HTTPS 静态站点。仅发布 `web/dist` 下的文件和目录，包含 `.nojekyll`、`sw.js`、`assets/`、`pack/` 和许可说明。确认 `.mjs` 以 JavaScript MIME 类型提供。仓库采用 [GitHub Pages 分支发布](https://docs.github.com/en/pages/getting-started-with-github-pages/configuring-a-publishing-source-for-your-github-pages-site)，源为 `gh-pages` 分支根目录。`main` 存放源码，推送 `main` 不会自动替换网页。静态站点不运行 Node 网关。
 

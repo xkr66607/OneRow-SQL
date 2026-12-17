@@ -2,16 +2,41 @@
 const scope = self.registration.scope
 const prefix = 'shiwen:' + scope + ':'
 const id = prefix + '__VERSION__'
-const urls = (names) => names.map((n) => new URL(n, scope).href)
-const required = urls(__APP__)
-const optional = urls(__EXTRAS__)
-const known = new Set([...required, ...optional])
+const manifest = (pairs) => pairs.map(([name, digest]) => [new URL(name, scope).href, digest])
+const core = manifest(__APP__)
+const extras = manifest(__EXTRAS__)
+const known = new Map([...core, ...extras])
+const required = core.map(([url]) => url)
+const optional = extras.map(([url]) => url)
+const asset = (url) => new Request(url, { cache: 'reload', integrity: known.get(url) })
 const index = new URL('index.html', scope).href
+// Reuse only the exact static resources the learner already downloaded. No background OCR download.
+async function reusePack(cache) {
+  const prior = (await caches.keys()).filter((k) => k.startsWith(prefix) && k !== id)
+  if (!prior.length) return
+  const missing = new Set(optional)
+  for (const key of prior.reverse()) {
+    const old = await caches.open(key)
+    for (const request of await old.keys()) {
+      const url = request.url
+      if (!missing.has(url)) continue
+      const entry = await old.match(request)
+      if (!entry || !entry.ok || entry.type !== 'basic' || entry.redirected) continue
+      const digest = await crypto.subtle.digest('SHA-256', await entry.clone().arrayBuffer())
+      if ('sha256-' + btoa(String.fromCharCode(...new Uint8Array(digest))) !== known.get(url))
+        continue
+      await cache.put(url, entry)
+      missing.delete(url)
+    }
+  }
+}
 self.addEventListener('install', (e) =>
   e.waitUntil(
     (async () => {
       const cache = await caches.open(id)
-      await cache.addAll(required.map((url) => new Request(url, { cache: 'reload' })))
+      await cache.addAll(required.map(asset))
+      // A full quota or unavailable old cache must not block an otherwise usable new version.
+      await reusePack(cache).catch(() => {})
     })(),
   ),
 )
@@ -42,7 +67,7 @@ self.addEventListener('fetch', (e) => {
       const c = await caches.open(id)
       const hit = await c.match(path)
       if (hit) return hit
-      const res = await fetch(path)
+      const res = await fetch(asset(path))
       if (res.ok && res.type === 'basic' && !res.redirected) await c.put(path, res.clone())
       return res
     })(),
@@ -60,7 +85,7 @@ self.addEventListener('message', (event) => {
         if (event.data === 'offline') {
           const total = missing.length
           for (let n = 0; n < total; n += 6) {
-            await c.addAll(missing.slice(n, n + 6))
+            await c.addAll(missing.slice(n, n + 6).map(asset))
             port.postMessage({ progress: Math.min(100, Math.round((100 * (n + 6)) / total)) })
           }
         }
