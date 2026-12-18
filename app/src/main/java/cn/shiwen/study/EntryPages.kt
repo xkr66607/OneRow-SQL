@@ -138,6 +138,14 @@ fun Detail(vm: StudyModel, s: Shelf, e: Entry) {
                 if (e.kind == Kind.ANALOGY) Link("换个熟悉的例子") { vm.go(Place.SAMPLES) }
             }
         }
+        if (
+            e.accessible &&
+                !e.isDemo &&
+                !e.waitingForCheck &&
+                e.kind != Kind.CLOZE &&
+                e.kind != Kind.COVER
+        )
+            CourseMatch(vm, e)
         if (e.accessible) {
             Panel(gap = 9) {
                 Row(verticalAlignment = Alignment.CenterVertically) {
@@ -265,6 +273,7 @@ fun Detail(vm: StudyModel, s: Shelf, e: Entry) {
         }
         Panel {
             Label("我的笔记")
+            if (!e.sample) MethodActions(vm, s, e, note = note)
             Field(note, { note = it }, "整理思路", "记下今天最关键的一步。", 3, max = 8000)
             if (note != e.note) Link("保存笔记") { vm.edit(e) { it.copy(note = note) } }
             if (e.note.isNotBlank()) Caption("已保存 · 仅本人可见")
@@ -401,6 +410,13 @@ fun SourcePage(vm: StudyModel, s: Shelf, e: Entry) {
     FlowPage(vm, "原始依据") {
         if (e.accessible) {
             Head(e.course)
+            val pin = s.campus.focusPin
+            if (pin?.id == e.id && pin.lookup(s) != null) {
+                Tutor.lines(e).getOrNull(pin.segment)?.let {
+                    Notice(it.text, "刚才选中的原句 · " + it.id, Celery)
+                }
+                if (e.note.isNotBlank()) Caption("保留的笔记　" + e.note.take(240))
+            }
             Caption("${formatTime(e.created)}   ·   v${e.version}")
             if (e.anchor.fileLabel.isNotBlank()) Body(e.anchor.fileLabel, 14, Sub)
             if (e.anchor.image.isNotBlank()) {

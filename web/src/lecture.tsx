@@ -108,7 +108,7 @@ export default function Lecture() {
       { id: newId(), at, note: question.trim() || clock(at) + ' 这里没听懂' },
     ])
     note('')
-    last('已记在 ' + clock(at) + '，保存后可回听。')
+    last('暂记在 ' + clock(at) + '，结束录课并保存后可回听。')
   }
   function toggle() {
     const r = rec.current
@@ -178,7 +178,7 @@ export default function Lecture() {
   return (
     <>
       <Title title="录课堂" back="today" subtitle="开始前先取得录音许可。建议保持页面在前台。" />
-      <div className="workgrid">
+      <div className={active ? 'workgrid recording' : 'workgrid'}>
         <section className="sheet stack">
           <Courses course={course} set={subject} />
           {error && <Banner tone="warn">{error}</Banner>}
@@ -234,25 +234,7 @@ export default function Lecture() {
                 set={note}
                 placeholder="来不及写，直接点「刚刚没听懂」"
               />
-              {active ? (
-                <>
-                  <button className="primary block" onClick={mark} disabled={state !== 'live'}>
-                    <Flag />
-                    刚刚没听懂
-                  </button>
-                  {msg && <Banner>{msg}</Banner>}
-                  <div className="row wrap">
-                    <button className="outline" onClick={toggle}>
-                      {state === 'paused' ? <Play /> : <Pause />}
-                      {state === 'paused' ? '继续录制' : '暂停'}
-                    </button>
-                    <button className="outline" onClick={() => check(true)}>
-                      <Square />
-                      结束录课
-                    </button>
-                  </div>
-                </>
-              ) : (
+              {!active && (
                 <button
                   className="primary"
                   disabled={state === 'writing' || (!marks.length && !audio && !question.trim())}
@@ -284,6 +266,7 @@ export default function Lecture() {
                   aria-label={'撤销 ' + clock(x.at) + ' 的标记'}
                   onClick={() => {
                     update((m) => m.filter((v) => v.id !== x.id))
+                    if (!question.trim() && x.note !== clock(x.at) + ' 这里没听懂') note(x.note)
                     last('已撤销这处标记')
                   }}
                 >
@@ -295,6 +278,27 @@ export default function Lecture() {
             <p>有疑问时点一下，记录会出现在这里。</p>
           )}
         </section>
+        {active && (
+          <section className="recordbar" aria-label="课堂录音控制">
+            <small role="status">{msg || '标记不会暂停录音。结束后请确认保存。'}</small>
+            <div className="actions-live">
+              <button className="primary" onClick={mark} disabled={state !== 'live'}>
+                <Flag />
+                刚刚没听懂
+              </button>
+              <div className="row wrap">
+                <button className="outline" onClick={toggle}>
+                  {state === 'paused' ? <Play /> : <Pause />}
+                  {state === 'paused' ? '继续录制' : '暂停'}
+                </button>
+                <button className="outline" onClick={() => check(true)}>
+                  <Square />
+                  结束录课
+                </button>
+              </div>
+            </div>
+          </section>
+        )}
       </div>
       {confirm && (
         <Modal title="结束这节录音？" onClose={() => check(false)}>

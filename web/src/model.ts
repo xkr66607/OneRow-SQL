@@ -1,4 +1,7 @@
+import { projectsSchema, emptyProjects } from './studio.ts'
 import { z } from 'zod'
+import { studySchema, emptyStudy } from './study.ts'
+import { nearby, scopeQuestion } from './catalog.ts'
 
 const line = z.string().max(2000)
 const long = z.string().max(50000)
@@ -26,7 +29,8 @@ const transfer = z.object({
   prompt: line,
   focus: line,
   key: line,
-  source: z.enum(['me', 'model', 'rule']),
+  source: z.enum(['me', 'model', 'rule', 'course']),
+  lesson: z.string().max(64).optional(),
 })
 export type Transfer = z.infer<typeof transfer>
 const draft = z.object({
@@ -63,6 +67,7 @@ const media = z.object({
 export const recordSchema = z.object({
   id: key,
   restoredFrom: key.optional(),
+  sourceRevision: z.number().int().positive().optional(),
   phone: z
     .object({
       id: key,
@@ -129,6 +134,24 @@ export type Mode = 'explain' | 'hint' | 'transfer' | 'card'
 export const stateSchema = z
   .object({
     format: z.literal(1),
+    projects: projectsSchema.default(emptyProjects),
+    study: studySchema.default(emptyStudy),
+    blocked: z.array(key).max(50000).default([]),
+    receipts: z
+      .array(
+        z.object({
+          id: key,
+          entry: key,
+          at: millis,
+          version: z.number().int().positive(),
+          dest: z.string().max(260),
+          refs: z.array(z.string().regex(/^S\d+$/)).max(24),
+          mode: z.enum(['hint', 'explain', 'card', 'transfer']),
+          state: z.enum(['started', 'ok', 'lost', 'cancelled']),
+        }),
+      )
+      .max(200)
+      .default([]),
     rev: z.number().int().nonnegative(),
     nickname: z.string().max(30),
     pinned: z.union([key, z.literal('')]),
@@ -146,6 +169,10 @@ export type Library = z.infer<typeof stateSchema>
 export const newId = () => crypto.randomUUID()
 export const fresh = (): Library => ({
   format: 1,
+  projects: emptyProjects(),
+  study: emptyStudy(),
+  blocked: [],
+  receipts: [],
   rev: 0,
   nickname: '',
   pinned: '',
@@ -295,6 +322,10 @@ export function hint(e: Entry, variation = false) {
   if (e.kind === 'cloze')
     return '先看空格两侧的限定词。需要填回的内容有 ' + [...e.term].length + ' 个字符。'
   if (e.kind === 'cover') return '留意遮挡处周围的标题、单位和图例，先说出这里应当出现哪一类信息。'
+  if (scopeQuestion(e.prompt))
+    return '目前无法确认本班考试范围。请核对任课老师的通知、开课学期和适用班级。'
+  const matched = nearby(e.prompt, e.text)
+  if (matched) return '本机短课 · ' + matched.c.name + '\n' + matched.t.steps[0]
   const s = e.prompt + ' ' + e.text
   if (/对比|比较|增长|比例|变化率/.test(s))
     return '把变化前后的对象和时间各写一行。你选哪个作比较的起点？'

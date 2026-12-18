@@ -2,6 +2,7 @@ import { useState, useRef, useEffect } from 'react'
 import { Download, FileUp, BookOpen, Activity, ArrowRight, CloudDownload, Link } from 'lucide-react'
 import { Title, Input, Banner, Modal, useApp, download, Spinner, errorText } from './ui.tsx'
 import { day } from './model.ts'
+import { Trust } from './trust.tsx'
 import { PhoneImport } from './phone-import.tsx'
 import { pack, unpack, mergeArchive, type Archive } from './backup.ts'
 import { validateServer } from './service.ts'
@@ -128,7 +129,7 @@ function Backups() {
     <section className="sheet stack">
       <h2>备份与恢复</h2>
       <p>
-        包含网页版已保存的材料、附件、录音、位置、答卷、问答和复习计划。包括标记为仅本机的记录，不包含服务口令。上限
+        包含网页版已保存的材料、附件、录音、位置、答卷、问答、复习计划、课程进度、学习项目和笔记。包括标记为仅本机的记录，不包含服务口令。上限
         90 MB。
       </p>
       <small>
@@ -180,9 +181,18 @@ function Backups() {
         <Modal title="核对恢复内容" onClose={() => review(undefined)}>
           <p>
             备份含 {archive.library.entries.length} 条记录和 {archive.blobs.size} 份附件。将新增{' '}
-            {preview.added} 条，跳过完全相同的记录。
+            {preview.added} 条个人资料、
+            {preview.next.study.records.length - lib.study.records.length}{' '}
+            条课程答题记录。跳过完全相同的记录，另有 {preview.skipped} 条受删除或仅本机设置保护。
+            另新增 {preview.next.projects.list.length - lib.projects.list.length}{' '}
+            个项目。课程笔记、同编号项目、未交答卷优先使用本机版本，网关回执不从旧备份导入。
           </p>
           <Banner>
+            {preview.detached > 0 && (
+              <p>
+                {preview.detached} 处项目关联与本机原件不一致，恢复时会断开这些关联，保留独立笔记。
+              </p>
+            )}
             {preview.conflicts}{' '}
             条同编号内容有差异。保留本机版本，同时将恢复副本存入「已存档」，不重复安排提醒。不会按名称覆盖材料。
           </Banner>
@@ -236,6 +246,18 @@ export default function Settings() {
         <div className="stack">
           <section className="sheet stack">
             <h2>本机资料</h2>
+            <Trust />
+            <div className="row wrap">
+              <button className="soft" onClick={() => go('library')}>
+                我的资料库
+              </button>
+              <button className="soft" onClick={() => go('history')}>
+                答卷与错题
+              </button>
+              <button className="soft" onClick={() => go('projects')}>
+                学习项目
+              </button>
+            </div>
             <Input
               label="昵称"
               optional
@@ -330,12 +352,12 @@ export default function Settings() {
           <PhoneImport />
           <section className="sheet stack">
             <h2>关于拾问</h2>
-            <small>Web · 1.0.0 Beta 2.1</small>
+            <small>Web · 1.0.0 Beta 3</small>
             <a href="https://github.com/xkr66607/OneRow-SQL" target="_blank" rel="noreferrer">
               源代码与反馈
             </a>
             <a
-              href="https://github.com/xkr66607/OneRow-SQL/releases/tag/shiwen-v1.0.0-beta.2.1"
+              href="https://github.com/xkr66607/OneRow-SQL/releases/tag/shiwen-v1.0.0-beta.3"
               target="_blank"
               rel="noreferrer"
             >

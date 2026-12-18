@@ -6,6 +6,7 @@ import androidx.compose.animation.*
 import androidx.compose.foundation.*
 import androidx.compose.foundation.layout.*
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.outlined.Assignment
 import androidx.compose.material.icons.automirrored.outlined.MenuBook
 import androidx.compose.material.icons.outlined.*
 import androidx.compose.material3.*
@@ -73,6 +74,11 @@ fun AccountPage(vm: StudyModel, s: Shelf) {
             Body("独立完成只统计本机规则核实的无提示作答。示例不计入这些数字。", 12, Bud)
         }
         Panel(pad = 12, gap = 5) {
+            LineItem("学习项目", Icons.Outlined.Route, "空间回忆、作品对比、研究记录") { vm.go(Place.PROJECTS) }
+            LineItem("答卷与错题", Icons.AutoMirrored.Outlined.Assignment, "查看课内练习、复测和错题") {
+                vm.go(Place.ANSWERS)
+            }
+            LineItem("我的资料去了哪里？", Icons.Outlined.Security, "查看发送确认和权限") { vm.go(Place.TRUST) }
             LineItem("个人学习记录", Icons.AutoMirrored.Outlined.MenuBook, "追溯每条问题、尝试与反馈") {
                 vm.go(Place.SEARCH, opt = "个人")
             }
@@ -278,7 +284,9 @@ fun Privacy(vm: StudyModel, s: Shelf) {
         }
         Panel(bg = Sand) {
             Label("导出个人文字记录", 16, Ochre)
-            Body("导出 $count 条可用且非保密记录，包括问题、原文、笔记、作答、修订与计划。无示例、照片、整份 PDF、录音原件、聊天、草稿、伙伴记忆或密钥。")
+            Body(
+                "导出 $count 条可用且非保密记录，包括问题、原文、笔记、作答、修订与计划。无示例、公共课进度、学习项目、照片、整份 PDF、录音原件、聊天、草稿、伙伴记忆或密钥。",
+            )
             Caption("导出为可读的明文 JSON，仅供个人留档。本版不支持导回。")
             Action(
                 "选择保存位置",

@@ -13,8 +13,10 @@ export function PhoneImport() {
     [plans, schedule] = useState(false)
   const picker = useRef<HTMLInputElement>(null)
   const rows = data ? previewPhone(lib, data.entries) : []
-  const selected = rows.filter((r) => r.state !== 'duplicate' && picked.includes(r.entry.id))
-  const available = rows.filter((r) => r.state !== 'duplicate')
+  const selected = rows.filter(
+    (r) => r.state !== 'duplicate' && r.state !== 'blocked' && picked.includes(r.entry.id),
+  )
+  const available = rows.filter((r) => r.state !== 'duplicate' && r.state !== 'blocked')
   const clashes = selected.filter((r) => r.state === 'conflict').length
   async function open(file: File) {
     busy(true)
@@ -116,8 +118,8 @@ export function PhoneImport() {
                 <input
                   type="checkbox"
                   aria-label={e.prompt}
-                  disabled={working || state === 'duplicate'}
-                  checked={state !== 'duplicate' && picked.includes(e.id)}
+                  disabled={working || state === 'duplicate' || state === 'blocked'}
+                  checked={state !== 'duplicate' && state !== 'blocked' && picked.includes(e.id)}
                   onChange={(t) =>
                     choose(t.target.checked ? [...picked, e.id] : picked.filter((k) => k !== e.id))
                   }
@@ -127,13 +129,15 @@ export function PhoneImport() {
                   <br />
                   <small>
                     {e.course} · {stamp(e.updated)} ·{' '}
-                    {state === 'duplicate'
-                      ? '已导入，跳过'
-                      : state === 'conflict'
-                        ? '另一版本，单独存档'
-                        : e.archived
-                          ? '仅存档'
-                          : '新增'}
+                    {state === 'blocked'
+                      ? '本机已删除，跳过旧副本'
+                      : state === 'duplicate'
+                        ? '已导入，跳过'
+                        : state === 'conflict'
+                          ? '另一版本，单独存档'
+                          : e.archived
+                            ? '仅存档'
+                            : '新增'}
                   </small>
                 </div>
               </label>

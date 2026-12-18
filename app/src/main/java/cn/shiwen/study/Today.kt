@@ -6,9 +6,9 @@ import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.outlined.ArrowForward
+import androidx.compose.material.icons.automirrored.outlined.Assignment
 import androidx.compose.material.icons.automirrored.outlined.FactCheck
 import androidx.compose.material.icons.outlined.*
 import androidx.compose.material3.*
@@ -18,7 +18,6 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.*
 import androidx.compose.ui.graphics.*
-import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.*
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.semantics.*
@@ -47,7 +46,7 @@ fun Today(vm: StudyModel, shelf: Shelf) {
                 Caption(dayTitle(vm.today))
                 Head(if (hasNotes) "今天接着学" else "今天学什么？", 28)
             }
-            IconTouch(Icons.Outlined.Search, "搜索笔记、疑问和录音", PaperWhite) { vm.go(Place.SEARCH) }
+            IconTouch(Icons.Outlined.Search, "搜索课程、笔记、疑问和录音", PaperWhite) { vm.go(Place.SEARCH) }
             Spacer(Modifier.width(7.dp))
             Box(
                 Modifier.size(40.dp).clip(CircleShape).background(Bud).clickable {
@@ -60,7 +59,12 @@ fun Today(vm: StudyModel, shelf: Shelf) {
                 else Image(painterResource(R.drawable.badge), "我的拾问", Modifier.size(40.dp))
             }
         }
-        if (!hasNotes) Hero(vm)
+        val study = shelf.campus
+        val taskFirst = study.tasksFirst
+        val due = vm.catalog.due(study, vm.today)
+        if (study.session != null) PendingSheet(vm, study)
+        if (due.isNotEmpty()) ReviewStrip(vm, study, due)
+        if (!taskFirst && due.isEmpty() && study.session == null) CourseHero(vm, study)
         if (current != null) {
             val resume = current.draft != null && !current.waitingForCheck
             val go =
@@ -108,35 +112,10 @@ fun Today(vm: StudyModel, shelf: Shelf) {
                 }
             }
         }
-        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-            if (hasNotes)
-                LightAction("用我的资料提问", Modifier.weight(1.35f), Icons.Outlined.Add) {
-                    vm.go(Place.CAPTURE)
-                }
-            LightAction("录课堂", Modifier.weight(1f), Icons.Outlined.MicNone) { vm.go(Place.LIVE) }
-            if (!hasNotes)
-                LightAction("试用示例", Modifier.weight(1f), Icons.Outlined.AutoStories) {
-                    vm.go(Place.SAMPLES)
-                }
-        }
-        if (!hasNotes) {
-            Row(
-                Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.spacedBy(8.dp),
-                verticalAlignment = Alignment.CenterVertically,
-            ) {
-                Icon(Icons.Outlined.History, null, Modifier.size(18.dp), Sub)
-                Label("继续上次", 15)
-                Caption("保存第一条疑问后，在这里继续。", Modifier.weight(1f))
-            }
-        }
-        Separation()
-        Section("今日复习", if (ready.isEmpty()) "全部复习" else "查看全部 · ${ready.size}") {
-            vm.home(Place.REVIEW)
-        }
-        if (ready.isEmpty()) {
-            Caption("今天没有到期任务。可以在答题后安排复习。")
-        } else {
+        HomeActions(vm)
+        if (taskFirst && due.isEmpty() && study.session == null) CourseHero(vm, study)
+        if (ready.isNotEmpty()) {
+            Section("今日复习", "查看全部 · ${ready.size}") { vm.home(Place.REVIEW) }
             Column {
                 ready.take(2).forEachIndexed { i, e ->
                     if (i > 0) Separation()
@@ -180,11 +159,18 @@ fun Today(vm: StudyModel, shelf: Shelf) {
                 }
             }
         }
-        if (hasNotes) {
-            Separation()
+        ProjectLink(vm, shelf)
+        Panel(pad = 12, gap = 1) {
+            LineItem("我的资料", Icons.Outlined.Bookmarks, "讲义、笔记、照片和录音") { vm.go(Place.LIBRARY) }
+            LineItem("答卷与错题", Icons.AutoMirrored.Outlined.Assignment, "查看判定依据和个人错题") {
+                vm.go(Place.ANSWERS)
+            }
             LineItem("试用示例", Icons.Outlined.AutoStories, "统计学、史料研读、编程与勘误", Sand to Ochre) {
                 vm.go(Place.SAMPLES)
             }
+        }
+        Link(if (study.tasksFirst) "切换为课程优先" else "切换为任务优先") {
+            vm.job { campus { it.copy(tasksFirst = !it.tasksFirst) } }
         }
         Row(
             Modifier.fillMaxWidth().padding(top = 4.dp),
@@ -193,52 +179,6 @@ fun Today(vm: StudyModel, shelf: Shelf) {
         ) {
             Icon(Icons.Outlined.Lock, null, Modifier.size(14.dp), Fine)
             Caption("保存在本机  ·  示例不计入个人成果", color = Fine)
-        }
-    }
-}
-
-@Composable
-private fun Hero(vm: StudyModel) {
-    BoxWithConstraints(
-        Modifier.fillMaxWidth()
-            .clip(RoundedCornerShape(22.dp))
-            .background(
-                Brush.linearGradient(
-                    listOf(Color(0xFF0B503F), Color(0xFF15624D), Color(0xFF084436)),
-                ),
-            ),
-    ) {
-        val small = maxWidth < 320.dp || LocalDensity.current.fontScale > 1.2f
-        if (!small)
-            Image(
-                painterResource(R.drawable.flight),
-                null,
-                Modifier.width(maxWidth * .405f)
-                    .aspectRatio(1f)
-                    .align(Alignment.CenterEnd)
-                    .offset(x = 3.dp),
-                contentScale = ContentScale.Fit,
-            )
-        Column(
-            Modifier.fillMaxWidth(if (small) 1f else .67f)
-                .padding(
-                    start = 18.dp,
-                    top = 22.dp,
-                    end = if (small) 18.dp else 0.dp,
-                    bottom = 20.dp,
-                ),
-            verticalArrangement = Arrangement.spacedBy(12.dp),
-        ) {
-            Head("哪一行没听懂？", if (small) 22 else 21, color = PaperWhite)
-            Body("拍照、选相册或导入文件，\n圈出一行，课后接着问。", 13, Bud)
-            Action(
-                "用我的资料提问",
-                tint = Lime,
-                fg = Night,
-                icon = Icons.AutoMirrored.Outlined.ArrowForward,
-            ) {
-                vm.go(Place.CAPTURE)
-            }
         }
     }
 }
@@ -386,6 +326,7 @@ fun Library(vm: StudyModel, s: Shelf, route: Route) {
         }
     Column(Modifier.fillMaxSize()) {
         if (route.place == Place.SEARCH) Header(vm, "搜索")
+        else if (vm.stack.size > 1) Header(vm, "我的资料")
         LazyColumn(
             Modifier.fillMaxSize(),
             contentPadding = PaddingValues(start = Sides, end = Sides, top = 15.dp, bottom = 36.dp),
@@ -420,6 +361,17 @@ fun Library(vm: StudyModel, s: Shelf, route: Route) {
                             unfocusedBorderColor = Mist,
                         ),
                 )
+            }
+            if (route.place == Place.SEARCH && query.isNotBlank()) {
+                val matches = vm.catalog.search(query)
+                item { Section("公共课程", "全部课程") { vm.home(Place.COURSES) } }
+                if (vm.catalog.isScope(query)) item { Notice("目前无法确认本班考试范围，请核对教师通知。这里只提供通用讲解。") }
+                items(matches.take(6)) { t ->
+                    LineItem(t.title, Icons.Outlined.AutoStories, vm.catalog.owner(t.id).name) {
+                        vm.lesson(t)
+                    }
+                }
+                item { Section("我的资料") }
             }
             item {
                 Row(
@@ -493,9 +445,11 @@ fun Reviews(vm: StudyModel, s: Shelf) {
         verticalArrangement = Arrangement.spacedBy(14.dp),
     ) {
         item { Head("复习", 28) }
+        item { PendingSheet(vm, s.campus) }
+        item { ReviewStrip(vm, s.campus, vm.catalog.due(s.campus, vm.today), true) }
         item {
             Panel(bg = Pine, pad = 20, gap = 12) {
-                Caption("今天到期", color = Color(0xFFDEEEE6))
+                Caption("个人资料 · 今天到期", color = Color(0xFFDEEEE6))
                 Head("${due.size} 个问题", 28, color = PaperWhite)
                 Body(
                     if (due.isEmpty()) "没有到期任务。你仍可以从资料库选择想复习的内容。" else "提交后再看旧答案。提前练习按实际日期记录。",
@@ -520,7 +474,7 @@ fun Reviews(vm: StudyModel, s: Shelf) {
             items(pending, key = { it.id }) { e ->
                 LineItem(
                     if (e.protected) "保密记录" else e.question,
-                    Icons.Outlined.FactCheck,
+                    Icons.AutoMirrored.Outlined.FactCheck,
                     "先确认依据，再决定是否继续",
                     Sand to Ochre,
                 ) {
@@ -531,7 +485,12 @@ fun Reviews(vm: StudyModel, s: Shelf) {
         if (!onlyHelp && flagged.isNotEmpty()) {
             item { Section("问答待核实") }
             items(flagged, key = { "answer:" + it.id }) { e ->
-                LineItem(e.question, Icons.Outlined.FactCheck, "回答存疑，原有安排不变", Sand to Ochre) {
+                LineItem(
+                    e.question,
+                    Icons.AutoMirrored.Outlined.FactCheck,
+                    "回答存疑，原有安排不变",
+                    Sand to Ochre,
+                ) {
                     vm.go(Place.TALK, e.id)
                 }
             }

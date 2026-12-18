@@ -5,11 +5,13 @@ from web_harness import checkpoint, scenario
 
 with scenario("browser") as app:
     ctx = app.browser.new_context(
-        viewport={"width": 1440, "height": 940}, timezone_id="Asia/Shanghai", accept_downloads=True
+        viewport={"width": 1440, "height": 940},
+        timezone_id="Asia/Shanghai",
+        accept_downloads=True,
     )
     app.page = app.newtab(ctx)
     app.goto()
-    app.see("哪一行没听懂")
+    app.see("方程组何时无解")
     expect(app.btn("用我的资料提问")).to_be_visible()
     assert not app.page.get_by_text("两个 120").count()
     assert app.page.evaluate("document.fonts.check('700 24px Shiwen')")
@@ -17,7 +19,24 @@ with scenario("browser") as app:
     app.hit("用我的资料提问")
     app.see("选择相册或文件")
     app.inputfile(app.out / "leaf.png")
+    app.hit("不用拖动，框选一行")
+    left = app.page.get_by_role("slider", name="左边")
+    start = int(left.input_value())
+    app.hit("增大左边")
+    expect(left).to_have_value(str(start + 2))
+    app.hit("取消")
+    expect(app.btn("识别本页")).to_be_visible()
+    app.hit("滑动浏览")
+    expect(app.page.locator(".paperbox.markable")).to_have_count(0)
+    app.hit("切回圈选")
+    app.drag(0.036, 0.332, 1.05, 0.505)
+    expect(app.btn("识别本页")).to_be_visible()
+    expect(app.btn("精调选区")).to_have_count(0)
     app.drag(0.036, 0.332, 0.753, 0.505)
+    app.hit("精调选区")
+    app.hit("增大左边")
+    app.hit("还原")
+    app.hit("使用此选区")
     app.see("1 处圈选")
     app.hit("识别选区")
     expect(app.field("材料原文")).to_have_value(re.compile(".*叶片"), timeout=60000)

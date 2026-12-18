@@ -3,6 +3,8 @@ import { createRoot } from 'react-dom/client'
 import {
   CalendarCheck2,
   House,
+  BookOpen,
+  Waypoints,
   LibraryBig,
   Mic,
   Plus,
@@ -20,7 +22,15 @@ import { load, commit, Conflict, type Uploads } from './storage.ts'
 import { Context, Modal, Row, Spinner, useApp, errorText, Input, type Change } from './ui.tsx'
 import { Home, LibraryPage, Review, ActivityPage } from './home.tsx'
 import type { Server } from './service.ts'
+import { SearchCourses, AutoFinish } from './campus.tsx'
+import { recalls } from './study.ts'
+import { bookBy } from './catalog.ts'
 import './style.css'
+import './academy.css'
+import './workshop.css'
+import { ReturnPoint } from './method-links.tsx'
+const Workshop = lazy(() => import('./workshop.tsx'))
+const Academy = lazy(() => import('./academy.tsx'))
 const Capture = lazy(() => import('./capture.tsx'))
 const Detail = lazy(() => import('./detail.tsx'))
 const Practice = lazy(() => import('./practice.tsx'))
@@ -29,6 +39,15 @@ const Settings = lazy(() => import('./settings.tsx'))
 const Lecture = lazy(() => import('./lecture.tsx'))
 const titles: Record<string, string> = {
   today: '今日学习',
+  projects: '学习项目',
+  project: '项目记录',
+  courses: '公共课程',
+  course: '课程目录',
+  learn: '互动学习',
+  solve: '独立练习',
+  exam: '考前练习',
+  result: '答卷回顾',
+  history: '答卷与错题',
   library: '资料库',
   review: '复习计划',
   capture: '用我的资料提问',
@@ -50,16 +69,19 @@ function SearchBox({ close }: { close: () => void }) {
     .filter((e) => !text.trim() || trackText(e).includes(text.trim().toLowerCase()))
     .slice(0, 25)
   return (
-    <Modal title="搜索资料" onClose={close}>
+    <Modal title="搜索课程和资料" onClose={close}>
       <input
         type="search"
         autoFocus
-        placeholder="关键词、课程或文件名"
+        placeholder="试试「方程组」「线程」或文件名"
         aria-label="输入搜索内容"
         value={text}
         onChange={(x) => set(x.target.value)}
       />
-      <small>{text ? '匹配结果' : '最近保存'} · 仅查找当前浏览器的资料</small>
+      <SearchCourses value={text} close={close} />
+      <strong>
+        我的资料 <small>· 仅限本机</small>
+      </strong>
       <div>
         {filtered.map((e) => (
           <Row
@@ -87,12 +109,20 @@ function Rail() {
     [name, setName] = useState('')
   const items = [
     { icon: House, id: 'today' },
+    { icon: BookOpen, id: 'courses' },
     { icon: LibraryBig, id: 'library' },
+    { icon: Waypoints, id: 'projects' },
     { icon: CalendarCheck2, id: 'review' },
     { icon: Mic, id: 'record' },
     { icon: Activity, id: 'activity' },
   ]
-  const tasks = dueOn(lib.entries, today).length
+  const tasks = dueOn(lib.entries, today).length + recalls(lib.study, today).length
+  const active =
+    route === 'project'
+      ? 'projects'
+      : ['course', 'learn', 'solve', 'exam', 'result', 'history'].includes(route)
+        ? 'courses'
+        : route
   const courses = allCourses(lib)
   async function submit() {
     const s = name.trim()
@@ -119,7 +149,7 @@ function Rail() {
             <button
               key={id}
               aria-current={
-                route === id && (id !== 'library' || !activeCourse) ? 'page' : undefined
+                active === id && (id !== 'library' || !activeCourse) ? 'page' : undefined
               }
               onClick={() => (id === 'library' ? library() : go(id))}
             >
@@ -136,6 +166,15 @@ function Rail() {
               <Plus />
             </button>
           </div>
+          {lib.study.joined.map(
+            (id) =>
+              bookBy(id) && (
+                <button className="course" key={id} onClick={() => go('course/' + id)}>
+                  <BookOpen />
+                  {bookBy(id)?.name}
+                </button>
+              ),
+          )}
           {courses.map((c, i) => (
             <button
               key={c}
@@ -146,10 +185,10 @@ function Rail() {
               <span>{c}</span>
             </button>
           ))}
-          {!courses.length && (
-            <button className="addcourse" onClick={() => set(true)}>
+          {!courses.length && !lib.study.joined.length && (
+            <button className="addcourse" onClick={() => go('courses')}>
               <Plus />
-              添加课程
+              选择公共课
             </button>
           )}
         </div>
@@ -185,7 +224,7 @@ function Rail() {
       <nav className="bottom">
         {[
           { id: 'today', icon: House, text: '今日' },
-          { id: 'library', icon: LibraryBig, text: '资料库' },
+          { id: 'courses', icon: BookOpen, text: '课程' },
           { id: 'capture', icon: Plus, text: '新建' },
           { id: 'review', icon: CalendarCheck2, text: '复习' },
           { id: 'settings', icon: Settings2, text: '我的' },
@@ -193,7 +232,7 @@ function Rail() {
           <button
             key={id}
             className={id === 'capture' ? 'create' : ''}
-            aria-current={route === id ? 'page' : undefined}
+            aria-current={active === id ? 'page' : undefined}
             onClick={() => (id === 'library' ? library() : id === 'capture' ? openFile() : go(id))}
           >
             <Icon />
@@ -223,6 +262,17 @@ function Workspace() {
   const { route, id, lib, go } = useApp()
   const e = lib.entries.find((x) => x.id === id)
   switch (route) {
+    case 'projects':
+    case 'project':
+      return <Workshop />
+    case 'courses':
+    case 'course':
+    case 'learn':
+    case 'solve':
+    case 'exam':
+    case 'result':
+    case 'history':
+      return <Academy />
     case 'capture':
       return <Capture />
     case 'library':
@@ -318,6 +368,12 @@ function App() {
       if (!match || match.version !== e.version || match.updated !== e.updated)
         throw Error('资料已变化，请先刷新并核对内容。')
       const changed = { ...fn(match), updated: Math.max(Date.now(), match.updated + 1) }
+      if (
+        changed.text !== match.text ||
+        changed.local !== match.local ||
+        changed.archived !== match.archived
+      )
+        changed.sourceRevision = (match.sourceRevision ?? 1) + 1
       return { ...d, entries: [changed, ...d.entries.filter((x) => x.id !== e.id)], resume: e.id }
     })
   }
@@ -442,6 +498,7 @@ function App() {
         find: () => searching(true),
       }}
     >
+      <AutoFinish />
       <Rail />
       <main>
         <div className="wrapmain">
@@ -472,6 +529,7 @@ function App() {
               </div>
             }
           >
+            <ReturnPoint />
             <Workspace key={path} />
           </Suspense>
         </div>

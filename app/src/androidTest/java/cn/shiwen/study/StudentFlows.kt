@@ -132,6 +132,7 @@ class StudentFlows {
         }
         val one = card(0)
         val other = card(1)
+        val oldPin = Pinpoint.from(other)
         runBlocking {
             store.insert(original)
             store.insert(one)
@@ -149,7 +150,12 @@ class StudentFlows {
             store.restrict(original.id, false)
         }
         val saved = runBlocking(kotlinx.coroutines.Dispatchers.IO) { store.db.snapshot() }
-        assertEquals(other, saved.entry(other.id))
+        // Pausing and restoring the parent must invalidate every previous grant.
+        // Content, grades, notes and plans of the unrelated occurrence stay byte-for-byte equal.
+        assertEquals(other.copy(privacyEpoch = other.privacyEpoch + 2), saved.entry(other.id))
+        assertNull(oldPin.lookup(saved))
+        val restored = saved.entry(other.id)!!
+        assertEquals(restored, Pinpoint.from(restored).lookup(saved))
         val target = saved.entry(one.id)!!
         assertEquals("132", target.answer)
         assertEquals(Result.BAD, target.attempts.first().original.result)
@@ -202,10 +208,19 @@ class StudentFlows {
         visible("想遮住的原词")
         hit("手写")
         drawLine()
+        hit("不用拖动，框选一行")
+        node(hasContentDescription("当前选中内容的放大预览"))
+        node(hasContentDescription("增大左边")).performClick()
+        visible("5.2%")
+        hit("取消")
         val art = node(hasContentDescription("材料原页"))
         art.performScrollTo().performTouchInput {
             swipe(center, center + androidx.compose.ui.geometry.Offset(160f, 100f), 450)
         }
+        hit("精调选区")
+        node(hasContentDescription("增大右边")).performClick()
+        hit("使用此选区")
+        visible("1 处标记")
         hit("再框一处")
         node(hasContentDescription("材料原页与标记选区")).performScrollTo().performTouchInput {
             swipe(center, center - androidx.compose.ui.geometry.Offset(130f, 90f), 450)

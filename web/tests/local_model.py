@@ -35,7 +35,9 @@ env = {
     "PORT": port,
     "STUDY_WEB_ORIGIN": url.scheme + "://" + url.netloc,
 }
-gateway = subprocess.Popen(["node", "server/index.mjs"], env=env, stdout=subprocess.DEVNULL)
+gateway = subprocess.Popen(
+    ["node", "server/index.mjs"], env=env, stdout=subprocess.DEVNULL
+)
 try:
     for n in range(50):
         try:
@@ -88,9 +90,9 @@ try:
         assert not attempts
         assert "L-305" not in page.locator("dialog").inner_text()
         hit("确认本次发送")
-        expect(page.locator("dialog").get_by_text("模型生成", exact=False)).to_be_visible(
-            timeout=95000
-        )
+        expect(
+            page.locator("dialog").get_by_text("模型生成", exact=False)
+        ).to_be_visible(timeout=95000)
         content = page.locator("dialog").inner_text()
         assert len(attempts) == 1
         assert sorted(attempts[0]) == ["mode", "question", "sources"]
@@ -101,7 +103,11 @@ try:
         )
         assert "气孔" in content and "S1" in content
         assert token not in content and not errors
-        print("PASS one confirmed call and one selected sentence to", opt.model, flush=True)
+        print(
+            "PASS one confirmed call and one selected sentence to",
+            opt.model,
+            flush=True,
+        )
         print(content[:300])
         page.screenshot(path=opt.artifacts / "model.png")
         hit("这条回答存疑")
@@ -136,6 +142,20 @@ try:
         see("还没有连接模型")
         assert len(attempts) == 1
         print("PASS refresh discards token and prevents background retries")
+        hit("关闭")
+        page.goto(opt.url.rstrip("/") + "/#/settings", wait_until="networkidle")
+        expect(page.locator(".trust-open")).to_contain_text("1 次发送确认")
+        page.locator(".trust-open").click()
+        see("已收到网关回复")
+        receipt = page.locator(".trail").inner_text()
+        assert (
+            "S1" in receipt
+            and token not in receipt
+            and "叶片" not in receipt
+            and "L-305" not in receipt
+        )
+        assert len(attempts) == 1
+        print("PASS persistent receipt contains no quote or credential")
         b.close()
 finally:
     if gateway.poll() is None:

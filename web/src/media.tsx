@@ -182,11 +182,13 @@ export function Surface({
   sheet,
   rects,
   mark,
+  compact = false,
   covered = false,
 }: {
   sheet: Sheet
   rects: Rect[]
   mark?: (r: Rect) => void
+  compact?: boolean
   covered?: boolean
 }) {
   const [drag, change] = useState<Rect | null>(null),
@@ -211,6 +213,14 @@ export function Surface({
     if (end) {
       start.current = null
       change(null)
+      const area = ev.currentTarget.getBoundingClientRect()
+      if (
+        ev.clientX < area.left ||
+        ev.clientX > area.right ||
+        ev.clientY < area.top ||
+        ev.clientY > area.bottom
+      )
+        return
       if (r.w > 0.012 && r.h > 0.006) mark?.(r)
     } else change(r)
   }
@@ -220,7 +230,10 @@ export function Surface({
         className={'paperbox' + (mark ? ' markable' : '')}
         style={{
           aspectRatio: sheet.canvas.width + '/' + sheet.canvas.height,
-          maxWidth: Math.min(2500, (560 * sheet.canvas.width) / sheet.canvas.height),
+          maxWidth: Math.min(
+            2500,
+            ((compact ? 205 : 560) * sheet.canvas.width) / sheet.canvas.height,
+          ),
         }}
         onPointerDown={(ev) => {
           if (!mark || !ev.isPrimary || ev.button !== 0) return
@@ -228,7 +241,14 @@ export function Surface({
           start.current = { ...point(ev), id: ev.pointerId }
         }}
         onPointerMove={(ev) => move(ev)}
-        onPointerCancel={() => {
+        onLostPointerCapture={(ev) => {
+          if (start.current?.id === ev.pointerId) {
+            change(null)
+            start.current = null
+          }
+        }}
+        onPointerCancel={(ev) => {
+          if (start.current?.id !== ev.pointerId) return
           change(null)
           start.current = null
         }}

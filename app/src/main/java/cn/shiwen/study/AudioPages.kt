@@ -61,6 +61,8 @@ fun Live(vm: StudyModel, s: Shelf, r: Route) {
     var question by rememberSaveable { mutableStateOf("") }
     var error by rememberSaveable { mutableStateOf("") }
     var endConfirm by remember { mutableStateOf(false) }
+    var undo by remember(mic.id) { mutableStateOf<Pair<Entry, String>?>(null) }
+    var marking by remember(mic.id) { mutableStateOf(false) }
     val l = s.recording(mic.id)
     fun start() {
         if (!permission || mic.busy) return
@@ -114,15 +116,57 @@ fun Live(vm: StudyModel, s: Shelf, r: Route) {
                         permissions.launch(wanted.toTypedArray())
                     }
                 else {
-                    LightAction(
-                        if (mic.paused) "继续录制" else "暂停",
-                        Modifier.weight(1f),
-                        if (mic.paused) Icons.Outlined.PlayArrow else Icons.Outlined.Pause,
+                    Column(
+                        Modifier.fillMaxWidth(),
+                        verticalArrangement = Arrangement.spacedBy(8.dp),
                     ) {
-                        if (mic.paused) LectureService.resume() else LectureService.pause()
-                    }
-                    Action("结束并保存", Modifier.weight(1.1f), Icons.Outlined.Stop, tint = Night) {
-                        endConfirm = true
+                        Action(
+                            "刚刚没听懂",
+                            Modifier.fillMaxWidth().heightIn(min = 54.dp),
+                            Icons.Outlined.Flag,
+                            enabled = l != null && !mic.paused && !marking,
+                            tint = Lime,
+                            fg = Night,
+                        ) {
+                            if (marking) return@Action
+                            marking = true
+                            val raw = question
+                            val at = mic.elapsed
+                            val q = raw.trim().ifBlank { "${stamp(at)} 这里没听懂" }
+                            val item =
+                                Entry(
+                                    question = q,
+                                    course = l!!.title,
+                                    anchor = Anchor(recording = l.id, markMs = at),
+                                )
+                            vm.job {
+                                try {
+                                    insert(item)
+                                    if (question == raw) question = ""
+                                    undo = item to raw
+                                    vm.notice("已记下 ${stamp(at)}，课后可以回听。")
+                                } finally {
+                                    marking = false
+                                }
+                            }
+                        }
+                        Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                            LightAction(
+                                if (mic.paused) "继续录制" else "暂停",
+                                Modifier.weight(1f),
+                                if (mic.paused) Icons.Outlined.PlayArrow else Icons.Outlined.Pause,
+                            ) {
+                                if (mic.paused) LectureService.resume() else LectureService.pause()
+                            }
+                            Action(
+                                "结束并保存",
+                                Modifier.weight(1.1f),
+                                Icons.Outlined.Stop,
+                                tint = Night,
+                            ) {
+                                endConfirm = true
+                            }
+                        }
                     }
                 }
             }
@@ -175,28 +219,24 @@ fun Live(vm: StudyModel, s: Shelf, r: Route) {
                 Caption(if (mic.background) "锁屏会继续录音 · 仅本机保存" else "锁屏或离开应用将暂停", color = Bud)
             }
             Field(question, { question = it }, "自己的话 · 选填", "来不及写就先点下面的标记", max = 140)
-            Action(
-                "刚刚没听懂",
-                Modifier.fillMaxWidth().heightIn(min = 64.dp),
-                Icons.Outlined.Flag,
-                enabled = l != null && !mic.paused,
-                tint = Lime,
-                fg = Night,
-            ) {
-                val at = mic.elapsed
-                val q = question.trim().ifBlank { "${stamp(at)} 这里没听懂" }
-                val item =
-                    Entry(
-                        question = q,
-                        course = l!!.title,
-                        anchor = Anchor(recording = l.id, markMs = at),
-                    )
-                vm.job {
-                    insert(item)
-                    vm.notice("已记下 ${stamp(at)}，课后可以回听。")
+            undo
+                ?.takeIf { (item, _) -> !marking && s.entry(item.id) == item }
+                ?.let { (item, raw) ->
+                    Link("撤销 ${stamp(item.anchor.markMs)} 的标记") {
+                        if (marking) return@Link
+                        marking = true
+                        vm.job {
+                            try {
+                                undoMarker(item)
+                                if (question.isBlank()) question = raw
+                                undo = null
+                                vm.notice("标记已撤销，录音保留。")
+                            } finally {
+                                marking = false
+                            }
+                        }
+                    }
                 }
-                question = ""
-            }
             LightAction(
                 "把讲义和此刻的录音记在一起",
                 Modifier.fillMaxWidth(),

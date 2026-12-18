@@ -98,14 +98,15 @@ fun Conversation(vm: StudyModel, s: Shelf, e: Entry) {
     }
     var external by rememberSaveable { mutableStateOf(false) }
     var query by rememberSaveable { mutableStateOf(e.question.take(400)) }
-    var pending by remember { mutableStateOf<Request?>(null) }
+    var pending by
+        remember(e, p.gateway, p.token, p.enabled, query, mode) { mutableStateOf<Request?>(null) }
     var error by remember { mutableStateOf("") }
     var sending by remember { mutableStateOf(false) }
     var confirmClear by remember { mutableStateOf(false) }
     var pairs by rememberSaveable { mutableIntStateOf(4) }
     var mem by remember { mutableStateOf<Entry?>(null) }
     val scope = rememberCoroutineScope()
-    val cloudAvailable = Dialogue.permitted(e, p.enabled)
+    val cloudAvailable = !e.hidden && Dialogue.permitted(e, p.enabled)
     val history = remember(e, p.enabled) { Dialogue.history(e, p.enabled) }
     val cloud = external && cloudAvailable
     LaunchedEffect(cloudAvailable) {
@@ -134,6 +135,8 @@ fun Conversation(vm: StudyModel, s: Shelf, e: Entry) {
         error = ""
         pending = null
         scope.launch {
+            var ticket: SendNote? = null
+            var outcome = "请求未完成 · 送达未知"
             try {
                 val answer =
                     if (request != null) {
@@ -146,7 +149,18 @@ fun Conversation(vm: StudyModel, s: Shelf, e: Entry) {
                                 current.profile.gateway == consent.gateway &&
                                 current.profile.token == consent.token,
                         )
+                        val note =
+                            SendNote(
+                                e.id,
+                                version,
+                                Tutor.endpoint(consent.gateway),
+                                request.sources.map { it.id },
+                                picked.code,
+                            )
+                        vm.store.authorise(note, consent, request, e)
+                        ticket = note
                         val result = Gateway.ask(consent, request)
+                        outcome = "已收到网关回复"
                         Turn(
                             result.answer,
                             Speaker.COACH,
@@ -160,14 +174,17 @@ fun Conversation(vm: StudyModel, s: Shelf, e: Entry) {
                             reference = result.reference,
                             mode = picked.code,
                         )
-                    } else withContext(Dispatchers.Default) { Tutor.offline(e, q, picked) }
+                    } else
+                        withContext(Dispatchers.Default) { Tutor.offline(e, q, picked, vm.catalog) }
                 vm.store.edit(e.id) { old ->
                     check(
                         old.version == version &&
                             old.accessible &&
                             old.source == courseText &&
                             (request == null ||
-                                (Dialogue.permitted(old, vm.store.shelf.value.profile.enabled) &&
+                                (!old.hidden &&
+                                    old.privacyEpoch == e.privacyEpoch &&
+                                    Dialogue.permitted(old, vm.store.shelf.value.profile.enabled) &&
                                     vm.store.shelf.value.profile.gateway == consent.gateway &&
                                     vm.store.shelf.value.profile.token == consent.token)),
                     )
@@ -197,12 +214,14 @@ fun Conversation(vm: StudyModel, s: Shelf, e: Entry) {
                 }
                 query = ""
             } catch (ex: CancellationException) {
+                outcome = "本机已停止 · 可能已送达"
                 throw ex
             } catch (t: GatewayError) {
                 error = t.messageForUser
             } catch (_: Exception) {
                 error = "未收到可用回应。请核对网络、材料权限或改用本机引导。本次请求不会自动重发。"
             } finally {
+                ticket?.let { note -> vm.job { receipt(note.id, outcome) } }
                 sending = false
             }
         }
@@ -241,6 +260,7 @@ fun Conversation(vm: StudyModel, s: Shelf, e: Entry) {
         ) {
             Teaching.entries.forEach { m -> Choose(m.label, mode == m) { if (!sending) mode = m } }
         }
+        if (!external && !e.isDemo && !e.reviewSource) CourseMatch(vm, e, query)
         if (memories.isNotEmpty()) {
             Panel(bg = Celery, gap = 6) {
                 Caption("曾经记下 · ${memories.first().course}")

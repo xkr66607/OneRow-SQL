@@ -1,0 +1,111 @@
+"""Compare identical first-viewport tasks. No accounts, timings or student data."""
+
+import argparse
+import json
+import mimetypes
+from pathlib import Path
+from urllib.parse import urlsplit
+from zipfile import ZipFile
+
+from playwright.sync_api import expect, sync_playwright
+
+parser = argparse.ArgumentParser()
+parser.add_argument("--channel", default="chrome")
+parser.add_argument(
+    "--prior", type=Path, help="Trusted previous release ZIP for comparison"
+)
+opt = parser.parse_args()
+dist = Path(__file__).resolve().parents[1] / "dist"
+sizes = [(320, 640), (360, 740), (390, 844), (430, 932), (768, 1024), (1440, 900)]
+base = "http://127.0.0.1:4189/"
+fixtures = {
+    str(f.relative_to(dist).as_posix()): f.read_bytes()
+    for f in dist.rglob("*")
+    if f.is_file() and not f.is_symlink()
+}
+past = {}
+if opt.prior:
+    with ZipFile(opt.prior) as z:
+        past = {
+            n: z.read(n)
+            for n in z.namelist()
+            if n in fixtures or n.startswith("assets/")
+        }
+
+
+def test(browser, layout, sources):
+    def reply(route):
+        assert route.request.method == "GET" and route.request.url.startswith(base)
+        filename = urlsplit(route.request.url).path.lstrip("/") or "index.html"
+        data = sources.get(filename)
+        mime = (
+            {".js": "text/javascript", ".css": "text/css"}.get(Path(filename).suffix)
+            or mimetypes.guess_type(filename)[0]
+            or "application/octet-stream"
+        )
+        route.fulfill(status=200 if data else 404, body=data or b"", content_type=mime)
+
+    results = []
+    for w, h in sizes:
+        context = browser.new_context(
+            viewport={"width": w, "height": h}, has_touch=True, service_workers="block"
+        )
+        context.route("**/*", reply)
+        page = context.new_page()
+        page.set_default_timeout(6000)
+        page.goto(base + "#/today")
+
+        def button(name, current=page):
+            return current.get_by_role("button", name=name, exact=True).first
+
+        quick = page.get_by_label("随手记下疑问", exact=True)
+        expect(quick).to_be_attached()
+        if layout == "tasks":
+            page.locator(".viewmode").click()
+            expect(page.locator(".viewmode")).to_contain_text("任务优先")
+            page.reload()
+            expect(page.locator(".viewmode")).to_contain_text("任务优先")
+        page.evaluate("document.fonts.ready")
+        page.evaluate("window.scrollTo({top:0,behavior:'instant'})")
+        page.wait_for_function("window.scrollY===0")
+
+        def visible(target):
+            if not target.count():
+                return False
+            return target.evaluate("""e=>{
+              const r=e.getBoundingClientRect()
+              if(!r.height||r.x<0||r.top<0||r.bottom>innerHeight||r.right>innerWidth+1)return false
+              return [r.y+5,r.bottom-5,r.y+r.height/2].every(y=>e.contains(document.elementFromPoint(r.left+r.width/2,y)))
+            }""")
+
+        start = button("开始这一课")
+        row = [
+            int(visible(x))
+            for x in (start, button("用我的资料提问"), button("考前练习"), quick)
+        ]
+        results.append(row)
+        if layout != "previous":
+            start.tap()
+            expect(page.get_by_text("相交 · 唯一解", exact=False).first).to_be_visible()
+            assert page.url.endswith("#/learn/lin1")
+            page.goto(base + "#/today")
+        quick.fill("线程为什么还要独立的栈？")
+        button("保存疑问").tap()
+        button("提示一步").tap()
+        expect(
+            page.get_by_text("线程为什么还要独立的栈？", exact=False).first
+        ).to_be_attached()
+        context.close()
+    print(layout, json.dumps(results), list(map(sum, zip(*results))), flush=True)
+    if layout != "previous":
+        assert all(r == [1, 1, 1, 1] for r in results), results
+
+
+with sync_playwright() as pw:
+    browser = pw.chromium.launch(channel=opt.channel, headless=True)
+    print(browser.version, "start, capture, exam, quick note")
+    if past:
+        test(browser, "previous", past)
+    for mode in ["subjects", "tasks"]:
+        test(browser, mode, fixtures)
+    browser.close()

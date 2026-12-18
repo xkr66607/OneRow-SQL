@@ -1684,6 +1684,51 @@ body:has(dialog[open]) {
   pointer-events: none;
   -webkit-user-drag: none;
 }
+.framing {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 10px;
+}
+.sample-crop {
+  height: clamp(74px, 13dvh, 130px);
+  display: grid;
+  place-items: center;
+  background: #edf1ea;
+  border-radius: 12px;
+  overflow: hidden;
+  grid-template-rows: minmax(0, 1fr);
+}
+.sample-crop canvas {
+  max-width: 100%;
+  max-height: 100%;
+  object-fit: contain;
+  background: white;
+}
+.fine-edge {
+  display: grid;
+  grid-template-columns: 56px 42px minmax(0, 1fr) 42px;
+  gap: 6px;
+  align-items: center;
+}
+.fine-edge label {
+  font-weight: 650;
+  font-size: 0.9rem;
+  line-height: 1.24;
+}
+.fine-edge small {
+  display: block;
+  font-weight: 450;
+  font-variant-numeric: tabular-nums;
+}
+.fine-edge input {
+  min-width: 0;
+  width: 100%;
+  height: 44px;
+  accent-color: #0a563e;
+  cursor: ew-resize;
+  margin: 0;
+  padding: 0;
+}
 .paperbox.markable {
   touch-action: none;
   cursor: crosshair;
@@ -2042,5 +2087,90 @@ pre {
   }
   .evidence-split > div {
     padding: 12px;
+  }
+}
+
+.workgrid.recording {
+  grid-template-areas: 'info marks' 'controls marks';
+  grid-template-rows: auto 1fr;
+}
+.recording > .sheet:first-child {
+  grid-area: info;
+}
+.recording > .sheet:nth-child(2) {
+  grid-area: marks;
+}
+.recordbar {
+  grid-area: controls;
+  z-index: 8;
+  position: sticky;
+  top: 12px;
+  bottom: 14px;
+  display: grid;
+  gap: 8px;
+  padding: 12px 15px;
+  background: #fff;
+  border: 1px solid #d4e4db;
+  border-radius: 18px;
+  box-shadow: 0 6px 24px #0b352515;
+}
+.actions-live {
+  display: flex;
+  gap: 10px;
+}
+.actions-live > button,
+.actions-live .outline {
+  flex: 1;
+}
+.actions-live .row {
+  min-width: 55%;
+  gap: 8px;
+}
+.actions-live button {
+  white-space: nowrap;
+}
+@media (max-width: 1050px) {
+  .actions-live {
+    flex-direction: column;
+  }
+}
+@media (max-width: 920px) {
+  .workgrid.recording {
+    grid-template-areas: 'info' 'marks' 'controls';
+    grid-template-rows: auto;
+  }
+  .recordbar {
+    top: auto;
+  }
+  .actions-live {
+    flex-direction: row;
+  }
+}
+@media (max-width: 720px) {
+  .recordbar {
+    bottom: calc(77px + env(safe-area-inset-bottom));
+    padding: 10px 12px;
+    gap: 6px;
+  }
+  .dashboard .study-paths {
+    order: -1;
+  }
+  .dashboard .sidecol .course-review {
+    order: -2;
+  }
+}
+@media (max-width: 535px) {
+  .actions-live {
+    flex-direction: column;
+    gap: 6px;
+  }
+  .actions-live button {
+    min-height: 46px;
+    padding: 9px 6px;
+  }
+}
+@media (max-height: 415px) {
+  .recordbar {
+    position: static;
   }
 }

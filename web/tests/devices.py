@@ -5,16 +5,18 @@ from web_harness import checkpoint, scenario
 
 with scenario("devices") as app:
     ctx = app.browser.new_context(
-        viewport={"width": 1280, "height": 864}, timezone_id="Asia/Shanghai", accept_downloads=True
+        viewport={"width": 1280, "height": 864},
+        timezone_id="Asia/Shanghai",
+        accept_downloads=True,
     )
     app.page = app.newtab(ctx)
     app.goto("settings")
     app.page.evaluate("navigator.serviceWorker.ready.then(reg=>reg.scope)")
     if app.btn("准备离线包").is_visible():
         app.hit("准备离线包")
-    expect(app.page.get_by_text("当前版本的页面、OCR 和 PDF 资源", exact=False)).to_be_visible(
-        timeout=180000
-    )
+    expect(
+        app.page.get_by_text("当前版本的页面、OCR 和 PDF 资源", exact=False)
+    ).to_be_visible(timeout=180000)
     app.page.reload(wait_until="networkidle")
     ctx.set_offline(True)
     app.page.reload(wait_until="networkidle")
@@ -71,11 +73,30 @@ with scenario("devices") as app:
     app.field("用自己的话标记").fill("这一段希望课后回听")
     app.hit("刚刚没听懂")
     app.see("保存后可回听")
+    app.page.locator('[aria-label^="撤销 "][aria-label$=" 的标记"]').click()
+    app.see("已撤销这处标记")
+    expect(app.field("用自己的话标记")).to_have_value("这一段希望课后回听")
+    app.hit("刚刚没听懂")
     app.hit("暂停")
     expect(app.btn("刚刚没听懂")).to_be_disabled()
     app.hit("继续录制")
     expect(app.page.locator(".clockbox strong")).not_to_have_text("00:00")
     app.hit("刚刚没听懂")
+    app.page.set_viewport_size({"width": 390, "height": 844})
+    for _ in range(10):
+        app.hit("刚刚没听懂")
+    for by in (18000, -18000):
+        app.page.mouse.wheel(0, by)
+        app.page.wait_for_timeout(260)
+        for title in ("刚刚没听懂", "暂停", "结束录课"):
+            button = app.btn(title)
+            expect(button).to_be_in_viewport()
+            box = button.bounding_box()
+            assert (
+                box["y"] + box["height"]
+                < app.page.locator(".bottom").bounding_box()["y"]
+            )
+    app.page.set_viewport_size({"width": 1280, "height": 864})
     app.hit("结束录课")
     app.hit("结束录音")
     app.hit("保存到资料库")
@@ -113,7 +134,11 @@ with scenario("devices") as app:
     app.shot("phone")
     app.hit("用我的资料提问")
     app.inputfile(
-        {"name": "演示.txt", "mimeType": "text/plain", "buffer": "太阳按光谱分型。".encode()}
+        {
+            "name": "演示.txt",
+            "mimeType": "text/plain",
+            "buffer": "太阳按光谱分型。".encode(),
+        }
     )
     expect(app.field("材料原文")).to_have_value("太阳按光谱分型。")
     app.field("我的疑问").fill("恒星分类")
@@ -143,7 +168,11 @@ with scenario("devices") as app:
             app.page.goto(app.base + "#/" + url)
             expect(app.page.locator("main h1")).to_be_visible()
             expect(app.page.locator(".boot")).to_have_count(0)
-            app.page.evaluate("new Promise(r=>requestAnimationFrame(()=>requestAnimationFrame(r)))")
-            overflow = app.page.evaluate("document.documentElement.scrollWidth-window.innerWidth")
+            app.page.evaluate(
+                "new Promise(r=>requestAnimationFrame(()=>requestAnimationFrame(r)))"
+            )
+            overflow = app.page.evaluate(
+                "document.documentElement.scrollWidth-window.innerWidth"
+            )
             assert overflow <= 1, (url, width, overflow)
     checkpoint("80 responsive route/viewport checks")

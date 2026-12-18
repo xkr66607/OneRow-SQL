@@ -42,6 +42,16 @@ fun PairTransfer(vm: StudyModel, e: Entry, r: Route, enabled: Boolean) {
         return
     }
     val initial = e.transfer
+    val topic = vm.catalog.match(e.question, e.source)
+    val candidate =
+        topic?.questions?.firstOrNull { v ->
+            v.type == "mixed" &&
+                vm.store.shelf.value.campus.flags.none { f ->
+                    f.question == v.id && f.edition == vm.catalog.owner(topic.id).edition
+                }
+        }
+    var pickedCourse by rememberSaveable { mutableStateOf("") }
+    var replacing by remember { mutableStateOf(false) }
     val canAdd = e.attempts.isNotEmpty() && e.dueFrom(Origin.PERSONAL) == null
     var prompt by rememberSaveable { mutableStateOf(suggestion?.next ?: initial?.prompt.orEmpty()) }
     var focus by rememberSaveable { mutableStateOf(suggestion?.text ?: initial?.focus.orEmpty()) }
@@ -58,6 +68,19 @@ fun PairTransfer(vm: StudyModel, e: Entry, r: Route, enabled: Boolean) {
             key.isNotBlank() &&
             focus.isNotBlank() &&
             approved
+    fun fillFromLesson() {
+        if (topic == null || candidate == null) return
+        prompt = candidate.prompt + "\n" + candidate.options.joinToString(" / ")
+        focus = "换个情境检验「" + topic.title + "」。先独立写出判断和依据。"
+        key = candidate.options[candidate.answer] + "。" + candidate.why
+        pickedCourse = candidate.id + " · " + vm.catalog.owner(topic.id).edition
+        approved = false
+        replacing = false
+    }
+    if (replacing)
+        Confirm("替换本页草稿？", "会替换正在编辑的题目、条件和参考，保存前不改动原题。", "使用配套变式", close = { replacing = false }) {
+            fillFromLesson()
+        }
     FlowPage(
         vm,
         "准备换题",
@@ -70,8 +93,10 @@ fun PairTransfer(vm: StudyModel, e: Entry, r: Route, enabled: Boolean) {
                 ) {
                     saving = true
                     val origin =
-                        suggestion?.attribution?.let { "$it · 本人复核" }
-                            ?: if (initial != null) "本人复核与修订" else "本人编写"
+                        if (pickedCourse.isNotEmpty()) "拾问自编 · " + pickedCourse + " · 本人复核"
+                        else
+                            suggestion?.attribution?.let { "$it · 本人复核" }
+                                ?: if (initial != null) "本人复核与修订" else "本人编写"
                     val paired =
                         Transfer(prompt.trim(), key.trim(), focus.trim(), e.version, origin)
                     vm.job {
@@ -112,6 +137,14 @@ fun PairTransfer(vm: StudyModel, e: Entry, r: Route, enabled: Boolean) {
             if (e.source.isNotBlank()) Body(e.source, 14, Sub, lines = 5)
             if (suggestion == null)
                 Link("请学习伙伴换个情境") { vm.go(Place.TALK, e.id, Teaching.TRANSFER.code) }
+        }
+        if (suggestion == null && topic != null && candidate != null) {
+            LightAction("用「" + topic.title + "」的配套变式") {
+                if (prompt.isNotBlank() || focus.isNotBlank() || key.isNotBlank()) replacing = true
+                else fillFromLesson()
+            }
+            if (pickedCourse.isNotEmpty())
+                Caption("拾问自编 · " + pickedCourse + " · 待学科复核。这里会展示参考依据，盲测请从课程页进入。")
         }
         if (suggestion != null)
             Notice("模型可能误读原文。检查条件、单位和参考，再决定保留哪些内容。", suggestion.attribution, Sand)

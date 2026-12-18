@@ -197,18 +197,20 @@ export function previewPhone(lib: Library, rows: Entry[]) {
     (e) =>
       ({
         entry: e,
-        state: known.has(e.id + ':' + e.phone!.fingerprint)
-          ? 'duplicate'
-          : ids.has(e.id)
-            ? 'conflict'
-            : 'new',
+        state: lib.blocked.includes(e.id)
+          ? 'blocked'
+          : known.has(e.id + ':' + e.phone!.fingerprint)
+            ? 'duplicate'
+            : ids.has(e.id)
+              ? 'conflict'
+              : 'new',
       }) as const,
   )
 }
 export function importPhone(lib: Library, selected: Entry[], schedule = false): Library {
   const added: Entry[] = []
   for (const { entry: e, state } of previewPhone(lib, selected)) {
-    if (state === 'duplicate') continue
+    if (state === 'duplicate' || state === 'blocked') continue
     added.push({
       ...e,
       due: schedule && state === 'new' ? e.due : clearPlans(),

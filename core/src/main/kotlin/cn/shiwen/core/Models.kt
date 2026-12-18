@@ -225,6 +225,7 @@ data class Entry(
     val compare: Boolean = false,
     val reviewSource: Boolean = false,
     val transfer: Transfer? = null,
+    val privacyEpoch: Long = 0,
 ) {
     val accessible
         get() = status == SourceStatus.LOCAL && blockedBy.isEmpty()
@@ -336,6 +337,9 @@ data class Shelf(
     val items: List<Entry> = emptyList(),
     val lectures: List<Lecture> = emptyList(),
     val profile: Profile = Profile(),
+    val campus: Campus = Campus(),
+    val projects: List<Project> = emptyList(),
+    val receipts: List<SendNote> = emptyList(),
 ) {
     fun entry(id: String) = items.firstOrNull { it.id == id }
 

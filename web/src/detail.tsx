@@ -13,6 +13,9 @@ import {
   Trash2,
 } from 'lucide-react'
 import { Original } from './media.tsx'
+import { lookup } from './studio.ts'
+import { MethodPicker } from './method-links.tsx'
+import { Match } from './campus.tsx'
 import { Coach, TransferForm, ChatReview } from './coach.tsx'
 import { Banner, Input, Modal, Plan, Title, errorText, useApp } from './ui.tsx'
 import {
@@ -28,6 +31,7 @@ import {
   previewCorrection,
   resultLabel,
   selfLabel,
+  sentences,
   stamp,
   tasks,
   withHelp,
@@ -120,6 +124,8 @@ export default function Detail({ entry: e }: { entry: Entry }) {
     has = e.attempts.length > 0
   const last = e.attempts.at(-1)
   const latest = e.revisions.at(-1)
+  const target = lib.projects.backPin
+  const focused = target && lib.projects.returnTo && lookup([e], target) ? target.segment : -1
   const help = e.kind === 'cloze' || e.kind === 'cover' || !!e.draft
   const active = !e.archived && !e.verify && !last?.dispute
   useEffect(() => {
@@ -228,7 +234,10 @@ export default function Detail({ entry: e }: { entry: Entry }) {
               </button>
             )}
             {actions}
-            {tip && <Banner>本机规则 · {hint(e, e.draft?.variation)}</Banner>}
+            {tip && <Banner>{hint(e, e.draft?.variation)}</Banner>}
+            {active && !e.draft?.variation && e.kind !== 'cover' && e.kind !== 'cloze' && (
+              <Match entry={e} open={() => assistance('read')} />
+            )}
             {e.draft && (
               <small>这次作答 · {aidLabel[e.draft.help]}。保存草稿后，可从首页继续。</small>
             )}
@@ -253,7 +262,22 @@ export default function Detail({ entry: e }: { entry: Entry }) {
             ) : (
               <>
                 {e.media && <Original m={e.media} />}
-                {e.text && <blockquote>{e.text}</blockquote>}
+                {e.text &&
+                  (focused < 0 ? (
+                    <blockquote>{e.text}</blockquote>
+                  ) : (
+                    <blockquote>
+                      {sentences(e.text).map((s, i) =>
+                        i === focused ? (
+                          <mark className="origin-line" key={s.id}>
+                            {s.id} {s.text}
+                          </mark>
+                        ) : (
+                          <span key={s.id}>{s.text} </span>
+                        ),
+                      )}
+                    </blockquote>
+                  ))}
                 {!e.media && !e.text && <p>这条疑问还没有原材料。可以补上原文，方便以后找回。</p>}
                 {!e.media && e.text && <small>本条保存了文字，没有可回跳的原图。</small>}
                 {e.kind !== 'cloze' && (
@@ -276,7 +300,13 @@ export default function Detail({ entry: e }: { entry: Entry }) {
             )}
           </section>
           <section className="sheet stack">
-            <h2>我的笔记</h2>
+            <div className="sectionhead">
+              <h2>我的笔记</h2>
+              <MethodPicker
+                entry={e}
+                before={async () => note === e.note || (await edit(e, (x) => ({ ...x, note })))}
+              />
+            </div>
             <textarea
               placeholder="把这一处用自己的话说清楚…"
               maxLength={30000}
@@ -540,7 +570,9 @@ export default function Detail({ entry: e }: { entry: Entry }) {
       )}
       {modal === 'delete' && (
         <Modal title="确认删除？" onClose={close}>
-          <p>本条疑问、答卷和最后一份引用的附件将从浏览器移除。删除后无法撤销。</p>
+          <p>
+            本条疑问、答卷和最后一份引用的附件将从浏览器移除。本机保留无正文的编号，用于阻止旧备份重新导入。其他设备和已导出的副本不受影响。
+          </p>
           <div className="row">
             <button className="outline" onClick={close}>
               取消
@@ -552,6 +584,8 @@ export default function Detail({ entry: e }: { entry: Entry }) {
                   await save((d) => ({
                     ...d,
                     entries: d.entries.filter((x) => x.id !== e.id),
+                    blocked: [...new Set([...d.blocked, e.id])],
+                    receipts: d.receipts.filter((x) => x.entry !== e.id),
                     pinned: d.pinned === e.id ? '' : d.pinned,
                     resume: d.resume === e.id ? '' : d.resume,
                   }))

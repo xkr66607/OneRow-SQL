@@ -1,4 +1,7 @@
 import { useState, useEffect, useRef } from 'react'
+import { authorise, settle, type Receipt } from './privacy.ts'
+import { nearby, drillFrom } from './catalog.ts'
+import { Match } from './campus.tsx'
 import { Send } from 'lucide-react'
 import { ask, modes, type ResponseData } from './service.ts'
 import { matchingBases, localContrast } from './comparison.ts'
@@ -30,6 +33,7 @@ export function TransferForm({
   const [round, setRound] = useState(0)
   const [authorship, origin] = useState(proposed?.source || e.transfer?.source || 'me')
   const example = localContrast(e, round)
+  const topic = nearby(e.prompt, e.text)?.t
   function vary() {
     if (!example) return
     if (
@@ -47,6 +51,26 @@ export function TransferForm({
   return (
     <Modal title="准备一道换题" onClose={close}>
       <small>保留原来想学会的内容，换一个对象、条件或场景。作答前只展示新问题。</small>
+      {topic && (
+        <button
+          className="outline"
+          onClick={() => {
+            if ((p || f || k) && !window.confirm('用内置综合题替换草稿？保存前不会影响原题。'))
+              return
+            const x = drillFrom(topic)
+            setP(x.prompt)
+            setF(x.focus)
+            setK(x.key)
+            origin('course')
+            check(false)
+          }}
+        >
+          用「{topic.title}」的配套变式
+        </button>
+      )}
+      {authorship === 'course' && (
+        <small>来自拾问自编短课，待学科复核。这里会显示参考依据，盲测请先从课程页进入练习。</small>
+      )}
       {example && (
         <Banner>
           原材料中上月和去年同月的数量相同，算对数字仍可能选错分母。
@@ -117,6 +141,7 @@ export function TransferForm({
                 focus: f.trim(),
                 key: k.trim(),
                 source: authorship,
+                lesson: authorship === 'course' ? topic?.id : undefined,
               },
             }))
           ) {
@@ -225,7 +250,7 @@ export function ChatReview({
 }
 
 export function Coach({ entry: e, close }: { entry: Entry; close: () => void }) {
-  const { server, go, edit } = useApp()
+  const { server, go, edit, save } = useApp()
   const source = sentences(e.text)
   const [picked, set] = useState<string[]>(source[0] ? [source[0].id] : []),
     [mode, select] = useState<Mode>('hint')
@@ -244,15 +269,30 @@ export function Coach({ entry: e, close }: { entry: Entry; close: () => void }) 
   }
   useEffect(() => () => ctrl.current?.abort(), [])
   async function send() {
-    if (!server || e.local || !confirm || busy) return
+    if (!server || e.local || !confirm || busy || ctrl.current) return
     wait(true)
     fail('')
     const ac = new AbortController()
     ctrl.current = ac
     const timer = window.setTimeout(() => ac.abort(), 90000)
+    const ticket: Receipt = {
+      id: crypto.randomUUID(),
+      entry: e.id,
+      at: Date.now(),
+      version: e.version,
+      dest: server.url,
+      refs: selected.map((v) => v.id),
+      mode,
+      state: 'started',
+    }
+    let final: Receipt['state'] = 'lost'
     try {
+      if (!(await save((d) => authorise(d, e, ticket))))
+        throw Error('发送前复核失败，没有发出请求。请重新选择。')
+      if (ac.signal.aborted) return
       const response = await ask(server, mode, q, selected, ac.signal)
       if (ac.signal.aborted) return
+      final = 'ok'
       const chat = {
         at: Math.max(Date.now(), (e.chat.at(-1)?.at ?? 0) + 1),
         version: e.version,
@@ -286,19 +326,31 @@ export function Coach({ entry: e, close }: { entry: Entry; close: () => void }) 
       )
     } finally {
       window.clearTimeout(timer)
+      await save((d) => settle(d, ticket.id, ac.signal.aborted ? 'cancelled' : final))
+      ctrl.current = null
       wait(false)
     }
   }
   if (proposal) return <TransferForm entry={e} close={close} proposed={proposal} />
   return (
     <Modal title="结合原文问 AI" onClose={cancel} wide>
+      {(!server || !source.length || e.local || error) &&
+        !e.draft?.variation &&
+        e.kind !== 'cover' &&
+        e.kind !== 'cloze' && (
+          <Match
+            entry={e}
+            open={() =>
+              edit(e, (x) => ({ ...x, draft: withHelp(x.draft ?? begin(x, false), 'read') }))
+            }
+          />
+        )}
+
       {e.local ? (
         <Banner>这条资料仅限本机，不能发给模型。</Banner>
       ) : !server ? (
         <>
-          <Banner>
-            还没有连接模型。可以直接使用本机提示、自己制卡或手动准备换题。疑问已在本地保存。
-          </Banner>
+          <Banner>还没有连接模型。疑问已在本地保存，可先用本机提示和内置短课。</Banner>
           <button className="outline" onClick={() => go('settings/' + e.id)}>
             查看模型设置
           </button>

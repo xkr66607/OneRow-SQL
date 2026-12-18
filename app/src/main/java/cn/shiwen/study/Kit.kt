@@ -548,7 +548,7 @@ fun Dock(vm: StudyModel, selected: Place, total: Int) {
     val tabs =
         listOf(
             Triple(Place.TODAY, "今日", Icons.Outlined.Home),
-            Triple(Place.LIBRARY, "资料库", Icons.Outlined.Bookmarks),
+            Triple(Place.COURSES, "课程", Icons.Outlined.AutoStories),
             Triple(Place.REVIEW, "复习", Icons.Outlined.Layers),
             Triple(Place.ME, "我的", Icons.Outlined.PersonOutline),
         )

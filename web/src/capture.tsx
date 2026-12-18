@@ -15,6 +15,7 @@ import {
   Mic,
 } from 'lucide-react'
 import { Banner, Courses, Input, Modal, Spinner, Tile, Title, useApp, usePrevent } from './ui.tsx'
+import { FineRegion } from './fine-region.tsx'
 import { asBlob, useSheet, Surface, recognize } from './media.tsx'
 import {
   blank,
@@ -96,6 +97,7 @@ export default function Capture() {
   const [page, setPage] = useState(1),
     [angle, turn] = useState(0),
     [rects, box] = useState<Rect[]>([])
+  const [browsing, browse] = useState(false)
   const [kind, choose] = useState<Kind>('note')
   const [prompt, question] = useState(creating ? lib.quick : ''),
     [course, subject] = useState(activeCourse || (creating ? lib.quickCourse : ''))
@@ -399,7 +401,9 @@ export default function Capture() {
                     </button>
                   </>
                 ) : (
-                  <small>在图上拖动，圈出一行或多处。</small>
+                  <small>
+                    {browsing ? '上下滑动浏览原图。' : '拖动圈选，滑出图片松手可取消。'}
+                  </small>
                 )}
                 {source.type !== 'application/pdf' && (
                   <button
@@ -426,10 +430,25 @@ export default function Capture() {
                   </button>
                 )}
               </div>
+              <div className="row wrap">
+                <button className="link" aria-pressed={browsing} onClick={() => browse(!browsing)}>
+                  {browsing ? '切回圈选' : '滑动浏览'}
+                </button>
+                <FineRegion
+                  sheet={sheet}
+                  rects={rects}
+                  disabled={!!busy}
+                  apply={(r) => box((v) => [...v.slice(0, -1), r])}
+                />
+              </div>
               <Surface
                 sheet={sheet}
                 rects={rects}
-                mark={busy ? undefined : (r) => box((v) => (v.length < 12 ? [...v, r] : v))}
+                mark={
+                  busy || browsing || rects.length >= 12
+                    ? undefined
+                    : (r) => box((v) => (v.length < 12 ? [...v, r] : v))
+                }
               />
               <div className="row wrap">
                 <button className="soft" disabled={!!busy} onClick={ocr}>
@@ -449,7 +468,11 @@ export default function Capture() {
                   </button>
                 )}
                 <small>
-                  {rects.length ? rects.length + ' 处圈选 · 拖动追加' : '圈选后可设置遮挡练习'}
+                  {rects.length
+                    ? rects.length +
+                      ' 处圈选' +
+                      (rects.length >= 12 ? ' · 已达上限' : browsing ? ' · 浏览中' : ' · 拖动追加')
+                    : '圈选后可设置遮挡练习'}
                 </small>
               </div>
               <label className="toggle">
@@ -551,8 +574,8 @@ export default function Capture() {
                   <Input label="给自己的一步提示" optional value={tip} set={hint} max={320} />
                 </>
               )}
-              <div>
-                <strong>保存后</strong>
+              <details className="planfold" open={!!mode || undefined}>
+                <summary>复习日期 · {mode || '暂不安排'}</summary>
                 <div className="tabs">
                   <button aria-pressed={!mode} onClick={() => plan('')}>
                     现在学习
@@ -573,7 +596,7 @@ export default function Capture() {
                     onChange={(e) => plan(e.target.value)}
                   />
                 )}
-              </div>
+              </details>
             </>
           )}
           <label className="toggle">

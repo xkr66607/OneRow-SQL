@@ -80,6 +80,13 @@ fun Markable(
                             },
                         ) { change, _ ->
                             change.consume()
+                            if (
+                                change.position.x !in 0f..size.width.toFloat() ||
+                                    change.position.y !in 0f..size.height.toFloat()
+                            ) {
+                                moving = null
+                                return@detectDragGestures
+                            }
                             val x1 = (from.x / size.width).coerceIn(0f, 1f)
                             val y1 = (from.y / size.height).coerceIn(0f, 1f)
                             val x2 = (change.position.x / size.width).coerceIn(0f, 1f)
@@ -642,12 +649,29 @@ fun Capture(vm: StudyModel, r: Route, shelf: Shelf) {
                         IconTouch(Icons.Outlined.Close, "移除原图") { replacePage(null) }
                     }
                 }
-                Caption("在图上拖动框选一行，识别后可以修改文字。")
-                Markable(p.bitmap, box, other = masks) { rect ->
-                    if (append && masks.size < 11) box?.let { masks = masks + it }
-                    box = rect
-                    append = false
+                var browse by remember(p.bitmap) { mutableStateOf(false) }
+                Caption(if (browse) "上下滑动浏览原页。" else "拖动框选一行，滑出图片松手可取消。")
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Link(if (browse) "切回圈选" else "滑动浏览") { browse = !browse }
+                    AdjustRegion(p.bitmap, if (append) null else box, busy.isNotBlank()) { rect ->
+                        if (append && masks.size < 11) box?.let { masks = masks + it }
+                        box = rect
+                        append = false
+                    }
                 }
+                Markable(
+                    p.bitmap,
+                    box,
+                    other = masks,
+                    onSelect =
+                        if (browse || busy.isNotBlank()) null
+                        else
+                            { rect ->
+                                if (append && masks.size < 11) box?.let { masks = masks + it }
+                                box = rect
+                                append = false
+                            },
+                )
                 if (box != null) {
                     FlowRow(
                         horizontalArrangement = Arrangement.spacedBy(7.dp),

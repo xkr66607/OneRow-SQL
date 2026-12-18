@@ -1,3 +1,6 @@
+import { recalls } from './study.ts'
+import { ProjectLink } from './method-links.tsx'
+import { Feature, CoursePanel, CourseReview, Pending, Timeline } from './campus.tsx'
 import { useState, useEffect, useRef } from 'react'
 import {
   ArrowRight,
@@ -15,7 +18,10 @@ import {
   Play,
   Pin,
   BookOpenCheck,
-  Sparkles,
+  ClipboardCheck,
+  ScanLine,
+  FilePenLine,
+  PanelsTopLeft,
   BookMarked,
 } from 'lucide-react'
 import { Modal, Plan, Row, Tile, Title, useApp } from './ui.tsx'
@@ -210,7 +216,7 @@ function Continue() {
   )
 }
 function QuickNote() {
-  const { lib, save, go, notice, openFile } = useApp()
+  const { lib, save, go, notice, openFile, library } = useApp()
   const [text, set] = useState(lib.quick),
     [course, choose] = useState(lib.quickCourse),
     [busy, working] = useState(false)
@@ -248,6 +254,11 @@ function QuickNote() {
     <section className="quick">
       <div className="sectionhead">
         <h2>随手记</h2>
+        {!text && (
+          <button className="link" onClick={() => library()}>
+            我的资料 <ChevronRight />
+          </button>
+        )}
         {text && (
           <small>{err ? '草稿未保存' : last === text ? '已存本机草稿' : '保存草稿中…'}</small>
         )}
@@ -255,7 +266,7 @@ function QuickNote() {
       <div className="sheet notepad">
         <textarea
           aria-label="随手记下疑问"
-          placeholder="刚刚哪里没听懂？先写下来，课后再慢慢想…"
+          placeholder="试试「线程为什么还要独立的栈？」保存后可看分步讲解。"
           value={text}
           maxLength={1200}
           onChange={(e) => set(e.target.value)}
@@ -343,128 +354,153 @@ function QuickNote() {
   )
 }
 export function Home() {
-  const { lib, go, find, today, openFile } = useApp()
+  const { lib, go, find, today, openFile, library, save } = useApp()
   const ready = dueOn(lib.entries, today)
   const [drag, setDrag] = useState(false)
   const current = resume(lib)
   const n = lib.entries.filter(needsReview).length
+  const tasks = lib.study.layout === 'tasks'
+  const blind = recalls(lib.study, today).length > 0 || lib.study.session?.mode === 'recall'
+  const personal = (
+    <>
+      {current && <Continue />}
+      {(ready.length > 0 || n > 0) && (
+        <section className="duepanel sheet">
+          <div className="sectionhead">
+            <h2>个人复习</h2>
+            <button className="link" onClick={() => go('review')}>
+              全部 <ChevronRight />
+            </button>
+          </div>
+          {ready.slice(0, 2).map((e) => (
+            <Row
+              key={e.id}
+              entry={e}
+              compact
+              onClick={() => go('test/' + e.id)}
+              detail="今天到期 · 独立自测"
+            />
+          ))}
+          {n > 0 && (
+            <button className="soft block" onClick={() => go('review/check')}>
+              {n} 条资料待核实
+              <ChevronRight />
+            </button>
+          )}
+        </section>
+      )}
+    </>
+  )
+  const actions = (
+    <div
+      className={'paths' + (drag ? ' isdrag' : '')}
+      onDragOver={(e) => {
+        e.preventDefault()
+        setDrag(true)
+      }}
+      onDragLeave={(e) => {
+        if (!e.currentTarget.contains(e.relatedTarget as Node)) setDrag(false)
+      }}
+      onDrop={(e) => {
+        e.preventDefault()
+        setDrag(false)
+        const f = e.dataTransfer.files[0]
+        if (f) openFile(f)
+      }}
+    >
+      <button aria-label="找课程学" onClick={() => go('courses')}>
+        <span>
+          <BookOpenCheck />
+        </span>
+        <b>找课程学</b>
+        <small>免登录 · 直接学</small>
+      </button>
+      <button aria-label="用我的资料提问" onClick={() => openFile()}>
+        <span>
+          <ScanLine />
+        </span>
+        <b>{drag ? '松开导入' : '拍照提问'}</b>
+        <small>也可导入讲义</small>
+      </button>
+      <button aria-label="考前练习" onClick={() => go('exam/linear')}>
+        <span>
+          <ClipboardCheck />
+        </span>
+        <b>考前练习</b>
+        <small>章节 · 期中 · 期末</small>
+      </button>
+    </div>
+  )
   return (
     <>
-      <header className="heading welcome">
+      <header className="heading welcome home-title">
         <div className="row titleline">
-          <h1>今日学习</h1>
+          <h1>{lib.nickname ? lib.nickname + '，' : ''}今天学什么？</h1>
           <span className="date">{localeDay(today)}</span>
         </div>
-        <div className="row headtools">
-          <button className="searchbtn" onClick={find}>
-            <Search />
-            搜索疑问、资料和课程<kbd>Ctrl K</kbd>
-          </button>
-        </div>
+        <button className="searchbtn" aria-label="搜索课程和资料" onClick={find}>
+          <Search />
+          搜课程、知识点或资料<kbd>Ctrl K</kbd>
+        </button>
       </header>
-      <div className="homegrid">
+      <div className="homegrid dashboard">
         <div className="maincol">
-          <section
-            className={'hero' + (drag ? ' drag' : '')}
-            onDragOver={(e) => {
-              e.preventDefault()
-              setDrag(true)
-            }}
-            onDragLeave={(e) => {
-              if (!e.currentTarget.contains(e.relatedTarget as Node)) setDrag(false)
-            }}
-            onDrop={(e) => {
-              e.preventDefault()
-              setDrag(false)
-              const f = e.dataTransfer.files[0]
-              if (f) openFile(f)
-            }}
-          >
-            <div className="orbits" aria-hidden="true">
-              <i />
-              <i />
-              <i />
-            </div>
-            <img src="./pack/flight.png" alt="" className="flight" fetchPriority="high" />
-            <div className="herocopy">
-              <div className="heroeyebrow">
-                <Sparkles size={16} /> {drag ? '松开以导入资料' : '拾问 · 学习助手'}
-              </div>
-              <h2>哪一行没听懂？</h2>
-              <p>
-                拍张照，或拖入一份讲义。
-                <br />
-                圈出疑问，课后回到原处接着学。
-              </p>
-              <div className="heroactions">
-                <button className="primary lime" onClick={() => openFile()}>
-                  用我的资料提问 <ArrowRight />
-                </button>
-                <button className="samplelink" onClick={() => go('examples')}>
-                  试用示例 <ChevronRight />
-                </button>
-              </div>
-            </div>
-          </section>
-          <Continue />
-          <QuickNote />
+          {!blind && <Pending />}
+          {tasks ? (
+            <>
+              {personal}
+              {actions}
+              <QuickNote />
+              <Feature />
+            </>
+          ) : (
+            <>
+              <Feature />
+              {actions}
+              {personal}
+              <QuickNote />
+            </>
+          )}
         </div>
         <div className="sidecol">
-          <Calendar />
-          <section className="duepanel sheet">
+          {!blind && <CourseReview />}
+          <CoursePanel />
+          <ProjectLink />
+          <section className="sheet shortcuts">
             <div className="sectionhead">
-              <h2>今日复习{ready.length > 0 && <b className="count">{ready.length}</b>}</h2>
-              <button className="link" onClick={() => go('review')}>
-                全部 <ChevronRight />
+              <h2>我的学习</h2>
+              <button className="link" onClick={() => go('activity')}>
+                足迹 <ChevronRight />
               </button>
             </div>
-            {ready.length === 0 ? (
-              <div className="dueempty">
-                <span className="lineart" aria-hidden="true">
-                  <span />
-                  <BookOpenCheck />
-                </span>
-                <strong>今天没有到期任务</strong>
-                <small>在疑问中安排复习，到时会出现在这里。</small>
-                <button
-                  className="textbutton"
-                  onClick={() => go(current ? 'item/' + current.id : 'capture/' + today)}
-                >
-                  <Plus />
-                  安排复习
-                </button>
-              </div>
-            ) : (
-              ready
-                .slice(0, 2)
-                .map((e) => (
-                  <Row
-                    key={e.id}
-                    entry={e}
-                    compact
-                    onClick={() => go('test/' + e.id)}
-                    detail={
-                      e.attempts.at(-1)?.help && e.attempts.at(-1)?.help !== 'none'
-                        ? '上次用过帮助，今天自己试试'
-                        : (e.local ? '仅本机' : e.course) + ' · 开始自测'
-                    }
-                  />
-                ))
-            )}
-            {n > 0 && (
-              <button className="soft block" onClick={() => go('review/check')}>
-                {n} 条资料待核实
-                <ChevronRight />
+            <div className="utilgrid">
+              <button onClick={() => library()}>
+                <BookMarked />
+                资料库
               </button>
-            )}
+              <button onClick={() => go('record')}>
+                <Mic />
+                录课堂
+              </button>
+              <button onClick={() => go('history/wrong')}>
+                <FilePenLine />
+                错题本
+              </button>
+              <button onClick={() => go('review')}>
+                <CalendarCheck2 />
+                复习计划
+              </button>
+            </div>
           </section>
-          <button className="lecturelink" onClick={() => go('record')}>
-            <Tile icon={Mic} tone="gold" />
-            <span className="labelpack">
-              <strong>录课堂</strong>
-              <small>点一下，记住没听懂的时刻</small>
-            </span>
-            <ArrowUpRight />
+          <button
+            className="viewmode"
+            onClick={() =>
+              save((d) => ({ ...d, study: { ...d.study, layout: tasks ? 'subjects' : 'tasks' } }))
+            }
+          >
+            <PanelsTopLeft />
+            首页布局 · {tasks ? '任务优先' : '课程优先'}
+            <span>切换为{tasks ? '课程' : '任务'}优先</span>
           </button>
         </div>
       </div>
@@ -612,7 +648,15 @@ export function Review() {
           {back.length ? '开始复习' : '新建复习'}
         </button>
       </Title>
+      <div className="study-tasks">
+        <CourseReview full />
+        <details className="dailyplan">
+          <summary>个人资料复习日历</summary>
+          <Calendar />
+        </details>
+      </div>
       <div className="sheet stack">
+        <h2>个人资料</h2>
         <div className="tabs">
           {Object.entries(groups).map(([g, es]) => (
             <button key={g} aria-pressed={tab === g} onClick={() => set(g)}>
@@ -682,7 +726,19 @@ export function ActivityPage() {
   ]
   return (
     <>
-      <Title title="学习足迹" subtitle="只统计个人作答，未用提示只描述过程。" />
+      <Title title="学习足迹" subtitle="未用提示只描述过程，隔日换题单独记录。" />
+      {lib.study.records.length > 0 && (
+        <section className="sheet recent">
+          <div className="sectionhead">
+            <h2>课程答卷</h2>
+            <button className="link" onClick={() => go('history')}>
+              全部记录 <ChevronRight />
+            </button>
+          </div>
+          <Timeline take={3} />
+        </section>
+      )}
+      <h2 className="personal-title">个人资料自测</h2>
       <div className="stats">
         {stats.map(([s, n]) => (
           <div className="sheet" key={s}>

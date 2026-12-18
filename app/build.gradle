@@ -2,6 +2,7 @@ plugins {
     id 'com.android.application'
     id 'org.jetbrains.kotlin.android'
     id 'org.jetbrains.kotlin.plugin.compose'
+    id 'org.jetbrains.kotlin.plugin.serialization'
 }
 android {
     namespace 'cn.shiwen.study'
@@ -10,8 +11,8 @@ android {
         applicationId 'cn.shiwen.study'
         minSdk 26
         targetSdk 35
-        versionCode 102
-        versionName '1.0.0-beta.2.1'
+        versionCode 103
+        versionName '1.0.0-beta.3'
         testInstrumentationRunner 'androidx.test.runner.AndroidJUnitRunner'
         ndk { abiFilters 'arm64-v8a', 'x86_64', 'armeabi-v7a' }
         vectorDrawables.useSupportLibrary = true
@@ -25,6 +26,8 @@ android {
     }
     buildFeatures { compose true; buildConfig true }
     sourceSets.main.assets.srcDir(rootProject.file('THIRD_PARTY'))
+    sourceSets.main.assets.srcDir(rootProject.file('courses'))
+    sourceSets.main.assets.srcDir(rootProject.file('activities'))
     compileOptions {
         sourceCompatibility JavaVersion.VERSION_17
         targetCompatibility JavaVersion.VERSION_17

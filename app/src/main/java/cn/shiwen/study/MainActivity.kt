@@ -75,6 +75,16 @@ class MainActivity : ComponentActivity() {
 enum class Place {
     TODAY,
     LIBRARY,
+    COURSES,
+    BOOK,
+    LESSON,
+    PAPER,
+    SOLVE,
+    SCORE,
+    ANSWERS,
+    PROJECTS,
+    PROJECT,
+    TRUST,
     REVIEW,
     ME,
     CAPTURE,
@@ -112,6 +122,16 @@ data class Route(
 
 class StudyModel(app: Application) : AndroidViewModel(app) {
     val store = Store.get(app)
+    lateinit var catalog: Catalogue
+        private set
+
+    lateinit var packs: Map<String, RoomPack>
+        private set
+
+    var contentReady by mutableStateOf(false)
+        private set
+
+    internal var creatingProject = false
     val messages = Channel<String>(20)
     var stack by mutableStateOf(listOf(Route(Place.TODAY)))
         private set
@@ -131,7 +151,20 @@ class StudyModel(app: Application) : AndroidViewModel(app) {
     fun boot() = viewModelScope.launch {
         startupError = false
         try {
+            withContext(Dispatchers.IO) {
+                val assets = getApplication<Application>().assets
+                fun asset(name: String) =
+                    assets.open(name + ".json").bufferedReader().use { it.readText() }
+                catalog =
+                    Catalogue(
+                        listOf("linear", "calculus", "physics", "policy", "systems").map {
+                            codec.decodeFromString<Book>(asset(it))
+                        },
+                    )
+                packs = codec.decodeFromString<Map<String, RoomPack>>(asset("paths"))
+            }
             store.init()
+            contentReady = true
         } catch (_: Exception) {
             startupError = true
         }
@@ -142,6 +175,7 @@ class StudyModel(app: Application) : AndroidViewModel(app) {
     }
 
     fun go(r: Route) {
+        if (r.copy(nonce = route.nonce) == route) return
         stack = stack + r
     }
 
@@ -203,12 +237,13 @@ class StudyModel(app: Application) : AndroidViewModel(app) {
 @Composable
 fun StudyApp(vm: StudyModel) {
     val shelf by vm.store.shelf.collectAsStateWithLifecycle()
-    val ready by vm.store.ready.collectAsStateWithLifecycle()
+    val unlocked by vm.store.ready.collectAsStateWithLifecycle()
+    val ready = unlocked && vm.contentReady
     val current = vm.route
     val activity = androidx.activity.compose.LocalActivity.current
     val sensitive = shelf.items.any { it.protected }
     val masked =
-        current.place == Place.AI_SETTINGS ||
+        current.place in listOf(Place.AI_SETTINGS, Place.TRUST) ||
             shelf.entry(current.id)?.let { it.protected || !it.accessible } == true ||
             (sensitive &&
                 current.place in
@@ -239,6 +274,7 @@ fun StudyApp(vm: StudyModel) {
             delay(15000)
         }
     }
+    if (ready) CourseTimer(vm, shelf.campus.session)
     BackHandler(enabled = vm.stack.size > 1 || current.place != Place.TODAY) { vm.back() }
     MaterialTheme(colorScheme = Palette) {
         Surface(color = Milk, modifier = Modifier.fillMaxSize()) {
@@ -249,6 +285,7 @@ fun StudyApp(vm: StudyModel) {
                 Column(Modifier.fillMaxHeight().widthIn(max = 720.dp).fillMaxWidth()) {
                     if (mic.busy && current.place !in listOf(Place.LIVE, Place.TODAY))
                         NowRecording(vm, mic)
+                    if (ready) BackToProject(vm, shelf, current)
                     Box(Modifier.weight(1f)) {
                         when {
                             vm.startupError ->
@@ -281,9 +318,20 @@ fun StudyApp(vm: StudyModel) {
                     if (
                         ready &&
                             current.place in
-                                listOf(Place.TODAY, Place.LIBRARY, Place.REVIEW, Place.ME)
+                                listOf(
+                                    Place.TODAY,
+                                    Place.COURSES,
+                                    Place.LIBRARY,
+                                    Place.REVIEW,
+                                    Place.ME,
+                                )
                     )
-                        Dock(vm, current.place, shelf.personalDue(vm.today).size)
+                        Dock(
+                            vm,
+                            current.place,
+                            shelf.personalDue(vm.today).size +
+                                vm.catalog.due(shelf.campus, vm.today).size,
+                        )
                 }
             }
         }
@@ -300,6 +348,16 @@ private fun PageContent(r: Route, shelf: Shelf, vm: StudyModel) {
         }
         Place.LIBRARY,
         Place.SEARCH -> Library(vm, shelf, r)
+        Place.COURSES -> BooksPage(vm, shelf)
+        Place.BOOK,
+        Place.LESSON,
+        Place.PAPER,
+        Place.SOLVE,
+        Place.SCORE,
+        Place.ANSWERS -> CoursePage(vm, shelf, r)
+        Place.PROJECTS,
+        Place.PROJECT -> ProjectsPage(vm, shelf, r)
+        Place.TRUST -> TrustPage(vm, shelf)
         Place.REVIEW -> Reviews(vm, shelf)
         Place.ME -> AccountPage(vm, shelf)
         Place.SAMPLES -> Samples(vm)

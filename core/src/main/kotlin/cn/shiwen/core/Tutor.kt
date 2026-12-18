@@ -91,30 +91,48 @@ object Tutor {
             .map { it.first }
     }
 
-    fun offline(e: Entry, q: String, m: Teaching): Turn {
+    fun offline(e: Entry, q: String, m: Teaching, catalog: Catalogue? = null): Turn {
         require(e.accessible && q.isNotBlank())
         val found = find(e, q)
         val cited = found.take(2)
-        val text =
-            when (m) {
-                Teaching.LEAD -> Lessons.hint(e, 0)
-                Teaching.EXPLAIN ->
-                    when {
-                        cited.isNotEmpty() ->
-                            "与问题相关的原文\n" +
-                                cited.joinToString("\n") { "〔${it.id}〕${it.text}" } +
-                                "\n\n这是按关键词找回的片段，不能据此确认因果。请对照问题中的条件。"
-                        else -> "当前材料没有找到对应原句。可以先补充一段原文，或在图片上圈选后识别。"
-                    }
-                Teaching.TRANSFER ->
-                    if (e.isDemo) Lessons.material(e, 1) + "\n" + Lessons.prompt(e, 1)
-                    else "试着只改动原文中的一个条件。原结论还能成立吗？请指出会变化的一步和保持不变的一步。"
-                Teaching.CARD -> "先遮住原文中的关键词，再用自己的话回答“$q”。可在下方选择具体词句制成挖空卡。"
+        val lesson =
+            if (e.isDemo || e.reviewSource || e.kind == Kind.CLOZE || e.kind == Kind.COVER) null
+            else catalog?.match(q)
+        val local =
+            when {
+                catalog?.isScope(q) == true -> "目前无法确认本班考试范围，请核对授课老师的通知。"
+                lesson == null -> null
+                m == Teaching.LEAD -> lesson.steps.first()
+                m == Teaching.EXPLAIN && e.source.isBlank() -> lesson.steps.joinToString("\n")
+                m == Teaching.TRANSFER ->
+                    lesson.questions
+                        .firstOrNull { it.type == "mixed" }
+                        ?.let { it.prompt + "\n" + it.options.joinToString(" / ") }
+                else -> null
             }
+        val text =
+            if (local != null) "本机短课 · " + (lesson?.title ?: "范围核对") + "\n" + local
+            else
+                when (m) {
+                    Teaching.LEAD -> Lessons.hint(e, 0)
+                    Teaching.EXPLAIN ->
+                        when {
+                            cited.isNotEmpty() ->
+                                "与问题相关的原文\n" +
+                                    cited.joinToString("\n") { "〔${it.id}〕${it.text}" } +
+                                    "\n\n这是按关键词找回的片段，不能据此确认因果。请对照问题中的条件。"
+                            else -> "当前材料没有找到对应原句。可以先补充一段原文，或在图片上圈选后识别。"
+                        }
+                    Teaching.TRANSFER ->
+                        if (e.isDemo) Lessons.material(e, 1) + "\n" + Lessons.prompt(e, 1)
+                        else "试着只改动原文中的一个条件。原结论还能成立吗？请指出会变化的一步和保持不变的一步。"
+                    Teaching.CARD -> "先遮住原文中的关键词，再用自己的话回答“$q”。可在下方选择具体词句制成挖空卡。"
+                }
         return Turn(
             text,
             Role.COACH,
-            attribution = if (m == Teaching.EXPLAIN) "本机原文检索" else "本机学习引导",
+            attribution =
+                if (local != null) "本机学习引导" else if (m == Teaching.EXPLAIN) "本机原文检索" else "本机学习引导",
             version = e.version,
             mode = m.code,
         )

@@ -1,4 +1,5 @@
 // Offline source and resource checks. Works on either a Git clone or the GitHub ZIP.
+import './check-courses.mjs'
 import { createHash } from 'node:crypto'
 import { createReadStream, existsSync, readFileSync, readdirSync, statSync } from 'node:fs'
 import { dirname, resolve, relative, join } from 'node:path'
@@ -47,7 +48,7 @@ for (const file of [
   assert(statSync(join(root, file)).size > 0, file + ' is empty')
 }
 let links = 0
-const docs = readdirSync(join(root, 'docs'))
+const docs = readdirSync(join(root, 'docs'), { recursive: true })
   .filter((name) => name.endsWith('.md'))
   .map((name) => 'docs/' + name)
 for (const file of ['README.md', 'THIRD_PARTY_NOTICES.md', ...docs]) {

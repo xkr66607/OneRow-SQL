@@ -1,10 +1,12 @@
-import { recordSchema, stateSchema, type Entry, type Library } from './model.ts'
+import { day, recordSchema, stateSchema, type Entry, type Library } from './model.ts'
 import { idsOf, media, type Uploads } from './storage.ts'
 import { z } from 'zod'
+import { mergeProjects, type Pin, type Project } from './studio.ts'
+import { combine } from './study.ts'
 
 const head = new TextEncoder().encode('SHIWEN01')
 const MAX_BYTES = 90 * 1024 * 1024
-async function vaultKey(password: string, salt: Uint8Array<ArrayBuffer>) {
+export async function vaultKey(password: string, salt: Uint8Array<ArrayBuffer>) {
   if (password.length < 8 || password.length > 128) throw Error('备份密码需要 8 至 128 个字符。')
   const raw = await crypto.subtle.importKey(
     'raw',
@@ -39,7 +41,9 @@ export async function pack(library: Library, password: string, get = media) {
     files.push(descriptor.parse({ id, type: b.type, length: b.size }))
     body.push(b)
   }
-  const info = new TextEncoder().encode(JSON.stringify(metadata.parse({ library, files })))
+  const info = new TextEncoder().encode(
+    JSON.stringify(metadata.parse({ library: { ...library, receipts: [] }, files })),
+  )
   const n = new DataView(new ArrayBuffer(4))
   n.setUint32(0, info.length)
   const full = new Blob([n.buffer, info, ...body])
@@ -103,7 +107,14 @@ export function mergeArchive(current: Library, saved: Archive) {
   const rekeys = new Map<string, string>(),
     uploads: Uploads = new Map()
   const entries: Entry[] = []
-  let conflicts = 0
+  let conflicts = 0,
+    skipped = 0
+  const blocked = new Set(current.blocked)
+  const restricted = new Set(
+    current.entries
+      .filter((x) => x.local)
+      .flatMap((x) => [x.id, x.restoredFrom, x.phone?.id].filter((id): id is string => !!id)),
+  )
   for (const e of saved.library.entries) {
     const currentEntry = map.get(e.id)
     const canonical = (entry: Entry) => JSON.stringify(recordSchema.parse(entry))
@@ -123,6 +134,15 @@ export function mergeArchive(current: Library, saved: Archive) {
       )
     )
       continue
+    // Old copies cannot restore a deleted item or bypass a local-only decision.
+    if (
+      [e.id, e.restoredFrom, e.phone?.id].some(
+        (id) => id && (blocked.has(id) || restricted.has(id)),
+      )
+    ) {
+      skipped++
+      continue
+    }
     let m = e.media
     if (m) {
       const id = rekeys.get(m.id) ?? (seen.has(m.id) ? crypto.randomUUID() : m.id)
@@ -137,10 +157,89 @@ export function mergeArchive(current: Library, saved: Archive) {
       ...(currentEntry ? { id: crypto.randomUUID(), restoredFrom: e.id, archived: true } : {}),
     })
   }
+  // Independent copies can advance to the same revision while keeping different text.
+  // Backup-only projects must never start pointing at an unrelated local sentence.
+  const imported = new Set(entries.map((e) => e.id))
+  const safe = new Set(
+    saved.library.entries
+      .filter((e) => {
+        if (imported.has(e.id)) return true
+        const local = map.get(e.id)
+        return (
+          local &&
+          !local.local &&
+          !e.local &&
+          local.created === e.created &&
+          e.kind === local.kind &&
+          e.text === local.text &&
+          e.prompt === local.prompt &&
+          local.version === e.version &&
+          (local.sourceRevision ?? 1) === (e.sourceRevision ?? 1) &&
+          local.archived === e.archived &&
+          JSON.stringify(e.media) === JSON.stringify(local.media)
+        )
+      })
+      .map((e) => e.id),
+  )
+  const sourceProjects = new Map(saved.library.projects.list.map((p) => [p.id, p]))
+  const localProjects = new Map(current.projects.list.map((p) => [p.id, p]))
+  const deleted = new Set(current.projects.removed)
+  let detached = 0
+  const pin = (p: Pin | null): Pin | null => {
+    if (!p || p.detached || safe.has(p.id)) return p
+    detached++
+    return { ...p, detached: true }
+  }
+  const relink = (p: Project): Project => {
+    const fresh = {
+      ...p,
+      origin: pin(p.origin),
+      draft: { ...p.draft, ref: pin(p.draft.ref) },
+      rounds: p.rounds.map((r) => ({ ...r, ref: pin(r.ref) })),
+    }
+    if (!p.parent) return fresh
+    const local = localProjects.get(p.parent)
+    const parent = sourceProjects.get(p.parent)
+    const same =
+      parent &&
+      !deleted.has(p.parent) &&
+      (!local ||
+        p.pair.every((id) => {
+          const original = parent.rounds.find((r) => r.id === id)
+          return (
+            original &&
+            JSON.stringify(original) === JSON.stringify(local.rounds.find((r) => r.id === id))
+          )
+        }))
+    if (same) return fresh
+    detached++
+    return { ...fresh, parent: '', pair: [] }
+  }
+  const projects = mergeProjects(current.projects, {
+    ...saved.library.projects,
+    list: saved.library.projects.list
+      .filter((p) => !deleted.has(p.id) && !localProjects.has(p.id))
+      .map(relink),
+  })
   const empty = current.entries.length === 0
+  const study = combine(current.study, saved.library.study)
+  const active = study.session
+  if (
+    active?.mode === 'recall' &&
+    study.readings.some(
+      (r) => r.topic === active.ids[0].split('-')[0] && r.day >= day(active.started),
+    )
+  ) {
+    study.session = { ...active, consulted: true, help: [true] }
+  }
   const next = {
     ...current,
     entries: [...current.entries, ...entries],
+    study,
+    projects,
+    blocked: [
+      ...new Set([...current.blocked, ...saved.library.blocked.filter((id) => !map.has(id))]),
+    ],
     courses: Array.from(new Set([...current.courses, ...saved.library.courses])),
     nickname: current.nickname || saved.library.nickname,
     pinned: empty ? saved.library.pinned : current.pinned,
@@ -148,5 +247,5 @@ export function mergeArchive(current: Library, saved: Archive) {
     quickCourse: empty && !current.quick ? saved.library.quickCourse : current.quickCourse,
     resume: empty ? saved.library.resume : current.resume,
   }
-  return { next, uploads, conflicts, added: entries.length }
+  return { next, uploads, conflicts, skipped, detached, added: entries.length }
 }
