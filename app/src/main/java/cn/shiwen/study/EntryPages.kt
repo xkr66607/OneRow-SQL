@@ -100,10 +100,41 @@ fun Detail(vm: StudyModel, s: Shelf, e: Entry) {
             if (pinned) Chip("已固定", Celery, Pine)
         }
         Head(e.question, if (e.question.length > 60) 18 else 24)
+        if (e.accessible && !e.hidden && !e.reviewSource)
+            LineItem(
+                if (e.guidance.isEmpty()) "分步辅导" else "继续分步辅导",
+                Icons.Outlined.AutoAwesome,
+                "本机 · 找依据、验算、举反例",
+                Celery to Pine,
+            ) {
+                vm.go(Place.GUIDE, e.id)
+            }
         Caption("${formatTime(e.created)}    ·    ${e.kind.label}    ·    ${Practice.level(e)}")
+        e.movie?.let { link ->
+            val valid =
+                s.films.firstOrNull {
+                    it.id == link.id && it.digest == link.digest && it.duration >= link.range.end
+                }
+            if (valid != null)
+                Link("返回网课片段 · " + link.range.range) {
+                    vm.job {
+                        movie(link.id) {
+                            it.copy(
+                                window = link.range,
+                                position = link.range.start,
+                                stop = true,
+                                loop = false,
+                            )
+                        }
+                        vm.go(Place.FILM, link.id)
+                    }
+                }
+            else Caption("原片记录已移除，只保留当时的文字。")
+        }
         if (e.revisions.isNotEmpty()) {
             val rev = e.revisions.last()
             Notice(rev.message, "对我的影响", Sand, Icons.AutoMirrored.Outlined.FactCheck)
+            if (!e.sample) Link("查看原答和更正前后") { vm.go(Place.CHANGES, e.id) }
         }
         if (
             e.protectsAnswer &&
@@ -156,6 +187,13 @@ fun Detail(vm: StudyModel, s: Shelf, e: Entry) {
                     Caption(e.anchor.fileLabel + " · " + formatTime(e.created))
                 if (e.anchor.image.isNotBlank() && (show || e.kind == Kind.COVER))
                     StoredPage(vm, e, !show && e.kind == Kind.COVER) { openSource() }
+                if (show && e.canAnnotate())
+                    LightAction(
+                        if (e.ink == null) "在原页标注与推导" else "继续推导草稿 · " + e.ink?.total + " 页",
+                        icon = Icons.Outlined.Draw,
+                    ) {
+                        vm.go(Place.INK, e.id)
+                    }
                 if (e.source.isNotBlank()) {
                     if (!show)
                         Caption(if (e.draft != null) "打开依据会记录本次作答查看过讲解。" else "原文已折叠。练习时提交后再核对答案。")
@@ -169,7 +207,10 @@ fun Detail(vm: StudyModel, s: Shelf, e: Entry) {
                     ) {
                         vm.go(Place.RECORDING, recording.id)
                     }
-                    if (recording.ended && recording.duration > 0) AudioWindow(vm, e, recording)
+                    if (recording.ended && recording.duration > 0) {
+                        if (show && !e.hidden && e.draft == null) ClassroomTag(vm, e, recording, s)
+                        AudioWindow(vm, e, recording)
+                    }
                 }
                 if (
                     !e.sample &&
@@ -565,7 +606,8 @@ fun Revise(vm: StudyModel, e: Entry) {
     var why by rememberSaveable { mutableStateOf("") }
     var invalid by rememberSaveable { mutableStateOf(false) }
     var check by remember { mutableStateOf(false) }
-    val ready = key.trim().isNotEmpty() && key.trim() != e.answer && why.isNotBlank()
+    val ready =
+        key.trim().isNotEmpty() && key.trim() != e.answer && why.isNotBlank() && e.draft == null
     val preview =
         if (ready) Corrections.apply(e, e.version, key.trim(), why.trim(), invalid) else null
     FlowPage(
@@ -578,6 +620,7 @@ fun Revise(vm: StudyModel, e: Entry) {
         },
     ) {
         Head("保留原答，再核对变化")
+        if (e.draft != null) Notice("有一份未提交答卷。先在原题完成或放弃答卷，草稿会原样保留。", tone = Sand)
         Panel {
             Caption("旧版 v${e.version}")
             Label(e.question)
@@ -589,6 +632,7 @@ fun Revise(vm: StudyModel, e: Entry) {
         if (preview != null) {
             val rev = preview.revisions.last()
             Notice(rev.message, "影响预览 · ${rev.affected.size} 次作答")
+            GradeDelta(preview, rev, true)
             e.attempts
                 .filter { it.id in rev.affected }
                 .forEach { a ->
@@ -598,7 +642,6 @@ fun Revise(vm: StudyModel, e: Entry) {
                         Label(e.grade(a).result.label + " → " + preview.grade(a).result.label)
                     }
                 }
-            if (e.draft != null) Notice("新版本会清除当前未提交的作答草稿。", tone = Sand)
             Caption("只处理本机这条疑问。你另存的独立卡片不自动改写。")
         }
     }

@@ -76,7 +76,7 @@ const envelope = z.object({
   format: z.literal('shiwen-text-v1'),
   entries: z.array(z.unknown()).max(5000),
 })
-const reason = { PERSONAL: '手动安排', STAR: '收藏复习', ERROR: '错题复习', RETEST: '换题复测' }
+const reason = { PERSONAL: '手动安排', STAR: '收藏复习', ERROR: '错题复习', RETEST: '后续复测' }
 const help = { NONE: '未使用提示', HINT: '用过提示', EXAMPLE: '看过讲解' }
 const dueDate = (days: number) => new Date(days * 86400000).toISOString().slice(0, 10)
 function dateTime(ms: number) {

@@ -38,8 +38,10 @@ fun StudyModel.newProject(p: Project, before: Entry? = null, note: String = "") 
 }
 
 fun StudyModel.returnToProject(id: String) {
+    val inquiry = store.shelf.value.projects.any { it.id == id && it.kind == ActivityKind.INQUIRY }
     val found = stack.indexOfLast { it.place == Place.PROJECT && it.id == id }
     if (found != -1) repeat(stack.size - 1 - found) { back() } else go(Place.PROJECT, id)
+    if (inquiry) replace(Place.PROJECT, id, "resume")
     job { campus { it.copy(returning = "", focusPin = null) } }
 }
 
@@ -238,7 +240,7 @@ fun TrustPage(vm: StudyModel, s: Shelf) {
 fun ProjectsPage(vm: StudyModel, s: Shelf, r: Route) {
     if (r.place == Place.PROJECTS) {
         var archive by rememberSaveable { mutableStateOf(false) }
-        FlowPage(vm, "学习项目") {
+        FlowPage(vm, "学习项目", actions = { Link("共读与接力") { vm.go(Place.STUDIO) } }) {
             Body("选一件现在要做的事，随时可以离开。记录只在本机。")
             val options =
                 listOf(Icons.Outlined.Layers, Icons.Outlined.GraphicEq, Icons.Outlined.Compare)
@@ -274,6 +276,10 @@ fun ProjectsPage(vm: StudyModel, s: Shelf, r: Route) {
     }
     var confirm by remember { mutableStateOf(false) }
     val manage = projectWriter(vm, p)
+    if (r.opt.startsWith("paper/")) {
+        PaperPage(vm, s, p, r)
+        return
+    }
     if (confirm)
         Confirm("删除整个项目？", "会移除这份项目的草稿和尝试记录，不删除原资料。", "确认删除", true, { confirm = false }) {
             vm.job {
@@ -294,14 +300,30 @@ fun ProjectsPage(vm: StudyModel, s: Shelf, r: Route) {
             Notice("项目已结束，继续后可查看和编辑。")
             Action("继续这个项目") { manage { it.copy(archived = false) } }
         } else {
+            val resume = p.kind == ActivityKind.INQUIRY && r.opt == "resume"
+            if (resume) OnReturn(vm, s, p, manage)
             p.origin?.let { pin -> PinCard(vm, s, p.id, pin) }
             Panel {
                 val goal = listOf("这次想记什么", "这次只想改进什么", "想弄清的问题")[p.kind.ordinal]
                 ProjectText(p.goal, goal) { v -> manage { it.copy(goal = v) } }
                 Caption("只存本机 · 上次写入 " + formatTime(p.updated, "HH:mm:ss"))
             }
+            if (p.kind == ActivityKind.INQUIRY)
+                LightAction("研究与写作", icon = Icons.Outlined.Article) {
+                    val original = vm.route
+                    vm.job {
+                        project(p.id) { current ->
+                            if (current.manuscript != null) current
+                            else
+                                current.copy(
+                                    manuscript = Manuscript(PaperDraft(current.goal.take(180))),
+                                )
+                        }
+                        if (vm.route == original) vm.go(Place.PROJECT, p.id, "paper/对照")
+                    }
+                }
             if (p.kind == ActivityKind.MEMORY) MemoryPage(p, manage)
-            else PracticeProject(vm, s, p, manage)
+            else PracticeProject(vm, s, p, manage, resume)
             var open by rememberSaveable { mutableStateOf(false) }
             Panel {
                 Label("暂时卡住了？")
@@ -314,7 +336,15 @@ fun ProjectsPage(vm: StudyModel, s: Shelf, r: Route) {
                         .forEach { t ->
                             Link(t.title) {
                                 vm.job {
-                                    campus { it.copy(returning = p.id, focusPin = p.origin) }
+                                    campus {
+                                        it.copy(
+                                            returning = p.id,
+                                            focusPin =
+                                                if (p.kind == ActivityKind.INQUIRY)
+                                                    p.activeEvidence?.ref ?: p.origin
+                                                else p.origin,
+                                        )
+                                    }
                                     vm.lesson(t)
                                 }
                             }

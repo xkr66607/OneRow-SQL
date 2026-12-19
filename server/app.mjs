@@ -30,6 +30,7 @@ function validate(body) {
   )
     invalid()
   if (!Array.isArray(sources) || sources.length < 1 || sources.length > 4) invalid()
+  if (mode === 'translate' && (sources.length !== 1 || sources[0]?.id !== 'S1')) invalid()
   const ids = new Set()
   for (const s of sources) {
     if (
@@ -55,7 +56,7 @@ export function createGateway({
   parallel = 2,
   timeout = 85000,
   clock = Date.now,
-  webOrigin = "",
+  webOrigin = '',
 }) {
   if (!/^[!-~]{24,256}$/.test(token || '') || token.startsWith('sk-'))
     throw Error('Set a separate random STUDY_TOKEN (24–256 ASCII characters)')
@@ -82,15 +83,20 @@ export function createGateway({
         res.setHeader('access-control-allow-origin', webOrigin)
         if (req.method === 'OPTIONS') {
           const names = (req.headers['access-control-request-headers'] || '')
-            .toLowerCase().split(',').map(s => s.trim()).filter(Boolean)
-          if (req.headers['access-control-request-method'] !== 'POST' ||
-            names.some(name => !['content-type','authorization'].includes(name))) {
-            return respond(res,403,{error:'preflight_denied'})
+            .toLowerCase()
+            .split(',')
+            .map((s) => s.trim())
+            .filter(Boolean)
+          if (
+            req.headers['access-control-request-method'] !== 'POST' ||
+            names.some((name) => !['content-type', 'authorization'].includes(name))
+          ) {
+            return respond(res, 403, { error: 'preflight_denied' })
           }
-          res.writeHead(204,{
-            'access-control-allow-methods':'POST',
-            'access-control-allow-headers':'Content-Type, Authorization',
-            'cache-control':'no-store',
+          res.writeHead(204, {
+            'access-control-allow-methods': 'POST',
+            'access-control-allow-headers': 'Content-Type, Authorization',
+            'cache-control': 'no-store',
           })
           res.end()
           return

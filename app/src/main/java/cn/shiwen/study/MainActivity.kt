@@ -74,7 +74,31 @@ class MainActivity : ComponentActivity() {
 
 enum class Place {
     TODAY,
+    TOOLS,
+    RECALL,
+    LOCKER,
+    SOURCES,
     LIBRARY,
+    PATHS,
+    NEW_PATH,
+    PORTFOLIO,
+    PRECLASS,
+    INK,
+    VOLUMES,
+    VOLUME,
+    STUDIO,
+    DEGREE,
+    AGENDA,
+    FILMS,
+    FILM,
+    RESOURCES,
+    READING,
+    BOOKLETS,
+    BOOKLET,
+    LABS,
+    LAB,
+    CHANGES,
+    NEWSPAPER,
     COURSES,
     BOOK,
     LESSON,
@@ -92,6 +116,7 @@ enum class Place {
     TEST,
     RESULT,
     TALK,
+    GUIDE,
     SAMPLES,
     ERRATA,
     LIVE,
@@ -122,6 +147,14 @@ data class Route(
 
 class StudyModel(app: Application) : AndroidViewModel(app) {
     val store = Store.get(app)
+    lateinit var tools: List<StudentTool>
+    lateinit var fieldGuide: List<SubjectView>
+    lateinit var handbook: Handbook
+    lateinit var lexicon: Lexicon
+    lateinit var guide: Guide
+    lateinit var routes: Paths
+        private set
+
     lateinit var catalog: Catalogue
         private set
 
@@ -132,6 +165,7 @@ class StudyModel(app: Application) : AndroidViewModel(app) {
         private set
 
     internal var creatingProject = false
+    var studio by mutableStateOf<StudioSession?>(null)
     val messages = Channel<String>(20)
     var stack by mutableStateOf(listOf(Route(Place.TODAY)))
         private set
@@ -155,6 +189,16 @@ class StudyModel(app: Application) : AndroidViewModel(app) {
                 val assets = getApplication<Application>().assets
                 fun asset(name: String) =
                     assets.open(name + ".json").bufferedReader().use { it.readText() }
+                tools = codec.decodeFromString(asset("tools"))
+                fieldGuide = codec.decodeFromString(asset("fieldguide"))
+                lexicon = Lexicon(codec.decodeFromString<List<TermCard>>(asset("lexicon")))
+                guide =
+                    Guide(
+                        codec.decodeFromString<List<Approach>>(asset("guidance")),
+                        codec.decodeFromString<GuideParams>(asset("guide-helper")),
+                    )
+                handbook = Handbook(codec.decodeFromString<List<Subject>>(asset("handbook")))
+                routes = Paths(handbook, codec.decodeFromString<List<PathPattern>>(asset("routes")))
                 catalog =
                     Catalogue(
                         listOf("linear", "calculus", "physics", "policy", "systems").map {
@@ -243,11 +287,32 @@ fun StudyApp(vm: StudyModel) {
     val activity = androidx.activity.compose.LocalActivity.current
     val sensitive = shelf.items.any { it.protected }
     val masked =
-        current.place in listOf(Place.AI_SETTINGS, Place.TRUST) ||
+        current.opt.startsWith("paper/") ||
+            current.place in
+                listOf(
+                    Place.SOURCES,
+                    Place.LOCKER,
+                    Place.RECALL,
+                    Place.INK,
+                    Place.AI_SETTINGS,
+                    Place.TRUST,
+                    Place.PATHS,
+                    Place.NEW_PATH,
+                    Place.PORTFOLIO,
+                    Place.PRECLASS,
+                    Place.VOLUMES,
+                    Place.VOLUME,
+                    Place.STUDIO,
+                    Place.DEGREE,
+                    Place.AGENDA,
+                    Place.FILM,
+                    Place.FILMS,
+                ) ||
             shelf.entry(current.id)?.let { it.protected || !it.accessible } == true ||
             (sensitive &&
                 current.place in
                     setOf(
+                        Place.CHANGES,
                         Place.JOURNAL,
                         Place.COMPARE,
                         Place.CORRECT,
@@ -307,7 +372,8 @@ fun StudyApp(vm: StudyModel) {
                                     },
                                     label = "页面切换",
                                 ) { r ->
-                                    PageContent(r, shelf, vm)
+                                    if (r.place != Place.LOCKER || current.place == Place.LOCKER)
+                                        PageContent(r, shelf, vm)
                                 }
                         }
                     }
@@ -342,12 +408,35 @@ fun StudyApp(vm: StudyModel) {
 private fun PageContent(r: Route, shelf: Shelf, vm: StudyModel) {
     val e = shelf.entry(r.id)
     when (r.place) {
+        Place.TOOLS -> ToolPage(vm, shelf)
         Place.TODAY -> {
             val activeLecture by LectureService.state.collectAsStateWithLifecycle()
             if (activeLecture.busy) Live(vm, shelf, r) else Today(vm, shelf)
         }
         Place.LIBRARY,
         Place.SEARCH -> Library(vm, shelf, r)
+        Place.LOCKER -> LockerPage(vm)
+        Place.SOURCES -> SourceHub(vm, shelf)
+        Place.RECALL -> RecallPage(vm, shelf)
+        Place.PATHS,
+        Place.NEW_PATH,
+        Place.PORTFOLIO,
+        Place.PRECLASS -> Pathway(vm, shelf, r)
+        Place.VOLUMES,
+        Place.VOLUME -> VolumePage(vm, shelf, r)
+        Place.STUDIO -> StudioPage(vm, shelf, r)
+        Place.DEGREE -> DegreePage(vm, shelf, r)
+        Place.AGENDA -> Diary(vm, shelf, r)
+        Place.FILMS,
+        Place.FILM -> Cinema(vm, shelf, r)
+        Place.RESOURCES,
+        Place.READING,
+        Place.BOOKLETS,
+        Place.BOOKLET -> HandbookPage(vm, shelf, r)
+        Place.LABS,
+        Place.LAB,
+        Place.CHANGES,
+        Place.NEWSPAPER -> BenchPage(vm, shelf, r)
         Place.COURSES -> BooksPage(vm, shelf)
         Place.BOOK,
         Place.LESSON,
@@ -377,8 +466,10 @@ private fun PageContent(r: Route, shelf: Shelf, vm: StudyModel) {
             else
                 when (r.place) {
                     Place.ITEM -> Detail(vm, shelf, e)
+                    Place.INK -> InkPage(vm, e)
                     Place.TEST -> Exam(vm, e, r.n)
                     Place.RESULT -> Results(vm, e, r.opt)
+                    Place.GUIDE -> GuidePage(vm, e)
                     Place.TALK -> Conversation(vm, shelf, e)
                     Place.REVISE -> Revise(vm, e)
                     Place.SOURCE -> SourcePage(vm, shelf, e)

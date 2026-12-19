@@ -1,0 +1,163 @@
+import test from 'node:test'
+import assert from 'node:assert/strict'
+import demo from './inquiry-example.json' with { type: 'json' }
+import { initial } from '../src/model.ts'
+import { newManuscript, uid, experiment, dossierSchema, section } from '../src/dossier.ts'
+import { createProject, anchor, draft, projectsSchema, emptyProjects } from '../src/studio.ts'
+import {
+  link,
+  citation,
+  paperReview,
+  preview,
+  documentText,
+  publishVersion,
+  restoreVersion,
+  diffDraft,
+  chooseEdit,
+  suggestions,
+  withoutSource,
+} from '../src/evidence.ts'
+import { inspect, runProblem } from '../src/series.ts'
+import { slides } from '../src/slides.ts'
+function example() {
+  const entries = demo.sources.map((s) => ({
+    ...initial(),
+    id: uid(),
+    prompt: s.title,
+    text: s.body,
+    local: false,
+    version: 1,
+    sourceRevision: 1,
+  }))
+  const p = createProject('research', demo.goal)
+  p.rounds = demo.sources.map((s, i) => {
+    const r = { ...draft(), ref: anchor(entries[i]), family: s.family }
+    return {
+      ...r,
+      citation: { ...citation(r), sample: s.n, year: s.year, conditions: s.conditions },
+    }
+  })
+  const d = newManuscript(demo.goal)
+  d.draft.author = '林同学'
+  const para = d.draft.paragraphs[0]
+  para.links = p.rounds.map((r, i) => link(r, demo.sources[i].role))
+  para.text = '早晚观察结果不一致。'
+  para.reason = '预约与非预约区待分开判断'
+  const run = {
+    ...experiment(),
+    unit: '分钟',
+    name: '计时',
+    condition: '北门',
+    raw: demo.data,
+    omitted: demo.omit,
+    why: '重复记录和设备失灵',
+  }
+  d.runs.push(run)
+  para.run = run.id
+  p.dossier = d
+  return { entries, p, d, para, run }
+}
+test('only disclosed sample sizes, source dependence, opposing results, original language and rows excluded', () => {
+  const { entries, p, d, para } = example()
+  const result = paperReview(p, entries, d)
+  assert.equal(result.byPart[0].evidence, 2)
+  assert.equal(result.byPart[0].opposite, true)
+  const txt = documentText(preview(p, entries, d))
+  for (const word of ['样本 100', '样本 未披露', '有同源引用', '[3] 反例', 'n=4', '中位数 2.5'])
+    assert.ok(txt.includes(word), word)
+  for (const word of ['样本 0', 'S05', '图书馆通知', '本周观察了100名学生'])
+    assert.equal(txt.includes(word), false)
+  para.reason = ''
+  assert.throws(() => preview(p, entries, d))
+})
+test('stress test removes upstream as a group without touching sources, counters or ratings', () => {
+  const { entries, p, d, para } = example()
+  para.run = ''
+  const before = JSON.stringify(p)
+  assert.equal(withoutSource(p, d, entries, p.rounds[1].id)[0].status, '没有其他支持依据')
+  assert.equal(withoutSource(p, d, entries, p.rounds[2].id)[0].lost, true)
+  assert.equal(before, JSON.stringify(p))
+})
+test('invalidating any reference stops old revisions and downstream statistics, not independent paragraphs', () => {
+  const { entries, p, d, para, run } = example()
+  run.links = [para.links.pop()]
+  d.draft.paragraphs.push({ ...section('计划'), text: '再去一次' })
+  const dated = publishVersion(d, '首稿')
+  for (const field of [
+    { sourceRevision: 2 },
+    { version: 3 },
+    { archived: true },
+    { verify: true },
+    { local: true },
+  ]) {
+    const list = [...entries.slice(0, 2), { ...entries[2], ...field }]
+    const result = paperReview(p, list, dated)
+    assert.deepEqual(
+      result.blocked.map((s) => s.number),
+      [1],
+    )
+    assert.throws(() => preview(p, list, restoreVersion(dated, 0)))
+  }
+  p.rounds[2].edition = uid()
+  assert.equal(paperReview(p, entries, d).allow, false)
+  p.rounds[2].ref.detached = true
+  assert.equal(paperReview(p, entries, d).allow, false)
+})
+test('raw observations stay immutable, zero kept, no implicit de-duplication, no NaN or formula evaluation', () => {
+  const raw = demo.data,
+    s = inspect(raw, demo.omit)
+  assert.deepEqual(
+    [s.before.n, s.before.median, s.after.n, s.after.median, s.after.mean],
+    [6, 3, 4, 2.5, 2.25],
+  )
+  assert.deepEqual([s.missing, s.invalid, s.duplicates, s.suspects], [1, 1, 1, 1])
+  assert.equal(s.rows.at(-1).value, 0)
+  assert.equal(s.rows.map((r) => r.raw).join('\n'), raw)
+  assert.deepEqual(inspect('a,NaN\nb,未披露\nc,=1+2').before, { n: 0, mean: null, median: null })
+  assert.equal(inspect('a,0.5\r\nb\t-0.5').after.mean, 0)
+  assert.throws(() => inspect('a,1\n'.repeat(1002)))
+  const { run } = example()
+  assert.match(runProblem({ ...run, why: '' }), /排除/)
+  assert.match(runProblem({ ...run, omitted: [], raw: 'a,' }), /失败/)
+})
+test('one declined and one accepted edit, draft retained on restore, retired evidence cannot be read through version history', () => {
+  const { d, p, entries } = example()
+  let [a] = d.draft.paragraphs
+  a.text = '证明了早晚不同。'
+  let b = { ...section('解释'), text: '这份的的报告要复核。' }
+  d.draft.paragraphs.push(b)
+  const v = publishVersion(d, '第一版')
+  const edit = {
+    ...v,
+    draft: {
+      ...v.draft,
+      paragraphs: [chooseEdit(a, '证明了', false), chooseEdit(b, '的的', true)],
+    },
+  }
+  assert.equal(suggestions(edit.draft.paragraphs[0]).length, 0)
+  assert.deepEqual(
+    diffDraft(v.draft, edit.draft).map((x) => x.label),
+    ['解释 · 正文'],
+  )
+  const txt = documentText(preview(p, entries, edit))
+  assert.match(txt, /证明了早晚不同/)
+  assert.match(txt, /这份的报告/)
+  const restored = restoreVersion(edit, 0)
+  assert.deepEqual(
+    restored.versions.map((x) => x.reason),
+    ['第一版', '恢复前的草稿', '恢复第 1 版'],
+  )
+  assert.equal(restored.draft.paragraphs[1].text, b.text)
+  assert.deepEqual(dossierSchema.parse(restored), restored)
+  projectsSchema.parse({ ...emptyProjects(), list: [{ ...p, dossier: restored }] })
+})
+test('title and speech cannot inject scripts, remote images, or markup into local slides', () => {
+  const { p, d, entries, para } = example()
+  d.draft.title = '</title><script>alert(1)</script>'
+  para.speak = '<img src="https://example.org/">'
+  const page = slides(preview(p, entries, d))
+  assert.doesNotMatch(page, /<script|<img/i)
+  assert.match(page, /&lt;img/)
+  assert.match(page, /default-src/)
+  assert.ok(!page.includes('S04'))
+})

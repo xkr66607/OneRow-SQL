@@ -1,0 +1,91 @@
+from playwright.sync_api import expect
+from web_harness import checkpoint, scenario
+
+with scenario("guided") as app:
+    ctx = app.browser.new_context(
+        viewport={"width": 390, "height": 844}, is_mobile=True, has_touch=True
+    )
+    app.page = p = app.newtab(ctx)
+    sent = []
+    p.on(
+        "request",
+        lambda req: sent.append(req.url) if req.method not in ("GET", "HEAD") else None,
+    )
+    hit, field, goto, see = app.hit, app.field, app.goto, app.see
+    goto("capture")
+    app.wait_offline_ready()
+    ctx.set_offline(True)
+    field("材料原文").fill(
+        "校刊没有列出各专业人数。启用讨论室后，平均出勤由51人升至59人。学校同期增加了晚班车。班次还在核对。"
+    )
+    field("我的疑问").fill("能证明新讨论室导致出勤率提高吗？")
+    hit("保存并继续学习")
+    p.wait_for_url("**/#/item/*")
+    item = p.url
+    hit("问 AI")
+    hit("本机分步辅导 · 不用配置")
+    see("判断因果")
+    expect(app.btn("只给一步提示")).to_be_disabled()
+    field("我试到哪一步").fill("我只比较了人数")
+    hit("只给一步提示")
+    see("实际观察到的变化")
+    expect(p.get_by_text("冷饮销量", exact=False)).to_have_count(0)
+    see("已存本机")
+    app.shot("hint")
+    hit("找原文依据")
+    field("按原句或编号查找").fill("S2")
+    p.locator(".modalbody .cite-line").first.click()
+    hit("定位原句与上下文")
+    see("学校同期增加了晚班车")
+    expect(p.locator(".guide-original [aria-current]")).to_contain_text("51人")
+    assert "班次还在核对" not in p.locator(".guided").inner_text()
+    hit("再给一个线索")
+    hit("举一个反例")
+    see("冷饮销量")
+    see("已存本机")
+    p.reload(wait_until="networkidle")
+    see("冷饮销量")
+    expect(p.locator(".guide-original")).to_contain_text("51人")
+    expect(field("我试到哪一步")).to_have_value("我只比较了人数")
+    p.locator("summary").filter(has_text="检验等式").click()
+    field("要检查的等式").fill("(x+1)^2=x^2+1")
+    hit("代入试算")
+    see("左边为 4，右边为 2")
+    field("要检查的等式").fill("1/(x-2)=1/(x-2)")
+    hit("代入试算")
+    see("先限定取值范围")
+    field("我的复述").fill("同期其他班也有晚班车，需要核对是否有其他影响因素")
+    hit("帮我检查遗漏")
+    see("已提到 同期")
+    field("还要核实什么").fill("补一份同期未开放讨论室的考勤")
+    hit("完成本轮复述")
+    see("已存本机")
+    app.shot("retell")
+    hit("回原题再试")
+    see("看过原文或讲解")
+    assert p.evaluate("document.documentElement.scrollWidth<=innerWidth+1")
+    checkpoint(
+        "read own evidence, scaffold without leaking later hints, simple math boundary, retell, resume and mark assistance"
+    )
+    p.goto(item, wait_until="networkidle")
+    p.locator(".guide-door").click()
+    hit("新问题")
+    hit("临时讨论")
+    field("辅导问题").fill("我想换一个变量")
+    see("先核对方向")
+    see("梳理已知与缺口")
+    hit("试试检查并发顺序")
+    see("当前思路")
+    expect(p.locator(".guide-blackboard h2")).to_have_text("检查并发顺序")
+    field("辅导问题").fill("期末考试范围？")
+    see("无法确认本班")
+    field("我试到哪一步").fill("临时片段只留内存")
+    p.on("dialog", lambda d: d.accept())
+    p.reload(wait_until="networkidle")
+    expect(field("还要核实什么")).to_have_value("补一份同期未开放讨论室的考勤")
+    expect(field("我试到哪一步")).to_have_value("我只比较了人数")
+    hit("历次 · 1")
+    hit("删除本轮")
+    see("历次 · 0")
+    assert not sent, sent
+    checkpoint("temporary session left no discussion, deletion survives, no uploads")

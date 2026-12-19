@@ -1,6 +1,13 @@
 import { day, recordSchema, stateSchema, type Entry, type Library } from './model.ts'
 import { idsOf, media, type Uploads } from './storage.ts'
 import { z } from 'zod'
+import { joinVolumes } from './edition.ts'
+import { joinDegrees } from './degree.ts'
+import { joinGrowth } from './trail.ts'
+import { joinTerm } from './term.ts'
+import { restoreFilms, withoutLocalFiles } from './film.ts'
+import { joinHand } from './hand.ts'
+import { combineBenches } from './traces.ts'
 import { mergeProjects, type Pin, type Project } from './studio.ts'
 import { combine } from './study.ts'
 
@@ -42,7 +49,22 @@ export async function pack(library: Library, password: string, get = media) {
     body.push(b)
   }
   const info = new TextEncoder().encode(
-    JSON.stringify(metadata.parse({ library: { ...library, receipts: [] }, files })),
+    JSON.stringify(
+      metadata.parse({
+        library: {
+          ...library,
+          sourceIndex: undefined,
+          entries: library.entries.map((e) => ({ ...e, permit: undefined })),
+          films: withoutLocalFiles(library.films),
+          volumes: {
+            ...library.volumes,
+            list: library.volumes.list.map((b) => ({ ...b, receipts: [] })),
+          },
+          receipts: [],
+        },
+        files,
+      }),
+    ),
   )
   const n = new DataView(new ArrayBuffer(4))
   n.setUint32(0, info.length)
@@ -153,6 +175,7 @@ export function mergeArchive(current: Library, saved: Archive) {
     if (currentEntry) conflicts++
     entries.push({
       ...e,
+      permit: undefined,
       media: m,
       ...(currentEntry ? { id: crypto.randomUUID(), restoredFrom: e.id, archived: true } : {}),
     })
@@ -194,6 +217,10 @@ export function mergeArchive(current: Library, saved: Archive) {
     const fresh = {
       ...p,
       origin: pin(p.origin),
+      ...(p.sources ? { sources: p.sources.map((x) => pin(x)!) } : {}),
+      ...(p.excerpt
+        ? { excerpt: { ...p.excerpt, left: pin(p.excerpt.left), right: pin(p.excerpt.right) } }
+        : {}),
       draft: { ...p.draft, ref: pin(p.draft.ref) },
       rounds: p.rounds.map((r) => ({ ...r, ref: pin(r.ref) })),
     }
@@ -237,6 +264,13 @@ export function mergeArchive(current: Library, saved: Archive) {
     entries: [...current.entries, ...entries],
     study,
     projects,
+    films: restoreFilms(current.films, saved.library.films),
+    term: joinTerm(current.term, saved.library.term),
+    growth: joinGrowth(current.growth, saved.library.growth),
+    volumes: joinVolumes(current.volumes, saved.library.volumes),
+    degrees: joinDegrees(current.degrees, saved.library.degrees),
+    hand: joinHand(current.hand, saved.library.hand),
+    benches: combineBenches(current.benches, saved.library.benches),
     blocked: [
       ...new Set([...current.blocked, ...saved.library.blocked.filter((id) => !map.has(id))]),
     ],

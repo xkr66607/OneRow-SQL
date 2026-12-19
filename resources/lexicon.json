@@ -1,0 +1,542 @@
+[
+  {
+    "id": "gradient",
+    "name": "梯度下降",
+    "en": "gradient descent",
+    "prior": [
+      "slope",
+      "step"
+    ],
+    "explain": "在当前位置沿负梯度走一小步，尝试降低目标函数。并不保证每一步都更低。",
+    "example": "f(x)=x²，在 3 处导数为 6，取步长 0.1，下一点为 2.4。",
+    "question": "步长取 2 还会下降吗？",
+    "answer": "会走到 −9，函数值从 9 变成 81，这一步反而上升。",
+    "subject": "数学"
+  },
+  {
+    "id": "slope",
+    "name": "导数",
+    "en": "derivative",
+    "prior": [
+      "function",
+      "limit"
+    ],
+    "explain": "用变化量之比的极限描述某点的瞬时变化率。",
+    "example": "x² 在 x=2 处，差商是 4+h，h 趋近于 0 时得到 4。",
+    "question": "函数值为零，导数一定为零吗？",
+    "answer": "不一定。f(x)=x 在零点的导数是 1。",
+    "subject": "数学"
+  },
+  {
+    "id": "function",
+    "name": "函数",
+    "en": "function",
+    "prior": [
+      "variable"
+    ],
+    "explain": "给定定义域中的一个输入，都有唯一确定的输出。",
+    "example": "把时间映射到该时刻测得的温度。",
+    "question": "两个输入能得到同一个输出吗？",
+    "answer": "可以。平方函数把 2 和 −2 都映射到 4。",
+    "subject": "数学"
+  },
+  {
+    "id": "limit",
+    "name": "极限",
+    "en": "limit",
+    "prior": [
+      "variable"
+    ],
+    "explain": "关注自变量逼近某处时函数值能否任意接近同一个数。",
+    "example": "x≠1 时 (x²−1)/(x−1)=x+1，因此趋近 1 时极限为 2。",
+    "question": "极限存在意味着原式在该点有定义吗？",
+    "answer": "不意味着。上例在 x=1 处分母为零。",
+    "subject": "数学"
+  },
+  {
+    "id": "step",
+    "name": "步长",
+    "en": "step size",
+    "prior": [
+      "variable"
+    ],
+    "explain": "迭代中，用来缩放更新方向的系数。",
+    "example": "同一个方向乘以 0.1 和 1，移动距离相差十倍。",
+    "question": "越大越快吗？",
+    "answer": "过大时可以跨过低点甚至越走越远，过小时又可能很慢。",
+    "subject": "数学"
+  },
+  {
+    "id": "variable",
+    "name": "变量",
+    "en": "variable",
+    "prior": [],
+    "explain": "表示可取不同值的量。要一起看取值范围与单位。",
+    "example": "记录温度时，用 T 表示摄氏度数。",
+    "question": "同一个符号在另一篇论文中仍表示这个温度吗？",
+    "answer": "需查看符号定义。T 也可能表示周期。",
+    "subject": "基础"
+  },
+  {
+    "id": "vector",
+    "name": "向量",
+    "en": "vector",
+    "prior": [
+      "coordinates"
+    ],
+    "explain": "同一个向量可以在选定的一组基下用一列系数表示。",
+    "example": "平面位移向东 2 米、向北 1 米，可记作 (2,1)。",
+    "question": "更换坐标轴后系数一定不变吗？",
+    "answer": "不一定。位移可以不变，分量随基变化。",
+    "subject": "数学"
+  },
+  {
+    "id": "coordinates",
+    "name": "坐标",
+    "en": "coordinates",
+    "prior": [
+      "variable"
+    ],
+    "explain": "在选定的参照系统中描述位置或向量的数。",
+    "example": "以校门为原点向东走 5 米，东西方向坐标为 5 米。",
+    "question": "把原点搬到目的地，点的坐标会怎样？",
+    "answer": "在新原点各坐标为零，位置本身没有移动。",
+    "subject": "数学"
+  },
+  {
+    "id": "matrix",
+    "name": "矩阵",
+    "en": "matrix",
+    "prior": [
+      "vector"
+    ],
+    "explain": "按行列排成的数表。做线性变换时，每一列表示一个基向量的像。",
+    "example": "对角矩阵 diag(2,1) 把横坐标加倍，纵坐标不变。",
+    "question": "乘 (3,4) 的列向量得到什么？",
+    "answer": "得到 (6,4) 的列向量。",
+    "subject": "数学"
+  },
+  {
+    "id": "eigen",
+    "name": "特征值",
+    "en": "eigenvalue",
+    "prior": [
+      "matrix",
+      "vector"
+    ],
+    "explain": "若 A 作用在非零向量 v 上得到 λv，那么 λ 是 A 的特征值。",
+    "example": "diag(2,1) 对 (1,0) 的作用相当于乘 2。",
+    "question": "能用零向量去找特征值吗？",
+    "answer": "不能。零向量对任意 λ 都满足等式，无法区分。",
+    "subject": "数学"
+  },
+  {
+    "id": "random",
+    "name": "随机变量",
+    "en": "random variable",
+    "prior": [
+      "function"
+    ],
+    "explain": "把随机试验的不同结果映射到数值。",
+    "example": "掷两枚硬币，令 X 为出现正面的枚数。",
+    "question": "X 能取 3 吗？",
+    "answer": "不能。它的可能取值只有 0、1、2。",
+    "subject": "统计"
+  },
+  {
+    "id": "mean",
+    "name": "均值",
+    "en": "mean",
+    "prior": [
+      "sample"
+    ],
+    "explain": "算术均值把总量均分给每个观测值。",
+    "example": "2、4、9 的均值为 5。",
+    "question": "均值能代表典型水平吗？",
+    "answer": "有时不能。极端值能显著拉动均值，还应查看分布或中位数。",
+    "subject": "统计"
+  },
+  {
+    "id": "variance",
+    "name": "方差",
+    "en": "variance",
+    "prior": [
+      "mean",
+      "random"
+    ],
+    "explain": "描述数值围绕均值的离散程度。先平方偏差再做平均或按指定分母估计。",
+    "example": "把 1、3 作为完整总体，均值为 2，方差为 1。",
+    "question": "用两点估计总体方差且采用无偏估计时呢？",
+    "answer": "分母用 n−1，这个例子得到 2。先确认口径。",
+    "subject": "统计"
+  },
+  {
+    "id": "sample",
+    "name": "样本",
+    "en": "sample",
+    "prior": [
+      "population"
+    ],
+    "explain": "研究者实际纳入观察的一部分对象。样本大不等于有代表性。",
+    "example": "只在图书馆门口访问 500 人。",
+    "question": "能据此推断全校每天阅读时长吗？",
+    "answer": "需先检查图书馆访客是否系统性地不同于其他学生。",
+    "subject": "统计"
+  },
+  {
+    "id": "population",
+    "name": "总体",
+    "en": "population",
+    "prior": [],
+    "explain": "研究问题希望描述的全部对象，需要明确范围与时间。",
+    "example": "本学期在本校注册的本科生。",
+    "question": "临时参加讲座的校外人员属于该总体吗？",
+    "answer": "不属于，除非重新定义研究对象。",
+    "subject": "统计"
+  },
+  {
+    "id": "correlation",
+    "name": "相关性",
+    "en": "correlation",
+    "prior": [
+      "variable",
+      "sample"
+    ],
+    "explain": "两个变量共同变化的程度。具体含义取决于所选统计量。",
+    "example": "炎热天冷饮销量和泳池人数可能同时增加。",
+    "question": "能否从销量增加推出泳池人数会被它带动？",
+    "answer": "不能单凭相关性，气温可能同时影响两者。",
+    "subject": "统计"
+  },
+  {
+    "id": "causality",
+    "name": "因果关系",
+    "en": "causality",
+    "prior": [
+      "correlation",
+      "confounder"
+    ],
+    "explain": "在可比较条件下改变一个因素，会使结果发生变化。",
+    "example": "比较同一批次板材在随机分配的温度下的伸长量。",
+    "question": "两个量同时上涨足够吗？",
+    "answer": "还要核对时间先后、替代解释、分配方式和观察偏差。",
+    "subject": "研究方法"
+  },
+  {
+    "id": "confounder",
+    "name": "混杂因素",
+    "en": "confounder",
+    "prior": [
+      "variable"
+    ],
+    "explain": "可能同时影响所研究的暴露或处理与结果的因素。",
+    "example": "运动与考试成绩的观察数据中，作息可能同时影响两者。",
+    "question": "记录了一个混杂因素就能断言因果吗？",
+    "answer": "不能。还要说明识别条件及其他未测因素。",
+    "subject": "研究方法"
+  },
+  {
+    "id": "control",
+    "name": "对照组",
+    "en": "control group",
+    "prior": [
+      "sample"
+    ],
+    "explain": "为处理组提供比较基准，帮助判断变化能否归因于干预。",
+    "example": "两组做同一测验，只有一组收到间隔练习提醒。",
+    "question": "若一组原本成绩更好怎么办？",
+    "answer": "检查基线、分配和测量条件，不能只比期末均分。",
+    "subject": "研究方法"
+  },
+  {
+    "id": "evidence",
+    "name": "证据",
+    "en": "evidence",
+    "prior": [
+      "source"
+    ],
+    "explain": "可供核验的材料，用来支持或质疑一个具体判断。",
+    "example": "照片显示当日有持证人员进入场馆。",
+    "question": "能否据此写成全体市民都可入场？",
+    "answer": "不能，照片未覆盖普通市民和准入规则。",
+    "subject": "研究方法"
+  },
+  {
+    "id": "source",
+    "name": "来源",
+    "en": "source",
+    "prior": [],
+    "explain": "最早可核实的材料或记录，以及当前转述如何取得它。",
+    "example": "两篇报道逐字转引同一份通报。",
+    "question": "可以当作两次独立观察吗？",
+    "answer": "不能。先查通报，再找另行采集的材料。",
+    "subject": "研究方法"
+  },
+  {
+    "id": "validity",
+    "name": "效度",
+    "en": "validity",
+    "prior": [
+      "sample",
+      "evidence"
+    ],
+    "explain": "数据和理论是否支持预期的解释与用途。",
+    "example": "以出勤作为理解水平的唯一指标。",
+    "question": "每天打卡能证明理解了吗？",
+    "answer": "还缺少作答、解释或迁移等直接表现证据。",
+    "subject": "研究方法"
+  },
+  {
+    "id": "claim",
+    "name": "主张",
+    "en": "claim",
+    "prior": [
+      "evidence"
+    ],
+    "explain": "需要理由支持、可以被质疑的具体判断。",
+    "example": "作者认为可视化帮助读者发现离群点。",
+    "question": "复述作者的主张等于验证吗？",
+    "answer": "不等于。还要核对数据、对照和反例。",
+    "subject": "写作"
+  },
+  {
+    "id": "metaphor",
+    "name": "隐喻",
+    "en": "metaphor",
+    "prior": [
+      "context"
+    ],
+    "explain": "借另一领域的关系组织理解，保留相似点也要指出界限。",
+    "example": "把记忆描述成图书馆。",
+    "question": "记忆是否能像书一样原样取回？",
+    "answer": "不一定。回忆会受到当前线索影响，类比在这里失效。",
+    "subject": "文学"
+  },
+  {
+    "id": "context",
+    "name": "语境",
+    "en": "context",
+    "prior": [],
+    "explain": "决定表达含义的上下文、情境及参与者关系。",
+    "example": "剧中人物在暴雨里说“好天气”。",
+    "question": "能否据此判断天气晴朗？",
+    "answer": "要结合场景与语气，也可能是反讽。",
+    "subject": "文学"
+  },
+  {
+    "id": "perspective",
+    "name": "透视",
+    "en": "perspective",
+    "prior": [
+      "coordinates"
+    ],
+    "explain": "在平面中表现空间关系的方法。线性透视要先确定视点与视平线。",
+    "example": "轨道平行延伸，在画面上向远处的消失点汇聚。",
+    "question": "这能推出真实轨道相交吗？",
+    "answer": "不能，投影中的相交不同于真实空间中的相交。",
+    "subject": "艺术"
+  },
+  {
+    "id": "contrast",
+    "name": "对比",
+    "en": "contrast",
+    "prior": [
+      "context"
+    ],
+    "explain": "相邻或相关元素间可感知的差异。先说清比较的维度。",
+    "example": "同一块灰色放在白底和黑底上，观感会不同。",
+    "question": "仅改变背景能说明灰块本身变色吗？",
+    "answer": "不能，需区分刺激本身与感知。",
+    "subject": "艺术"
+  },
+  {
+    "id": "velocity",
+    "name": "速度",
+    "en": "velocity",
+    "prior": [
+      "vector",
+      "slope"
+    ],
+    "explain": "位置对时间的变化率，有方向。",
+    "example": "匀速圆周运动中，速度方向在变。",
+    "question": "速率不变意味着加速度为零吗？",
+    "answer": "不意味着，方向变化同样会产生加速度。",
+    "subject": "物理"
+  },
+  {
+    "id": "acceleration",
+    "name": "加速度",
+    "en": "acceleration",
+    "prior": [
+      "velocity"
+    ],
+    "explain": "速度随时间的变化率。",
+    "example": "直线运动中，2 秒内速度从 3 变为 7 米每秒。",
+    "question": "只知道这两个速度能求瞬时值吗？",
+    "answer": "可求平均加速度每二次方秒 2 米。瞬时值还需要更多信息。",
+    "subject": "物理"
+  },
+  {
+    "id": "momentum",
+    "name": "动量",
+    "en": "momentum",
+    "prior": [
+      "velocity"
+    ],
+    "explain": "经典力学中，质量与速度的乘积，是向量。",
+    "example": "两个等质量小球速度大小相同、方向相反。",
+    "question": "合动量为零说明两个小球都停了吗？",
+    "answer": "不说明。相反方向的动量可以相抵。",
+    "subject": "物理"
+  },
+  {
+    "id": "power",
+    "name": "功率",
+    "en": "power",
+    "prior": [
+      "variable"
+    ],
+    "explain": "描述单位时间做功或转移能量的快慢。",
+    "example": "平均 10 秒传递 200 焦，平均功率是 20 瓦。",
+    "question": "总能量相同，平均功率就相同吗？",
+    "answer": "还取决于所用时间。",
+    "subject": "物理"
+  },
+  {
+    "id": "opportunity",
+    "name": "机会成本",
+    "en": "opportunity cost",
+    "prior": [],
+    "explain": "选择某方案放弃的最佳可行替代方案的价值。",
+    "example": "同一晚可以参加一个研讨会或做兼职。",
+    "question": "是否把所有没选的活动价值都相加？",
+    "answer": "不相加，要找最有价值且可行的那一个。",
+    "subject": "经济"
+  },
+  {
+    "id": "marginal",
+    "name": "边际成本",
+    "en": "marginal cost",
+    "prior": [
+      "variable"
+    ],
+    "explain": "产出再增加一个单位时总成本的增量，需交代单位和区间。",
+    "example": "总成本从 80 增至 89，正好多生产一件。",
+    "question": "这一件的边际成本是多少？",
+    "answer": "在此离散比较中是 9，不是总成本除以总件数。",
+    "subject": "经济"
+  },
+  {
+    "id": "cash",
+    "name": "现金流量",
+    "en": "cash flow",
+    "prior": [],
+    "explain": "一定时期内现金及现金等价物的流入和流出。",
+    "example": "销售已经确认，货款下月才收。",
+    "question": "本月确认收入就一定本月收款吗？",
+    "answer": "两者的时点可以不同。",
+    "subject": "会计"
+  },
+  {
+    "id": "depreciation",
+    "name": "折旧",
+    "en": "depreciation",
+    "prior": [
+      "variable"
+    ],
+    "explain": "按选定方法在使用期间分摊固定资产的应折旧额。",
+    "example": "忽略残值，某设备成本 600，演示用直线法均摊 3 期。",
+    "question": "每期分摊 200，表示每期都付款 200 吗？",
+    "answer": "分摊与实际付款是两个问题。",
+    "subject": "会计"
+  },
+  {
+    "id": "loop",
+    "name": "循环",
+    "en": "loop",
+    "prior": [
+      "variable"
+    ],
+    "explain": "在条件或迭代序列控制下重复执行一段操作。",
+    "example": "依次把 3、5、2 加入总量。",
+    "question": "初始为 0，第二轮执行后总量是多少？",
+    "answer": "8。第二轮开始时已经有了 3。",
+    "subject": "编程"
+  },
+  {
+    "id": "algorithm",
+    "name": "算法",
+    "en": "algorithm",
+    "prior": [
+      "loop"
+    ],
+    "explain": "为解决一类问题而明确规定的一组有效步骤。",
+    "example": "逐项比较，记录目前见过的最大数。",
+    "question": "能把初始最大值总设为 0 吗？",
+    "answer": "若输入全为负数就会出错。先明确空输入，再从实际元素初始化。",
+    "subject": "编程"
+  },
+  {
+    "id": "process",
+    "name": "进程",
+    "en": "process",
+    "prior": [],
+    "explain": "操作系统分配资源和管理执行的单位。",
+    "example": "两次独立启动同一个程序，可能得到不同进程。",
+    "question": "程序文件就是进程吗？",
+    "answer": "文件描述指令，进程还包含运行时状态。",
+    "subject": "计算机"
+  },
+  {
+    "id": "thread",
+    "name": "线程",
+    "en": "thread",
+    "prior": [
+      "process"
+    ],
+    "explain": "进程内的一条执行路径，可与其他线程共享部分资源。",
+    "example": "两个线程都读取总数，再分别写回。",
+    "question": "运行完能保证两个增量都保留吗？",
+    "answer": "若更新未同步，就可能发生覆盖。",
+    "subject": "计算机"
+  },
+  {
+    "id": "deadlock",
+    "name": "死锁",
+    "en": "deadlock",
+    "prior": [
+      "process"
+    ],
+    "explain": "一组执行者因循环等待等原因，无法继续推进。",
+    "example": "甲持有打印设备等扫描仪，乙持有扫描仪等打印设备。",
+    "question": "运行慢就等于死锁吗？",
+    "answer": "不等于。需要核对各方持有、请求和释放的条件。",
+    "subject": "计算机"
+  },
+  {
+    "id": "baseline",
+    "name": "基线",
+    "en": "baseline",
+    "prior": [
+      "variable"
+    ],
+    "explain": "用来比较后续变化的起点或参照方案。",
+    "example": "两组开始前分别是 50 和 70 分，最后都是 80 分。",
+    "question": "能否只看最后分数说进步相同？",
+    "answer": "不能，分别提高了 30 和 10 分。",
+    "subject": "研究方法"
+  },
+  {
+    "id": "transfer",
+    "name": "迁移",
+    "en": "transfer",
+    "prior": [
+      "evidence"
+    ],
+    "explain": "把已学知识用于情境发生变化的任务。",
+    "example": "课堂题换成了不同符号、数据和生活场景。",
+    "question": "只背出原题答案算迁移吗？",
+    "answer": "要看能否在变化条件下说明为什么仍能使用同一方法。",
+    "subject": "教育"
+  }
+]

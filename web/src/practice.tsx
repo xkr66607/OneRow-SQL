@@ -25,6 +25,8 @@ export default function Practice({ entry: e }: { entry: Entry }) {
   const [modal, show] = useState(''),
     [objection, object] = useState(''),
     [busy, wait] = useState(false)
+  const [rewrite, rehearse] = useState<string | null>(null)
+  const [status, check] = useState<'start' | 'match' | 'miss'>('start')
   const [dirty, change] = useState(false)
   const result = e.attempts.find((a) => a.id === finished),
     back = 'item/' + e.id
@@ -74,6 +76,65 @@ export default function Practice({ entry: e }: { entry: Entry }) {
     wait(false)
   }
   if (result) {
+    const cloze =
+      e.kind === 'cloze' &&
+      !e.archived &&
+      !e.verify &&
+      !result.dispute &&
+      !result.variation &&
+      result.version === e.version &&
+      !result.changed &&
+      !!result.reference &&
+      result.id === e.attempts.at(-1)?.id
+    const before = e.attempts.at(-2)
+    const previous =
+      cloze &&
+      before &&
+      !before.dispute &&
+      !before.changed &&
+      !before.variation &&
+      before.version === e.version &&
+      before.verdict === 'retry' &&
+      before.prompt === result.prompt
+        ? before
+        : null
+    const canTry = cloze && result.verdict === 'retry'
+    if (canTry && rewrite !== null) {
+      return (
+        <div className="reading">
+          <section className="sheet stack">
+            <h2>当场订正</h2>
+            <p className="prose">{result.prompt}</p>
+            <small>只练这一次，不改原答、复习时间或独立作答记录。</small>
+            <Input
+              label="重新写下原词"
+              value={rewrite}
+              set={(text) => {
+                rehearse(text)
+                check('start')
+              }}
+              multi={2}
+            />
+            {status === 'miss' && <Banner tone="warn">仍有差别。请检查大小写和词中空格。</Banner>}
+            <button
+              className="primary"
+              disabled={!rewrite.trim()}
+              onClick={() => {
+                if (rewrite.trim() === result.reference.trim()) {
+                  check('match')
+                  rehearse(null)
+                } else check('miss')
+              }}
+            >
+              核对订正
+            </button>
+            <button className="link" onClick={() => rehearse(null)}>
+              返回本次反馈
+            </button>
+          </section>
+        </div>
+      )
+    }
     const reference = result.reference || e.text
     return (
       <div className="reading">
@@ -88,8 +149,28 @@ export default function Practice({ entry: e }: { entry: Entry }) {
             {result.dispute ? '已暂停判断，等待核实' : resultLabel[result.verdict]}
           </h2>
           {result.changed && <Banner>参考已有更正，请查看当时的判断记录。</Banner>}
-          <h3>我的作答</h3>
-          <p className="prose">{result.response}</p>
+          {previous ? (
+            <>
+              <h3>对照上次错误</h3>
+              <div className="comparison">
+                <div>
+                  <small>上次写成 · {stamp(previous.at)}</small>
+                  <strong>{aidLabel[previous.help]}</strong>
+                  <p className="prose">{previous.response}</p>
+                </div>
+                <div>
+                  <small>本次作答 · {stamp(result.at)}</small>
+                  <strong>{aidLabel[result.help]}</strong>
+                  <p className="prose">{result.response}</p>
+                </div>
+              </div>
+            </>
+          ) : (
+            <>
+              <h3>我的作答</h3>
+              <p className="prose">{result.response}</p>
+            </>
+          )}
           {result.why && <p>理由 · {result.why}</p>}
           {reference && (
             <>
@@ -97,6 +178,21 @@ export default function Practice({ entry: e }: { entry: Entry }) {
               <blockquote>{reference}</blockquote>
             </>
           )}
+          {canTry &&
+            (status === 'match' ? (
+              <Banner>本次订正相符。首次答卷和复习安排未改。</Banner>
+            ) : (
+              <button
+                className="outline"
+                onClick={() => {
+                  check('start')
+                  rehearse('')
+                  window.scrollTo(0, 0)
+                }}
+              >
+                遮住原词再写一次
+              </button>
+            ))}
           {e.media && !result.variation && e.kind === 'cover' && <Original m={e.media} />}
           {result.verdict === 'open' && !reference && (
             <p>没有写入参考答案。可以从疑问详情对照原件或补充参考。</p>

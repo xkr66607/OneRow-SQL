@@ -1,5 +1,13 @@
 import { projectsSchema, emptyProjects } from './studio.ts'
+import { filmSchema, emptyFilms, filmPin } from './film.ts'
+import { volumes, blankVolumes } from './edition.ts'
+import { degrees, noDegree } from './degree.ts'
+import { growth, blankGrowth } from './trail.ts'
+import { termSchema, emptyTerm } from './term.ts'
+import { guideSchema } from './guide.ts'
 import { z } from 'zod'
+import { handSchema, emptyHand } from './hand.ts'
+import { benches, noBenches } from './traces.ts'
 import { studySchema, emptyStudy } from './study.ts'
 import { nearby, scopeQuestion } from './catalog.ts'
 
@@ -53,7 +61,9 @@ const attempt = draft.extend({
   changed: z.boolean(),
 })
 const plans = z.object({ manual: date, star: date, wrong: date, aid: date, practice: date })
+import { lectureMark, pauses } from './classroom.ts'
 const media = z.object({
+  gaps: pauses.optional(),
   id: key,
   kind: z.enum(['image', 'pdf', 'audio']),
   name: line,
@@ -64,10 +74,27 @@ const media = z.object({
   at: millis,
   end: millis,
 })
+import { resourceIndex } from './source-index.ts'
+import { ink } from './ink.ts'
+export const permit = z.object({
+  id: z.string().uuid(),
+  version: z.int().min(1),
+  revision: z.int().min(1),
+  at: z.int().min(0),
+  field: z.enum(['原文', '笔记']),
+  segments: z.array(z.int().min(0).max(50000)).min(1).max(16),
+})
+export type Permission = z.infer<typeof permit>
+
 export const recordSchema = z.object({
+  permit: permit.optional(),
+  ink: ink.optional(),
+  lecture: lectureMark.optional(),
   id: key,
   restoredFrom: key.optional(),
   sourceRevision: z.number().int().positive().optional(),
+  film: filmPin.optional(),
+  guidance: z.array(guideSchema).max(40).optional(),
   phone: z
     .object({
       id: key,
@@ -92,6 +119,7 @@ export const recordSchema = z.object({
   note: long,
   version: z.number().int().positive(),
   due: plans,
+  wrongFor: key.optional(),
   transfer: transfer.nullable(),
   draft: draft.nullable(),
   attempts: z.array(attempt).max(3000),
@@ -104,6 +132,13 @@ export const recordSchema = z.object({
         at: millis,
         impact: line,
         original: long,
+        cancelledWrong: z.boolean().optional(),
+        affected: z
+          .array(z.object({ id: key, from: mark, to: mark }))
+          .max(3000)
+          .optional(),
+        previous: plans.optional(),
+        favorite: z.boolean().optional(),
       }),
     )
     .max(500),
@@ -135,6 +170,13 @@ export const stateSchema = z
   .object({
     format: z.literal(1),
     projects: projectsSchema.default(emptyProjects),
+    films: filmSchema.default(emptyFilms),
+    term: termSchema.default(emptyTerm),
+    growth: growth.default(blankGrowth),
+    degrees: degrees.default(noDegree),
+    volumes: volumes.default(blankVolumes),
+    hand: handSchema.default(emptyHand),
+    benches: benches.default(noBenches),
     study: studySchema.default(emptyStudy),
     blocked: z.array(key).max(50000).default([]),
     receipts: z
@@ -154,6 +196,8 @@ export const stateSchema = z
       .default([]),
     rev: z.number().int().nonnegative(),
     nickname: z.string().max(30),
+    sourceIndex: resourceIndex.optional(),
+    toolPins: z.array(z.string().max(40)).max(3).optional(),
     pinned: z.union([key, z.literal('')]),
     courses: z.array(z.string().max(48)).max(300),
     entries: z.array(recordSchema).max(10000),
@@ -170,6 +214,13 @@ export const newId = () => crypto.randomUUID()
 export const fresh = (): Library => ({
   format: 1,
   projects: emptyProjects(),
+  films: emptyFilms(),
+  term: emptyTerm(),
+  growth: blankGrowth(),
+  degrees: noDegree(),
+  volumes: blankVolumes(),
+  benches: noBenches(),
+  hand: emptyHand(),
   study: emptyStudy(),
   blocked: [],
   receipts: [],
@@ -364,7 +415,14 @@ export function submit(e: Entry, d: Draft, at = Date.now()): Entry {
   for (const key of Object.keys(plans) as (keyof Plans)[]) if (plans[key] <= today) plans[key] = ''
   if (d.help !== 'none') plans.aid = next
   if (verdict === 'retry') plans.wrong = next
-  return { ...e, updated: at, attempts: [...e.attempts, a], draft: null, due: plans }
+  return {
+    ...e,
+    updated: at,
+    attempts: [...e.attempts, a],
+    draft: null,
+    due: plans,
+    wrongFor: verdict === 'retry' ? a.id : plans.wrong ? e.wrongFor : undefined,
+  }
 }
 export function reflect(e: Entry, mark: Mark): Entry {
   const last = e.attempts.at(-1)
@@ -385,16 +443,20 @@ export function previewCorrection(e: Entry, key: string, reason: string, at = Da
     throw Error('原词出现多次或新词已经存在。请为这一处单独建卡。')
   let fixed = 0,
     check = 0
+  const affected: { id: string; from: Mark; to: Mark }[] = []
   const attempts = e.attempts.map((a) => {
     if (a.variation || a.dispute || a.verdict === 'open' || a.reference !== old) return a
     const verdict: Mark = a.response.trim() === next ? 'pass' : 'retry'
     if (verdict === 'pass' && a.verdict === 'retry') fixed++
     if (verdict === 'retry' && a.verdict === 'pass') check++
+    affected.push({ id: a.id, from: a.verdict, to: verdict })
     return { ...a, verdict, reference: next, changed: true }
   })
   const due = { ...e.due }
-  const latest = [...attempts].reverse().find((a) => !a.variation)
-  const cancel = !!due.wrong && latest?.verdict === 'pass' && latest.changed
+  // Older archives only retained a date. Infer its owner from the last marked error.
+  const owner = e.wrongFor ?? e.attempts.findLast((a) => !a.variation && a.verdict === 'retry')?.id
+  const cancel =
+    !!due.wrong && affected.some((a) => a.id === owner && a.from === 'retry' && a.to === 'pass')
   if (cancel) due.wrong = ''
   const impact =
     [
@@ -416,9 +478,24 @@ export function previewCorrection(e: Entry, key: string, reason: string, at = Da
     version: e.version + 1,
     updated: at,
     term: next,
-    verify: !!check || e.kind !== 'cloze',
+    wrongFor: cancel ? undefined : e.wrongFor,
+    verify: e.verify || !!check || e.kind !== 'cloze',
     transfer: null,
-    revisions: [...e.revisions, { before: old, after: next, reason, at, impact, original: e.text }],
+    revisions: [
+      ...e.revisions,
+      {
+        before: old,
+        after: next,
+        reason,
+        at,
+        impact,
+        original: e.text,
+        cancelledWrong: cancel,
+        affected,
+        previous: { ...e.due },
+        favorite: e.favorite,
+      },
+    ],
   }
 }
 export function flaggedReply(e: Entry) {

@@ -129,6 +129,78 @@ class Vault(private val ctx: Context, private val label: String = "study") :
             .also { check(it >= 0) }
     }
 
+    private inline fun <reified T> collection(
+        name: String,
+        fresh: List<T>,
+        old: List<T>,
+        identify: (T) -> String,
+        stamp: (T) -> Long,
+    ) {
+        if (fresh === old) return
+        val prev = old.associateBy(identify)
+        val keys = fresh.map(identify).toSet()
+        require(keys.size == fresh.size)
+        (prev.keys - keys).forEach { remove(name + "/" + it) }
+        fresh.forEach { row ->
+            val id = identify(row)
+            if (prev[id] != row) put(name + "/" + id, name, stamp(row), codec.encodeToString(row))
+        }
+    }
+
+    fun putDegree(fresh: List<DegreeProfile>, old: List<DegreeProfile>) {
+        require(fresh.size <= 60)
+        collection("degree", fresh, old, { it.id }) { it.updated }
+    }
+
+    fun put(g: Growth, prior: Growth) {
+        require(
+            g.routes.size <= 100 &&
+                g.works.size <= 1200 &&
+                g.previews.size <= 2400 &&
+                g.removed.size <= 10000,
+        )
+        if (g.removed != prior.removed)
+            put("withdrawn", "withdrawn", 0L, codec.encodeToString(g.removed))
+        collection("route", g.routes, prior.routes, { it.id }) { it.updated }
+        collection("artifact", g.works, prior.works, { it.id }) { it.report.updated }
+        collection("warmup", g.previews, prior.previews, { it.key }) { it.updated }
+    }
+
+    fun put(t: Term, prior: Term) {
+        require(t.tasks.size <= 2400 && t.sessions.size <= 1000 && t.blocked.size <= 20000)
+        val head = t.copy(tasks = emptyList(), sessions = emptyList())
+        if (head != prior.copy(tasks = emptyList(), sessions = emptyList()))
+            put("term", "term", 0L, codec.encodeToString(head))
+        if (t.tasks !== prior.tasks) {
+            val old = prior.tasks.associateBy { it.id }
+            val keys = t.tasks.map { it.id }.toSet()
+            require(
+                keys.size == t.tasks.size &&
+                    t.tasks.all { it.prereq == "" || it.prereq in keys && it.prereq != it.id },
+            )
+            (old.keys - keys).forEach { remove("todo/" + it) }
+            t.tasks
+                .filter { it != old[it.id] }
+                .forEach { put("todo/" + it.id, "todo", it.updated, codec.encodeToString(it)) }
+        }
+        if (t.sessions !== prior.sessions) {
+            val old = prior.sessions.associateBy { it.id }
+            (old.keys - t.sessions.map { it.id }.toSet()).forEach { remove("session/" + it) }
+            t.sessions
+                .filter { it != old[it.id] }
+                .forEach { put("session/" + it.id, "session", it.at, codec.encodeToString(it)) }
+        }
+    }
+
+    fun put(index: ReaderIndex) = put("reading", "reading", 0L, codec.encodeToString(index))
+
+    fun put(note: PageNote) =
+        put("margin/" + note.unit, "margin", note.at, codec.encodeToString(note))
+
+    fun put(b: Booklet) = put("sheet/" + b.id, "sheet", b.updated, codec.encodeToString(b))
+
+    fun put(l: LabNote) = put("lab/" + l.id, "lab", l.updated, codec.encodeToString(l))
+
     fun put(item: Entry) = put(item.id, "item", item.touched, codec.encodeToString(item))
 
     fun put(item: Lecture) = put(item.id, "lecture", item.at, codec.encodeToString(item))
@@ -140,6 +212,100 @@ class Vault(private val ctx: Context, private val label: String = "study") :
     fun put(r: AnswerRow) = put("answer/" + r.id, "answer", r.at, codec.encodeToString(r))
 
     fun put(p: Project) = saveProject(p, null)
+
+    // Keep position writes small and avoid the CursorWindow limit on long transcripts.
+    private inline fun <reified T> storeSlices(
+        prefix: String,
+        items: List<T>,
+        old: List<T>,
+        per: Int,
+    ): Int {
+        val count = (items.size + per - 1) / per
+        if (items === old) return count
+        for (i in 0 until count) {
+            val range = items.subList(i * per, minOf(items.size, (i + 1) * per))
+            if (
+                i * per >= old.size || range != old.subList(i * per, minOf(old.size, (i + 1) * per))
+            )
+                put(
+                    prefix + i,
+                    if (prefix.startsWith("volume/")) "volume-page" else "film-page",
+                    0L,
+                    codec.encodeToString(range),
+                )
+        }
+        for (i in count until (old.size + per - 1) / per) remove(prefix + i)
+        return count
+    }
+
+    fun putVolume(b: Volume, old: Volume?) {
+        require(
+            b.editions.size in 1..6 &&
+                b.valid(b.current) &&
+                b.marks.size <= 3000 &&
+                b.receipts.size <= 2000,
+        )
+        val root = "volume/" + b.id
+        val index =
+            VolumeIndex(
+                b.copy(
+                    editions = b.editions.map { it.copy(lines = emptyList(), heads = emptyList()) },
+                    marks = emptyList(),
+                    receipts = emptyList(),
+                ),
+                b.editions.mapIndexed { i, e ->
+                    val before = old?.editions?.getOrNull(i)
+                    require(e.lines.size in 1..20000 && e.heads.size in 1..3000)
+                    EditionChunks(
+                        storeSlices(root + "/line-$i/", e.lines, before?.lines.orEmpty(), 240),
+                        storeSlices(root + "/head-$i/", e.heads, before?.heads.orEmpty(), 250),
+                    )
+                },
+                storeSlices(root + "/note/", b.marks, old?.marks.orEmpty(), 16),
+                storeSlices(root + "/log/", b.receipts, old?.receipts.orEmpty(), 100),
+            )
+        put(root, "volume", b.updated, codec.encodeToString(index))
+    }
+
+    fun eraseVolume(id: String) {
+        val root = "volume/" + id
+        remove(root)
+        writableDatabase.delete(
+            "content",
+            "kind='volume-page' AND substr(id,1,?)=?",
+            arrayOf((root.length + 1).toString(), root + "/"),
+        )
+    }
+
+    fun putMovie(f: Footage, previous: Footage?) {
+        val root = "film/" + f.id
+        val header =
+            f.copy(
+                cues = emptyList(),
+                lists = emptyList(),
+                notes = emptyList(),
+                comparisons = emptyList(),
+            )
+        val index =
+            MovieIndex(
+                header,
+                storeSlices(root + "/cue/", f.cues, previous?.cues.orEmpty(), 80),
+                storeSlices(root + "/list/", f.lists, previous?.lists.orEmpty(), 1),
+                storeSlices(root + "/note/", f.notes, previous?.notes.orEmpty(), 1),
+                storeSlices(root + "/pair/", f.comparisons, previous?.comparisons.orEmpty(), 18),
+            )
+        put(root, "film", f.updated, codec.encodeToString(index))
+    }
+
+    fun eraseMovie(id: String) {
+        val root = "film/" + id
+        remove(root)
+        writableDatabase.delete(
+            "content",
+            "kind='film-page' AND substr(id,1,?)=?",
+            arrayOf((root.length + 1).toString(), root + "/"),
+        )
+    }
 
     fun saveProject(p: Project, previous: Project?) {
         val id = "project/" + p.id
@@ -184,6 +350,20 @@ class Vault(private val ctx: Context, private val label: String = "study") :
         val indices = mutableListOf<ProjectIndex>()
         val pages = mutableMapOf<String, String>()
         var receipts = emptyList<SendNote>()
+        var reader = ReaderIndex()
+        val notes = mutableListOf<PageNote>()
+        val booklets = mutableListOf<Booklet>()
+        val labs = mutableListOf<LabNote>()
+        val movies = mutableListOf<MovieIndex>()
+        val books = mutableListOf<VolumeIndex>()
+        var agenda = Term()
+        val routes = mutableListOf<LearningRoute>()
+        val artifacts = mutableListOf<Artifact>()
+        val warmups = mutableListOf<Warmup>()
+        val degrees = mutableListOf<DegreeProfile>()
+        var withdrawn = emptyList<String>()
+        val todos = mutableListOf<Todo>()
+        val sessions = mutableListOf<SessionLog>()
         val k = dataKey
         readableDatabase
             .rawQuery("SELECT id,kind,payload FROM content ORDER BY sort DESC", null)
@@ -199,13 +379,31 @@ class Vault(private val ctx: Context, private val label: String = "study") :
                         "campus" -> campus = codec.decodeFromString(s)
                         "answer" -> records.add(codec.decodeFromString<AnswerRow>(s))
                         "project" -> projects.add(codec.decodeFromString<Project>(s))
+                        "withdrawn" -> withdrawn = codec.decodeFromString(s)
+                        "route" -> routes.add(codec.decodeFromString<LearningRoute>(s))
+                        "artifact" -> artifacts.add(codec.decodeFromString<Artifact>(s))
+                        "degree" -> degrees.add(codec.decodeFromString<DegreeProfile>(s))
+                        "warmup" -> warmups.add(codec.decodeFromString<Warmup>(s))
+                        "term" -> agenda = codec.decodeFromString(s)
+                        "todo" -> todos.add(codec.decodeFromString<Todo>(s))
+                        "session" -> sessions.add(codec.decodeFromString<SessionLog>(s))
+                        "volume" -> books.add(codec.decodeFromString<VolumeIndex>(s))
+                        "volume-page" -> pages[id] = s
+                        "film" -> movies.add(codec.decodeFromString<MovieIndex>(s))
+                        "film-page" -> pages[id] = s
                         "project-index" -> indices.add(codec.decodeFromString<ProjectIndex>(s))
                         "project-page" -> pages[id] = s
                         "sends" -> receipts = codec.decodeFromString(s)
+                        "reading" -> reader = codec.decodeFromString(s)
+                        "margin" -> notes.add(codec.decodeFromString<PageNote>(s))
+                        "sheet" -> booklets.add(codec.decodeFromString<Booklet>(s))
+                        "lab" -> labs.add(codec.decodeFromString<LabNote>(s))
                     }
                 }
             }
         indices.mapTo(projects) { it.restore(pages) }
+        val volumes = books.map { it.restore(pages) }
+        val films = movies.map { it.restore(pages) }
         check(pages.isEmpty()) { "检测到不完整的项目索引" }
         projects.sortByDescending { it.updated }
         return Shelf(
@@ -222,6 +420,15 @@ class Vault(private val ctx: Context, private val label: String = "study") :
             ),
             projects,
             receipts,
+            booklets,
+            notes,
+            reader,
+            labs,
+            films,
+            agenda.copy(tasks = todos, sessions = sessions),
+            Growth(routes, artifacts, warmups, withdrawn),
+            degrees,
+            volumes,
         )
     }
 
@@ -328,12 +535,218 @@ class Store private constructor(ctx: Context) {
         before.copy(campus = next)
     }
 
+    suspend fun shelve(b: Volume) = write { before ->
+        check(before.volumes.size < 80 && before.volumes.none { it.id == b.id })
+        db.putVolume(b, null)
+        before.copy(volumes = listOf(b) + before.volumes)
+    }
+
+    suspend fun volume(id: String, edit: (Volume) -> Volume) = write { before ->
+        val original = before.volumes.first { it.id == id }
+        val v = edit(original)
+        if (v === original) return@write before
+        require(v.id == id && v.editions.size >= original.editions.size)
+        val b = v.copy(updated = now())
+        db.putVolume(b, original)
+        before.copy(volumes = listOf(b) + before.volumes.filterNot { it.id == id })
+    }
+
+    suspend fun eraseBook(id: String) = write { before ->
+        check(before.volumes.any { it.id == id })
+        db.eraseVolume(id)
+        before.copy(volumes = before.volumes.filterNot { it.id == id })
+    }
+
+    suspend fun degree(change: (List<DegreeProfile>) -> List<DegreeProfile>) = write { before ->
+        val next = change(before.degrees)
+        if (next == before.degrees) return@write before
+        db.putDegree(next, before.degrees)
+        before.copy(degrees = next)
+    }
+
+    suspend fun journal(change: (Growth) -> Growth) = write { before ->
+        val next = change(before.growth)
+        if (next == before.growth) return@write before
+        db.put(next, before.growth)
+        before.copy(growth = next)
+    }
+
+    suspend fun agenda(change: (Term) -> Term) = write { before ->
+        val next = change(before.term)
+        if (next == before.term) return@write before
+        db.put(next, before.term)
+        before.copy(term = next)
+    }
+
+    suspend fun index(change: (ReaderIndex) -> ReaderIndex) = write { before ->
+        before.copy(reader = change(before.reader).also(db::put))
+    }
+
+    suspend fun removeNote(id: String) = write { before ->
+        db.remove("margin/" + id)
+        val reader =
+            if (before.reader.last == id) before.reader.copy(last = "").also(db::put)
+            else before.reader
+        before.copy(notes = before.notes.filterNot { it.unit == id }, reader = reader)
+    }
+
+    suspend fun page(id: String, visit: Boolean = false, change: (PageNote) -> PageNote) =
+        write { before ->
+            val old = before.notes.find { it.unit == id } ?: PageNote(id)
+            val note = change(old).copy(at = now())
+            check(note.unit == id && note.text.length <= 4000 && note.where in 0..3)
+            val books =
+                if (!visit) before.booklets
+                else
+                    before.booklets.map {
+                        val next = it.consult(id)
+                        if (next !== it) db.put(next)
+                        next
+                    }
+            db.put(note)
+            before.copy(
+                notes = listOf(note) + before.notes.filterNot { it.unit == id },
+                booklets = books,
+                reader = before.reader.copy(last = id).also(db::put),
+            )
+        }
+
+    suspend fun startBooklet(b: Booklet): String {
+        var target = b.id
+        write { before ->
+            val open =
+                before.booklets.find {
+                    !it.done &&
+                        it.book == b.book &&
+                        it.mode == b.mode &&
+                        it.edition == b.edition &&
+                        it.rows.map { r -> r.question.id } == b.rows.map { r -> r.question.id }
+                }
+            if (open != null) {
+                target = open.id
+                return@write before
+            }
+            check(before.booklets.none { it.id == b.id })
+            db.put(b)
+            before.copy(booklets = listOf(b) + before.booklets)
+        }
+        return target
+    }
+
+    suspend fun booklet(id: String, change: (Booklet) -> Booklet) = write { before ->
+        val b = before.booklets.firstOrNull { it.id == id } ?: return@write before
+        val next = change(b)
+        if (b == next) return@write before
+        check(next.id == id && (!b.done || b.finished == next.finished))
+        val saved = next.copy(updated = maxOf(now(), b.updated + 1))
+        db.put(saved)
+        before.copy(booklets = listOf(saved) + before.booklets.filterNot { it.id == id })
+    }
+
+    suspend fun addMovie(item: Footage) = write { before ->
+        check(
+            before.films.size < 120 &&
+                before.films.none { it.id == item.id || it.digest == item.digest },
+        )
+        db.putMovie(item, null)
+        before.copy(films = listOf(item) + before.films)
+    }
+
+    suspend fun movie(id: String, change: (Footage) -> Footage) = write { before ->
+        val current = before.films.firstOrNull { it.id == id } ?: return@write before
+        val edited = change(current)
+        if (edited == current) return@write before
+        val saved = edited.copy(updated = maxOf(current.updated + 1, now()))
+        require(
+            saved.id == id && saved.digest == current.digest && saved.duration == current.duration,
+        )
+        require(
+            saved.comparisons.all { p ->
+                before.films.any { it.id == p.other && it.id != id && it.duration >= p.b.end }
+            },
+        )
+        db.putMovie(saved, current)
+        before.copy(films = listOf(saved) + before.films.filterNot { it.id == id })
+    }
+
+    suspend fun removeMovie(id: String) = write { before ->
+        check(before.films.any { it.id == id })
+        db.eraseMovie(id)
+        before.copy(
+            films =
+                before.films
+                    .filterNot { it.id == id }
+                    .map { v ->
+                        if (v.comparisons.none { it.other == id }) v
+                        else
+                            v.copy(comparisons = v.comparisons.filterNot { it.other == id }).also {
+                                db.putMovie(it, v)
+                            }
+                    },
+        )
+    }
+
+    suspend fun openLab(item: LabNote) = write { before ->
+        check(before.labs.none { it.id == item.id })
+        db.put(item)
+        before.copy(labs = listOf(item) + before.labs)
+    }
+
+    suspend fun lab(id: String, change: (LabNote) -> LabNote) = write { before ->
+        val l = before.labs.firstOrNull { it.id == id } ?: return@write before
+        val next = change(l)
+        if (next == l) return@write before
+        check(next.id == id)
+        val saved = next.copy(updated = maxOf(now(), l.updated + 1))
+        db.put(saved)
+        before.copy(labs = listOf(saved) + before.labs.filterNot { it.id == id })
+    }
+
+    suspend fun removeLab(id: String) = write { before ->
+        db.remove("lab/" + id)
+        before.copy(labs = before.labs.filterNot { it.id == id })
+    }
+
+    suspend fun removeBooklet(id: String) = write { before ->
+        db.remove("sheet/" + id)
+        before.copy(booklets = before.booklets.filterNot { it.id == id })
+    }
+
     suspend fun beginProject(p: Project) = write { before ->
         check(before.projects.none { it.id == p.id })
         p.origin?.let { check(it.lookup(before) != null) }
         db.put(p)
         before.copy(projects = listOf(p) + before.projects)
     }
+
+    suspend fun appendDocuments(id: String, items: List<Entry>, existing: List<Pinpoint>) =
+        write { before ->
+            val p = checkNotNull(before.projects.find { it.id == id })
+            check(
+                p.kind == ActivityKind.INQUIRY && !p.archived && items.size + existing.size in 1..2,
+            )
+            check(existing.all { it.lookup(before)?.source?.isNotBlank() == true })
+            check(
+                items.all {
+                    it.source.isNotBlank() &&
+                        it.source.length <= 50000 &&
+                        before.entry(it.id) == null &&
+                        before.real.none { a ->
+                            !a.protected && !a.hidden && a.source.trim() == it.source.trim()
+                        }
+                },
+            )
+            check(items.distinctBy { it.source.trim() }.size == items.size)
+            val pins = p.documents + existing + items.map { Pinpoint.from(it) }
+            check(pins.size <= 12 && pins.distinct().size == pins.size)
+            val next = p.copy(documents = pins, updated = maxOf(now(), p.updated + 1))
+            items.forEach(db::put)
+            db.saveProject(next, p)
+            before.copy(
+                items = items + before.items,
+                projects = listOf(next) + before.projects.filterNot { it.id == id },
+            )
+        }
 
     suspend fun project(id: String, change: (Project) -> Project) = write { before ->
         val current = before.projects.firstOrNull { it.id == id } ?: return@write before
@@ -412,7 +825,7 @@ class Store private constructor(ctx: Context) {
         document: ByteArray? = null,
         verify: (Shelf) -> Unit = {},
     ) = write { before ->
-        check(before.entry(e.id) == null)
+        check(before.entry(e.id) == null && e.permit == null)
         verify(before)
         e.links.forEach { link ->
             val bound = checkNotNull(before.entry(link.ownerId))
@@ -433,7 +846,7 @@ class Store private constructor(ctx: Context) {
     suspend fun edit(id: String, art: Pair<String, ByteArray>? = null, change: (Entry) -> Entry) =
         write { before ->
             val old = before.entry(id) ?: error("记录已删除")
-            val update = change(old)
+            val update = Recall.retire(old, change(old))
             val proposed =
                 update.copy(
                     touched = maxOf(now(), old.touched + 1),
@@ -472,7 +885,12 @@ class Store private constructor(ctx: Context) {
                     .filterNot { it.id == id }
                     .map { x ->
                         if (!old.protected && item.protected && x.links.any { it.ownerId == id }) {
-                            x.copy(protected = true, memo = "", privacyEpoch = x.privacyEpoch + 1)
+                            x.copy(
+                                    protected = true,
+                                    memo = "",
+                                    permit = null,
+                                    privacyEpoch = x.privacyEpoch + 1,
+                                )
                                 .also(db::put)
                         } else x
                     }
@@ -482,7 +900,7 @@ class Store private constructor(ctx: Context) {
     suspend fun restrict(id: String, paused: Boolean) = write { before ->
         val affected =
             Access.apply(before, id, paused)
-                .map { it.copy(privacyEpoch = it.privacyEpoch + 1) }
+                .map { it.copy(permit = null, privacyEpoch = it.privacyEpoch + 1) }
                 .associateBy { it.id }
         affected.values.forEach(db::put)
         val settings =
@@ -541,7 +959,14 @@ class Store private constructor(ctx: Context) {
                     question = expected.question,
                     course = expected.course,
                     created = expected.created,
-                    anchor = Anchor(recording = a.recording, markMs = a.markMs),
+                    protected = a.classroom?.type == "私人想法",
+                    anchor =
+                        Anchor(
+                            recording = a.recording,
+                            markMs = a.markMs,
+                            classroom =
+                                a.classroom?.let { ClassMarker(type = it.type, part = it.part) },
+                        ),
                 ),
         )
         check(before.profile.pinned != id && before.receipts.none { it.entry == id })
@@ -613,7 +1038,15 @@ class Store private constructor(ctx: Context) {
                     item.draft?.artwork?.let(db::eraseMedia)
                     item
                         .copy(
-                            anchor = item.anchor.copy(recording = ""),
+                            anchor =
+                                item.anchor.copy(
+                                    recording = "",
+                                    classroom = null,
+                                    extendMs = 0,
+                                    markMs = 0,
+                                ),
+                            guidance = emptyList(),
+                            permit = null,
                             privacyEpoch = item.privacyEpoch + 1,
                             source = "",
                             hint = "",

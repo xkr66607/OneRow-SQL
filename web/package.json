@@ -1,6 +1,6 @@
 {
   "name": "shiwen-web",
-  "version": "1.0.0-beta.3",
+  "version": "1.0.0-beta.4",
   "private": true,
   "type": "module",
   "engines": {
@@ -12,7 +12,14 @@
     "preview": "vite preview --host 127.0.0.1",
     "test": "node --experimental-strip-types --test tests/*.test.mjs"
   },
+  "overrides": {
+    "vosk-browser": {
+      "uuid": "11.1.1"
+    }
+  },
   "dependencies": {
+    "vosk-browser": "0.0.8",
+    "mediabunny": "1.66.8",
     "react": "^19.2.0",
     "react-dom": "^19.2.0",
     "pdfjs-dist": "^6.5.438",
@@ -21,6 +28,7 @@
     "zod": "^4.0.0"
   },
   "devDependencies": {
+    "fflate": "0.8.4",
     "typescript": "^6.0.0",
     "vite": "^8.0.0",
     "@types/react": "^19.2.0",

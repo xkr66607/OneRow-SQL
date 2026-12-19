@@ -1,6 +1,17 @@
+import { retire } from './recall.ts'
+import { filmId } from './film.ts'
 import { fresh, stateSchema, type Library, type Entry } from './model.ts'
 
 const scope = typeof location === 'undefined' ? 'test' : new URL('./', location.href).pathname
+export function revisionChannel() {
+  try {
+    return typeof BroadcastChannel !== 'undefined'
+      ? new BroadcastChannel('shiwen-revision:' + scope)
+      : null
+  } catch {
+    return null
+  }
+}
 const dbName = 'shiwen-1:' + scope
 let pending: Promise<IDBDatabase> | undefined
 function request<T>(r: IDBRequest<T>) {
@@ -45,9 +56,16 @@ export function idsOf(records: Entry[]) {
 export type Uploads = Map<string, Blob>
 export class Conflict extends Error {}
 export async function commit(prev: Library, updated: Library, files: Uploads = new Map()) {
-  const saved = stateSchema.parse({ ...updated, rev: prev.rev + 1 })
+  const prior = new Map(prev.entries.map((e) => [e.id, e]))
+  const saved = stateSchema.parse({
+    ...updated,
+    entries: updated.entries.map((e) => retire(prior.get(e.id), e)),
+    rev: prev.rev + 1,
+  })
   const before = idsOf(prev.entries),
     after = idsOf(saved.entries)
+  prev.films.list.filter((v) => v.cached).forEach((v) => before.add(filmId(v.id)))
+  saved.films.list.filter((v) => v.cached).forEach((v) => after.add(filmId(v.id)))
   for (const id of after)
     if (!before.has(id) && !files.has(id)) throw Error('缺少原件，资料没有写入。')
   const connection = await db()
@@ -71,7 +89,12 @@ export async function commit(prev: Library, updated: Library, files: Uploads = n
         no(err)
       }
     }
-    tx.oncomplete = () => yes(saved)
+    tx.oncomplete = () => {
+      yes(saved)
+      const bc = revisionChannel()
+      bc?.postMessage(saved.rev)
+      bc?.close()
+    }
     tx.onabort = () => no(tx.error || Error('写入失败，请检查浏览器可用空间。'))
   })
 }

@@ -1,4 +1,5 @@
 import { z } from 'zod'
+import { citationSchema, dossierSchema } from './dossier.ts'
 import packs from '../../activities/paths.json' with { type: 'json' }
 import type { Entry } from './model.ts'
 
@@ -16,6 +17,8 @@ const pin = z.object({
   segment: z.number().int().min(0).max(50000),
 })
 const round = z.object({
+  edition: z.uuid().optional(),
+  citation: citationSchema.optional(),
   id: uid,
   at: time,
   condition: short,
@@ -54,6 +57,13 @@ const project = z
     created: time,
     updated: time,
     origin: pin.nullable(),
+    focus: uid.optional(),
+    dossier: dossierSchema.optional(),
+    cursor: z.tuple([z.int().min(0).max(2000), z.int().min(0).max(2000)]).optional(),
+    sources: z.array(pin).max(12).optional(),
+    excerpt: z
+      .object({ left: pin.nullable(), right: pin.nullable(), family: short, kind: short })
+      .optional(),
     parent: z.union([z.literal(''), uid]),
     archived: z.boolean(),
     rounds: z.array(round).max(150),
@@ -161,7 +171,12 @@ export function lookup(entries: Entry[], p: Pin | null) {
   return e
 }
 export function referenced(p: Project, id: string) {
-  return p.origin?.id === id || p.draft.ref?.id === id || p.rounds.some((r) => r.ref?.id === id)
+  return (
+    !!p.sources?.some((x) => x.id === id) ||
+    p.origin?.id === id ||
+    p.draft.ref?.id === id ||
+    p.rounds.some((r) => r.ref?.id === id)
+  )
 }
 export const draft = (): Round => ({
   id: uuid(),
@@ -326,6 +341,7 @@ export function addRound(p: Project, next: Round, now = Date.now()): Project {
   return {
     ...p,
     rounds: [...p.rounds, entry],
+    ...(p.kind === 'research' ? { focus: entry.id } : {}),
     draft: { ...draft(), condition: p.kind === 'skill' ? next.condition : '' },
   }
 }

@@ -98,7 +98,7 @@ def upgrade(browser, damaged):
             const cache = await caches.open(key)
             const other = await cache.match('./index.html')
             if (other?.type !== 'basic') throw Error('missing origin response')
-            await cache.put('./pack/NOTICE.txt',other)
+            await cache.put('./pack/ocr.worker.js',other)
         }""",
             old,
         )
@@ -119,7 +119,13 @@ def upgrade(browser, damaged):
         n
         for n in requests[before:]
         if n.startswith("pack/")
-        and n not in ("pack/flight.png", "pack/display.ttf", "pack/version.txt")
+        and n
+        not in (
+            "pack/flight.png",
+            "pack/display.ttf",
+            "pack/version.txt",
+            "pack/NOTICE.txt",
+        )
     ]
     assert old in app.page.evaluate("caches.keys()")
     app.page.close()
@@ -155,18 +161,65 @@ def upgrade(browser, damaged):
         app.page.evaluate("fetch('./pack/version.txt').then(r=>r.text())")
         == current["pack/version.txt"].decode()
     )
+    core_pack = {
+        "pack/flight.png",
+        "pack/display.ttf",
+        "pack/version.txt",
+        "pack/NOTICE.txt",
+    }
+    assert (
+        app.page.evaluate("fetch('./pack/NOTICE.txt').then(r=>r.text())")
+        == current["pack/NOTICE.txt"].decode()
+    )
+    optional = {
+        name for name in current if name.startswith("pack/") and name not in core_pack
+    }
+    needed = {name for name in optional if prior.get(name) != current[name]}
     if damaged:
+        needed.add("pack/ocr.worker.js")
+    cached = app.page.evaluate(
+        """async scope => {
+        const key=(await caches.keys()).find(k=>k.startsWith('shiwen:'))
+        const paths=(await (await caches.open(key)).keys()).map(v=>v.url.slice(scope.length))
+        return paths.filter(v=>v.startsWith('pack/'))
+    }""",
+        address,
+    )
+    assert optional - set(cached) == needed, (
+        sorted(optional - set(cached)),
+        sorted(needed),
+    )
+    if needed:
         app.see("建议在有网络时下载")
-        missing = app.page.evaluate("caches.match('./pack/NOTICE.txt').then(r=>!r)")
-        assert missing
+        # Earlier packages can have a different optional OCR manifest.
+        speech = {
+            "local-speech.js",
+            "vosk.js",
+            "voice.sha256",
+            "mediabunny-MPL-2.0.txt",
+        }
+        reading_ready = all(
+            v.split("/")[-1] in speech
+            or v.startswith("pack/zh-")
+            and v.endswith(".bin")
+            for v in needed
+        )
+        if reading_ready:
+            app.see("识字与阅读已就绪")
+        else:
+            expect(app.page.get_by_text("识字与阅读已就绪", exact=False)).to_have_count(
+                0
+            )
+            expect(app.btn("只准备识字与阅读")).to_be_visible()
         ctx.set_offline(False)
         start = len(requests)
         app.hit("准备离线包")
-        app.see(complete)
-        assert [n for n in requests[start:] if n.startswith("pack/")] == [
-            "pack/NOTICE.txt"
-        ]
-        checkpoint("wrong digest excluded, only the missing asset fetched by request")
+        expect(app.page.get_by_text(complete, exact=False)).to_be_visible(timeout=70000)
+        fetched = [n for n in requests[start:] if n in optional]
+        assert sorted(fetched) == sorted(needed), (sorted(fetched), sorted(needed))
+        checkpoint(
+            f"cache reused {len(optional) - len(needed)} verified extras, only {len(needed)} new or damaged assets fetched on request"
+        )
     else:
         app.see(complete)
         checkpoint(

@@ -67,7 +67,15 @@ def test(browser, layout, sources):
             expect(page.locator(".viewmode")).to_contain_text("任务优先")
         page.evaluate("document.fonts.ready")
         page.evaluate("window.scrollTo({top:0,behavior:'instant'})")
-        page.wait_for_function("window.scrollY===0")
+        page.evaluate("""() => new Promise((resolve, reject) => {
+          const end = performance.now() + 5000;
+          function frame() {
+            if (scrollY === 0) resolve();
+            else if (performance.now() > end) reject(new Error('scroll did not settle'));
+            else requestAnimationFrame(frame);
+          }
+          frame();
+        })""")
 
         def visible(target):
             if not target.count():

@@ -500,6 +500,13 @@ fun Capture(vm: StudyModel, r: Route, shelf: Shelf) {
                 masks = if (usePhoto) masks else emptyList(),
                 recording = linked?.id.orEmpty(),
                 markMs = if (linked == null) 0 else r.n.toLong(),
+                classroom =
+                    linked?.let {
+                        ClassMarker(
+                            if (usePhoto) "板书" else "疑问",
+                            part = it.gaps.count { g -> g < r.n },
+                        )
+                    },
             )
         val q =
             if (excerpt) text.trim().take(60).ifBlank { "第 ${anchor.page} 页摘录" }
@@ -613,6 +620,17 @@ fun Capture(vm: StudyModel, r: Route, shelf: Shelf) {
                 drawing = true
             }
         }
+        if (
+            linked == null &&
+                page == null &&
+                prompt.isBlank() &&
+                text.isBlank() &&
+                answer.isBlank() &&
+                tip.isBlank() &&
+                busy.isBlank() &&
+                (r.opt.isBlank() || r.opt == "ink")
+        )
+            BlankDraft(vm, course, r.opt == "ink")
         if (fileLabel.isNotBlank()) Caption("已选 · " + fileLabel)
         if (warning.isNotBlank()) Notice(warning, tone = Sand)
         if (busy.isNotBlank()) LinearProgressIndicator(Modifier.fillMaxWidth())

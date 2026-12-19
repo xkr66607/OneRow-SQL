@@ -207,6 +207,20 @@ private fun Versions(vm: StudyModel, s: Shelf, p: Project, update: ProjectWriter
             }
         }
     }
+    if (inquiry && rows.isNotEmpty()) {
+        val grouped =
+            rows
+                .filter { it.family.isNotBlank() && (it.ref == null || it.ref?.lookup(s) != null) }
+                .groupBy { Handbook.nfkc(it.family).trim().lowercase() }
+        Caption("${rows.size} 条依据 · ${grouped.size} 个已标出处。不同名称不能证明独立。")
+        grouped.values.forEach { g ->
+            Label(
+                g.first().family + "　" + g.joinToString(" / ") { "材料 " + (rows.indexOf(it) + 1) },
+                14,
+                Pine,
+            )
+        }
+    }
     if (rows.isNotEmpty()) Section((if (inquiry) "证据表" else "作品版本") + " · " + rows.size)
     rows.forEachIndexed { i, r ->
         key(r.id) {
@@ -228,6 +242,10 @@ private fun Versions(vm: StudyModel, s: Shelf, p: Project, update: ProjectWriter
                         Link("编辑材料 ${i+1}") {
                             if (p.draft.copy(id = "", at = 0) != RoundNote(id = "")) editing = r
                             else update { it.copy(draft = r) }
+                        }
+                    if (inquiry)
+                        Link(if (p.activeEvidence?.id == r.id) "当前依据" else "定位此条") {
+                            update { it.copy(focusId = r.id) }
                         }
                     Link("移除", color = Red) { remove = r }
                 }
@@ -254,9 +272,10 @@ private fun Versions(vm: StudyModel, s: Shelf, p: Project, update: ProjectWriter
 }
 
 @Composable
-private fun Findings(vm: StudyModel, p: Project, update: ProjectWriter) {
+private fun Findings(vm: StudyModel, s: Shelf, p: Project, update: ProjectWriter, resume: Boolean) {
     val ctx = LocalContext.current
-    var preview by remember { mutableStateOf<String?>(null) }
+    val withdrawn = p.rounds.any { it.ref != null && it.ref?.lookup(s) == null }
+    var preview by remember(withdrawn) { mutableStateOf<String?>(null) }
     var checked by remember { mutableStateOf(false) }
     val writer =
         rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument("text/plain")) {
@@ -267,6 +286,16 @@ private fun Findings(vm: StudyModel, p: Project, update: ProjectWriter) {
                 vm.job {
                     withContext(Dispatchers.IO) {
                         check(uri.scheme == "content")
+                        val latest = shelf.value
+                        val saved = latest.projects.firstOrNull { it.id == p.id }
+                        check(
+                            saved == p &&
+                                saved.outline() == approved &&
+                                !saved.archived &&
+                                saved.rounds.none {
+                                    it.ref != null && it.ref?.lookup(latest) == null
+                                },
+                        )
                         checkNotNull(ctx.contentResolver.openOutputStream(uri, "wt"))
                             .bufferedWriter()
                             .use { it.write(approved) }
@@ -296,8 +325,9 @@ private fun Findings(vm: StudyModel, p: Project, update: ProjectWriter) {
             Body(c.action)
             Body(c.outcome, 14)
         }
-        ProjectText(p.next, "尚未解决的问题", lines = 2) { v -> update { it.copy(next = v) } }
-        LightAction("预览研究提纲", enabled = p.goal.isNotBlank()) {
+        if (!resume) ProjectText(p.next, "尚未解决的问题", lines = 2) { v -> update { it.copy(next = v) } }
+        if (withdrawn) Body("有旧引用已暂停。可到研究与写作按段核对，移除失效引用后再导出。", 15, Ochre)
+        LightAction("预览研究提纲", enabled = !withdrawn && p.goal.isNotBlank()) {
             checked = false
             preview = p.outline()
         }
@@ -327,7 +357,13 @@ private fun Findings(vm: StudyModel, p: Project, update: ProjectWriter) {
 }
 
 @Composable
-fun PracticeProject(vm: StudyModel, s: Shelf, p: Project, update: ProjectWriter) {
+fun PracticeProject(
+    vm: StudyModel,
+    s: Shelf,
+    p: Project,
+    update: ProjectWriter,
+    resume: Boolean = false,
+) {
     val parent = s.projects.firstOrNull { it.id == p.parent }
     if (parent != null)
         Panel {
@@ -353,9 +389,15 @@ fun PracticeProject(vm: StudyModel, s: Shelf, p: Project, update: ProjectWriter)
             Link("回到两次尝试") { vm.go(Place.PROJECT, parent.id) }
         }
     if (p.kind == ActivityKind.SKILL) Body("对齐同一小节、输入或速度，先写自己的观察。拒绝使用麦克风也能完成。", 14, Sub)
-    RoundForm(vm, s, p, update)
+    if (p.kind == ActivityKind.INQUIRY) SourcesDesk(vm, s, p, update)
+    var manual by remember { mutableStateOf(true) }
+    if (p.documents.isNotEmpty()) {
+        Link(if (manual) "收起手记" else "手动记一条依据") { manual = !manual }
+    }
+    if (manual || p.documents.isEmpty() || p.draft.id in p.rounds.map { it.id })
+        RoundForm(vm, s, p, update)
     Versions(vm, s, p, update)
-    if (p.kind == ActivityKind.INQUIRY) Findings(vm, p, update)
+    if (p.kind == ActivityKind.INQUIRY) Findings(vm, s, p, update, resume)
     else {
         if (p.rounds.size == 1) Caption("保留第一版，按相同条件再尝试一次。")
         s.projects

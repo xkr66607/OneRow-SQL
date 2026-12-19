@@ -213,6 +213,7 @@ class LectureService : Service() {
                             mic.stop()
                             val point = saved + pending / 32
                             talk = talk.copy(gaps = (talk.gaps + point).distinct())
+                            local.lecture(talk)
                             current.value = current.value.copy(paused = true, volume = 0f)
                             manager.notify(201, notification(true))
                         }

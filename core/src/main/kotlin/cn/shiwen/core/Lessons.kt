@@ -250,7 +250,7 @@ object Grader {
             when (e.kind) {
                 Kind.RATIO -> ratio(work, v)
                 Kind.CLOZE -> exact(e.answer, work.response)
-                Kind.ANALOGY -> exact(if (v == 0) "27" else "15", work.response)
+                Kind.ANALOGY -> exact(if (v == 0) "27" else "15", clean(work.response))
                 Kind.HISTORY ->
                     Grade(Result.OPEN, detail = Lessons.discussion(work, v).joinToString("\n"))
                 else ->
@@ -265,7 +265,8 @@ object Grader {
     fun exact(key: String, response: String): Grade =
         when {
             key.isBlank() -> Grade(Result.UNKNOWN, detail = "没有可用的参考答案。")
-            clean(key) == clean(response) -> Grade(Result.OK, detail = "与保存的参考答案一致。")
+            // Spaces and case can carry meaning in a quoted term (e.g. mW versus MW).
+            key.trim() == response.trim() -> Grade(Result.OK, detail = "与保存的参考答案一致。")
             else -> Grade(Result.BAD, detail = "与保存的文字不一致。若只是表达方式不同，可以标记待核实。")
         }
 

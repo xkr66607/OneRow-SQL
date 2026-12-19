@@ -193,7 +193,7 @@ export function ReturnPoint() {
       <button
         className="link"
         onClick={async () => {
-          if (await link('')) go('project/' + p.id)
+          if (await link('')) go('project/' + p.id + (p.kind === 'research' ? '/resume' : ''))
         }}
       >
         <ArrowLeft />

@@ -1,0 +1,218 @@
+[
+  {
+    "route": "courses",
+    "group": "找课",
+    "title": "互动短课",
+    "description": "先动手，试着改变条件",
+    "words": "数学 物理 政策 操作系统 课程 学习 初次",
+    "icon": "BookOpenCheck"
+  },
+  {
+    "route": "resources",
+    "group": "找课",
+    "title": "公共资料",
+    "description": "查讲义、公式表和模拟卷",
+    "words": "考试 题库 资料库 教材 免费 章节 题解",
+    "icon": "LibraryBig"
+  },
+  {
+    "route": "paths",
+    "group": "找课",
+    "title": "学习路线",
+    "description": "定一个目标，分周练习",
+    "words": "私人课程 规划 自学 考研 提升 作品",
+    "icon": "Route"
+  },
+  {
+    "route": "preclass",
+    "group": "找课",
+    "title": "课前预习",
+    "description": "下一讲要先补什么",
+    "words": "预判 前置 知识点 预习 先修 薄弱",
+    "icon": "Sunrise"
+  },
+  {
+    "route": "capture",
+    "group": "记录",
+    "title": "拍照提问",
+    "description": "拍页、导入或手写一题",
+    "words": "提问 分步辅导 AI pdf 识别 OCR 照片 遮挡 学习卡 讲义 挖空",
+    "icon": "ScanLine"
+  },
+  {
+    "route": "record",
+    "group": "记录",
+    "title": "录课堂",
+    "description": "随手标记，课后回听",
+    "words": "录音 笔记 课堂 老师 听课 助手 字幕 转写 板书",
+    "icon": "Mic"
+  },
+  {
+    "route": "capture/ink",
+    "group": "记录",
+    "title": "推导草稿",
+    "description": "圈出一步，核对算式",
+    "words": "写字 手写 多页 公式 观察 分母 错步 试算",
+    "icon": "PenTool"
+  },
+  {
+    "route": "library",
+    "group": "记录",
+    "title": "我的资料",
+    "description": "按原句、题目和附件找回",
+    "words": "检索 资料库 收藏 个人 知识库 全文",
+    "icon": "FolderOpen"
+  },
+  {
+    "route": "recall",
+    "group": "记录",
+    "title": "找回原句",
+    "description": "查书页与字幕，问旧笔记",
+    "words": "跨资料 检索 分身 授权 撤销 快照 重复 同文 去重",
+    "icon": "Search"
+  },
+  {
+    "route": "volumes",
+    "group": "研读",
+    "title": "长文书架",
+    "description": "分章阅读，换版对照批注",
+    "words": "PDF 论文 教材 英文 翻译 阅读 朗读",
+    "icon": "BookOpenText"
+  },
+  {
+    "route": "films",
+    "group": "研读",
+    "title": "网课与作品",
+    "description": "精听一段，对照两次练习",
+    "words": "播放器 字幕 视频 实践 音乐 训练 再练 口语 对比",
+    "icon": "Clapperboard"
+  },
+  {
+    "route": "projects",
+    "group": "研读",
+    "title": "学习项目",
+    "description": "对照原句、写报告、练记忆",
+    "words": "科研 写作 成果 分析 实验 数据 引用 证据 访谈 论文 同源 史料 联想 空间记忆 演示 课题",
+    "icon": "GitCompareArrows"
+  },
+  {
+    "route": "studio",
+    "group": "研读",
+    "title": "共读与接力",
+    "description": "与队友批注、分工和合并",
+    "words": "团队 邀请 协作 同步 加密 设备 账号 登录 分享 重连",
+    "icon": "Users"
+  },
+  {
+    "route": "labs",
+    "group": "练习",
+    "title": "我的实验",
+    "description": "改单步输入、回退找错",
+    "words": "校园 客流 实测 辛普森 双时段 抽样 条件 分层 实验室 Python 循环 代码 同比 环比 跟踪 变量 数据",
+    "icon": "FlaskConical"
+  },
+  {
+    "route": "papers",
+    "group": "练习",
+    "title": "我的卷夹",
+    "description": "继续答题，核对讲义练习",
+    "words": "复习 练习 模拟卷 资料卷 答卷 错题 期末",
+    "icon": "Files"
+  },
+  {
+    "route": "exam/linear",
+    "group": "练习",
+    "title": "考前练习",
+    "description": "选互动课和章节，组一份卷",
+    "words": "期中 期末 测验 真题 练习 出题 考试",
+    "icon": "ClipboardCheck"
+  },
+  {
+    "route": "review",
+    "group": "练习",
+    "title": "复习计划",
+    "description": "到期自测、换题再试",
+    "words": "复测 错题 复习 计划 记忆",
+    "icon": "CalendarCheck2"
+  },
+  {
+    "route": "changes",
+    "group": "练习",
+    "title": "我的勘误",
+    "description": "看自己的答案和安排怎么变",
+    "words": "老师 更正 错判 材料 核对 影响 版本 变更",
+    "icon": "Diff"
+  },
+  {
+    "route": "agenda",
+    "group": "规划",
+    "title": "学习日程",
+    "description": "添加任务、安排复习",
+    "words": "日历 待办 课表 课程 截止 延期",
+    "icon": "CalendarDays"
+  },
+  {
+    "route": "agenda/notice",
+    "group": "规划",
+    "title": "核对通知",
+    "description": "从一段话拆出作业和展示",
+    "words": "识别 通知 老师 导入 课表 任务",
+    "icon": "ListChecks"
+  },
+  {
+    "route": "agenda/focus",
+    "group": "规划",
+    "title": "专注一会儿",
+    "description": "留一段专心学习的时间",
+    "words": "番茄钟 自习 倒计时 学习 自律 陪伴",
+    "icon": "Timer"
+  },
+  {
+    "route": "degree",
+    "group": "规划",
+    "title": "选课与学分",
+    "description": "核对培养方案与时间冲突",
+    "words": "先修 转专业 挂科 成绩 排课 学分 课程表",
+    "icon": "GraduationCap"
+  },
+  {
+    "route": "portfolio",
+    "group": "规划",
+    "title": "成长档案",
+    "description": "从学期回看能力与证据",
+    "words": "能力 成果 贡献 学期 简历 导出 数字档案 抵扣",
+    "icon": "Award"
+  },
+  {
+    "route": "activity",
+    "group": "规划",
+    "title": "学习足迹",
+    "description": "回顾学习和作答记录",
+    "words": "学习情况 过程 进度 统计 记录",
+    "icon": "ChartNoAxesCombined"
+  },
+  {
+    "route": "locker",
+    "group": "我的",
+    "title": "本机保密夹",
+    "description": "独立口令，私密文字自测",
+    "words": "仅本地 隐私 加密 私人 保护 私密卡片",
+    "icon": "LockKeyhole"
+  },
+  {
+    "route": "settings",
+    "group": "我的",
+    "title": "设置与隐私",
+    "description": "管理本机资料和模型",
+    "words": "深度求索 deepseek ai 助手 网关 服务 备份 导出 删除 记忆 配对 隐私 安全",
+    "icon": "Settings2"
+  },
+  {
+    "route": "examples",
+    "group": "我的",
+    "title": "示例体验",
+    "description": "先用示例试试不同学法",
+    "words": "示例 教程 演示 上手",
+    "icon": "Lightbulb"
+  }
+]

@@ -1,0 +1,239 @@
+.field-study,
+.count-layout > * {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.field-goal {
+  padding: 20px 22px;
+  position: relative;
+  background: #153b37;
+  color: #fcfff3;
+  border-radius: 18px;
+}
+.field-goal > div,
+.count-input,
+.field-study .choices,
+.pair-key,
+.pair-row > div {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+}
+.field-goal > div {
+  color: #cfec84;
+  font-size: 0.88rem;
+}
+.field-goal h2 {
+  font-size: clamp(1.2rem, 3vw, 1.55rem);
+  line-height: 1.4;
+  margin: 9px 0;
+  color: inherit;
+}
+.field-goal p {
+  margin: 0 0 4px;
+  font-size: 0.94rem;
+  line-height: 1.65;
+  color: #e1f3e9;
+}
+.field-goal .link {
+  color: #d6f98c;
+  padding-left: 0;
+}
+.count-layout,
+.field-settings {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: 20px;
+  align-items: start;
+}
+.field-settings {
+  grid-template-columns: repeat(auto-fit, minmax(min(200px, 100%), 1fr));
+  padding: 15px 0;
+}
+.count-table {
+  display: grid;
+  grid-template-columns: minmax(62px, 0.85fr) repeat(2, minmax(0, 1fr));
+  align-items: stretch;
+  gap: 4px;
+}
+.count-table > .group {
+  display: contents;
+}
+.count-table > b,
+.count-table strong,
+.count-table small {
+  display: block;
+  line-height: 1.5;
+  padding: 5px;
+  font-size: 0.92rem;
+}
+.count-table > b {
+  text-align: center;
+  color: #3f5a53;
+  font-weight: 500;
+}
+.count-table strong {
+  align-self: center;
+}
+.count-table small,
+.count-history small {
+  font-size: 0.82rem;
+  color: #485e55;
+}
+.count-table .slot {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-direction: column;
+  gap: 0;
+  background: #eaf0ec;
+  color: #244842;
+  border: 2px solid transparent;
+  padding: 7px 4px;
+  min-width: 0;
+  overflow-wrap: anywhere;
+  min-height: 68px;
+  opacity: 1;
+  white-space: normal;
+}
+.count-table .slot[aria-pressed='true'] {
+  border-color: #165b46;
+  color: #0a4936;
+  background: #daefd9;
+}
+.field-study summary,
+.field-bars summary {
+  cursor: pointer;
+  min-height: 44px;
+  padding: 12px 0;
+  color: #1c5944;
+  font-weight: 630;
+}
+.count-input label {
+  display: grid;
+  gap: 4px;
+  min-width: 0;
+  text-align: center;
+}
+.count-input input {
+  width: 100%;
+  max-width: 160px;
+  text-align: center;
+  font-size: 1.32rem;
+  padding: 6px;
+  min-width: 0;
+}
+.count-input .primary,
+.count-input .outline {
+  height: 54px;
+  width: 60px;
+  flex: none;
+}
+.count-input {
+  justify-content: center;
+}
+.count-box,
+.field-empty {
+  padding: 16px 18px;
+  border-radius: 14px;
+  background: #fff;
+  box-shadow: 0 0 0 1px #dae4df;
+}
+.count-history > div {
+  padding: 10px 0;
+  line-height: 1.6;
+  border-bottom: 1px solid #d6e1d9;
+}
+.count-history small {
+  display: block;
+}
+.field-final,
+.pair-hint {
+  background: #f9efd5;
+  padding: 13px;
+  line-height: 1.7;
+  color: #633b19;
+}
+.field-study .choices {
+  flex-wrap: wrap;
+}
+.field-study input[type='range'] {
+  padding: 0;
+  margin: 0;
+  box-sizing: border-box;
+  accent-color: #175444;
+  cursor: pointer;
+  width: 100%;
+  min-height: 40px;
+  touch-action: pan-y;
+}
+.field-bars {
+  margin: 0;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.pair-row,
+.pair-key {
+  padding: 11px 0;
+  border-bottom: 1px solid #c6d4cb;
+}
+.pair-row > div,
+.pair-key {
+  justify-content: space-between;
+  gap: 14px;
+}
+.pair-row > div b,
+.pair-key > b {
+  font-size: 0.94rem;
+}
+.pair-row > .bar-value {
+  font-size: 0.86rem;
+  gap: 9px;
+  padding: 3px 0;
+  font-variant-numeric: tabular-nums;
+}
+.bar-value i {
+  flex: 1;
+  min-width: 0;
+  background: #e3eae6;
+  height: 12px;
+}
+.bar-value em {
+  display: block;
+  height: 100%;
+  background: #14684d;
+}
+.bar-value:last-child em {
+  background: repeating-linear-gradient(135deg, #b44c22, #b44c22 6px, #d26a35 6px, #d26a35 9px);
+}
+.pair-key > b:nth-child(2) {
+  color: #8a3810;
+}
+.pair-key > b:first-child {
+  color: #0f5d43;
+}
+.pair-row.row-3 {
+  border-bottom: 0;
+  padding-bottom: 14px;
+}
+.count-layout p,
+.field-bars p {
+  line-height: 1.65;
+  margin: 4px 0;
+}
+@media (min-width: 1020px) {
+  .count-layout {
+    grid-template-columns: minmax(270px, 1fr) minmax(300px, 1.12fr);
+    gap: 28px;
+  }
+}
+@media (max-width: 400px) {
+  .count-box,
+  .field-goal {
+    padding: 14px;
+  }
+  .count-input .primary,
+  .count-input .outline {
+    width: 48px;
+  }
+}

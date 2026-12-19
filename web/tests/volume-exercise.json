@@ -1,0 +1,5 @@
+{
+  "before": "# 概览\n先记录起点。\fGradient descent changes the parameters，步长过大可能越过最低点。\n误差变化取决于方向。\n例 1 选取一个足够小的正步长。",
+  "target": "Gradient descent changes the parameters，步长过大可能越过最低点。",
+  "after": "# 新第 1 章\nGradient descent changes the parameters.\n# 新第 2 章\n步长过大可能越过最低点。\n例 1 选取一个足够小的正步长。\f\f例 2 试试较大的步长。\n试验时一定要记录测量单位。\n试验时一定要记录测量单位。\n原始公式 □ 有一处模糊。"
+}

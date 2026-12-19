@@ -1,0 +1,212 @@
+.degree-page {
+  max-width: 880px;
+  margin: auto;
+}
+.degree-page .stack,
+.degree-edit {
+  gap: 1rem;
+}
+.degree-page .spread,
+.degree-page .row {
+  gap: 9px;
+  flex-wrap: wrap;
+}
+.degree-page svg,
+.degree-edit svg {
+  width: 1.18rem;
+  height: 1.18rem;
+  flex: none;
+}
+.degree-page .field,
+.degree-edit .field {
+  display: grid;
+  gap: 0.28rem;
+  min-width: 0;
+}
+.degree-page input:not([type='checkbox']),
+.degree-edit input,
+.degree-edit textarea,
+.degree-page select {
+  font: inherit;
+  width: 100%;
+  min-width: 0;
+  max-width: 100%;
+  background: white;
+  color: #173c31;
+  border-radius: 10px;
+  border: 1px solid #a6bdb3;
+  min-height: 45px;
+  padding: 0.58rem;
+  box-sizing: border-box;
+}
+.degree-edit input[type='file'] {
+  font-size: 0.88rem;
+}
+.degree-edit p,
+.degree-page p {
+  line-height: 1.72;
+  overflow-wrap: anywhere;
+  margin: 0;
+}
+.degree-start,
+.degree-title {
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+  display: grid;
+  gap: 1em;
+  justify-items: start;
+  background: #164f47;
+  border-radius: 20px;
+  padding: clamp(19px, 4vw, 34px);
+}
+.degree-start:before,
+.degree-title:before {
+  content: '';
+  position: absolute;
+  z-index: -1;
+  background: repeating-linear-gradient(125deg, #347263 0 2px, transparent 2px 22px);
+  right: -10%;
+  inset-block: 0;
+  width: 39%;
+  opacity: 0.55;
+  transform: skew(-28deg);
+}
+.degree-start h2,
+.degree-title h2,
+.degree-title small,
+.degree-start p {
+  color: #f8f8ef;
+  max-width: 37em;
+}
+.degree-start > svg {
+  width: 2.4rem;
+  height: 2.4rem;
+  color: #def39b;
+}
+.degree-start .primary,
+.degree-title button {
+  background: #e1f199;
+  color: #153c2c;
+  border-radius: 10px;
+  padding: 0.7rem 0.92rem;
+  cursor: pointer;
+  min-height: 44px;
+  border: 0;
+  font-weight: 620;
+}
+.degree-title button + button {
+  background: #e1efe8;
+}
+.degree-link,
+.seat-tabs {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+}
+.degree-link {
+  width: 100%;
+  border: none;
+  border-bottom: 1px solid #c0d2ca;
+  padding: 1rem 0;
+  background: none;
+  color: #184338;
+  text-align: left;
+  font-size: 1.02rem;
+  line-height: 1.55;
+  cursor: pointer;
+}
+.degree-link span {
+  flex: 1;
+}
+.seat-tabs {
+  gap: 6px;
+  flex-wrap: wrap;
+}
+.seat-tabs button {
+  min-height: 44px;
+  padding: 0.55rem 0.75rem;
+  color: #15534a;
+  background: #e9f0ea;
+  border-radius: 11px;
+  border: none;
+  cursor: pointer;
+  font-size: 0.96rem;
+}
+.seat-tabs button[aria-pressed='true'] {
+  background: #155448;
+  color: #fff;
+}
+.degree-fields,
+.offering-list {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 175px), 1fr));
+  gap: 13px;
+}
+.offering-list {
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 305px), 1fr));
+}
+.degree-fields > * {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.degree-mark,
+.credit-row,
+.offer-cell,
+.scope-note {
+  display: grid;
+  align-content: start;
+  gap: 7px;
+  padding: 12px 0;
+  border-bottom: 1px solid #d2e3db;
+  overflow-wrap: anywhere;
+  min-width: 0;
+}
+.offer-cell,
+.scope-note {
+  border: 1px solid #d2dfd8;
+  padding: 12px 18px 17px;
+  border-radius: 15px;
+  background: white;
+}
+.offer-cell.pinned {
+  background: #e9f1dd;
+  border-color: #93af78;
+}
+.degree-mark .good,
+.offer-cell .good {
+  color: #05664d;
+}
+.degree-mark .warn,
+.offer-cell .warn {
+  color: #984520;
+}
+.credit-row progress {
+  width: 100%;
+  height: 12px;
+  accent-color: #156153;
+}
+.degree-page .check {
+  min-height: 44px;
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  cursor: pointer;
+}
+.degree-page input[type='checkbox'] {
+  width: 20px;
+  height: 20px;
+  accent-color: #165648;
+}
+.degree-edit summary {
+  cursor: pointer;
+  min-height: 44px;
+  color: #15544b;
+  font-weight: 600;
+}
+@media (max-width: 395px) {
+  .seat-tabs button {
+    font-size: 0.9rem;
+    padding-inline: 0.54rem;
+  }
+}

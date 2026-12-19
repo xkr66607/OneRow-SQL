@@ -214,10 +214,13 @@ with scenario("browser") as app:
     app.hit("提交作答")
     app.see("无需追加追问")
     app.goto("examples/history")
-    for code in ["甲1", "乙1", "乙2"]:
-        app.page.locator("label.quote").filter(has_text=code).locator("input").check()
-    app.field("哪些同源，哪些独立？").fill("甲乙报道都引用同一封信。")
-    app.field("我的判断").fill("守门人提供另一条线索。")
+    for code in ["甲1", "乙1"]:
+        app.page.get_by_role("button", name=code, exact=False).click()
+    app.hit("标出共同出处")
+    app.page.get_by_role("button", name="乙2", exact=False).click()
+    app.see("不能证明已经向全市开放")
+    app.hit("单列独立采访")
+    app.see("2 句 → 1 个出处")
     app.field("还缺什么证据？").fill("尚缺准入规则。")
     app.hit("提交作答")
     app.page.locator("summary").filter(has_text="两份不同").click()

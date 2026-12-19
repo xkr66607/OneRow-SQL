@@ -245,9 +245,8 @@ with scenario("academy") as app:
         p.set_viewport_size({"width": size, "height": 850})
         for dest in routes:
             p.evaluate("s=>location.hash='#/'+s", dest)
-            p.wait_for_function(
-                "s=>document.querySelector(s)!==null",
-                arg=(
+            p.locator(
+                (
                     ".workbench"
                     if dest.startswith("learn/")
                     else ".planner"
@@ -261,8 +260,8 @@ with scenario("academy") as app:
                     else ".dashboard"
                     if dest == "today"
                     else ".study-tasks"
-                ),
-            )
+                )
+            ).first.wait_for(state="attached")
             if dest.startswith("learn/"):
                 title = next(
                     t["title"]

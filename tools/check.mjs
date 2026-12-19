@@ -1,5 +1,6 @@
 // Offline source and resource checks. Works on either a Git clone or the GitHub ZIP.
 import './check-courses.mjs'
+import './check-resources.mjs'
 import { createHash } from 'node:crypto'
 import { createReadStream, existsSync, readFileSync, readdirSync, statSync } from 'node:fs'
 import { dirname, resolve, relative, join } from 'node:path'

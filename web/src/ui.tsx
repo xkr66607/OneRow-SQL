@@ -310,6 +310,7 @@ export function Plan({ entry: e, close }: { entry: Entry; close: () => void }) {
     setBusy(true)
     const ok = await edit(e, (x) => ({
       ...x,
+      wrongFor: op === 'stop' ? undefined : x.wrongFor,
       favorite: op === 'set' && star ? true : x.favorite,
       due:
         op === 'stop'

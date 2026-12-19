@@ -43,7 +43,10 @@ fun Today(vm: StudyModel, shelf: Shelf) {
     ) {
         Row(verticalAlignment = Alignment.CenterVertically) {
             Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                Caption(dayTitle(vm.today))
+                Caption(
+                    dayTitle(vm.today),
+                    Modifier.clickable { vm.go(Place.AGENDA) }.padding(vertical = 4.dp),
+                )
                 Head(if (hasNotes) "今天接着学" else "今天学什么？", 28)
             }
             IconTouch(Icons.Outlined.Search, "搜索课程、笔记、疑问和录音", PaperWhite) { vm.go(Place.SEARCH) }
@@ -59,6 +62,8 @@ fun Today(vm: StudyModel, shelf: Shelf) {
                 else Image(painterResource(R.drawable.badge), "我的拾问", Modifier.size(40.dp))
             }
         }
+        TermBanner(vm, shelf.term)
+        PinnedTools(vm, shelf.profile)
         val study = shelf.campus
         val taskFirst = study.tasksFirst
         val due = vm.catalog.due(study, vm.today)
@@ -113,6 +118,19 @@ fun Today(vm: StudyModel, shelf: Shelf) {
             }
         }
         HomeActions(vm)
+        StudyDoors(vm, shelf)
+        LineItem("学习路线", Icons.Outlined.Route, "从目标出发，分步实践与调整时间", Celery to Pine) {
+            vm.go(Place.PATHS)
+        }
+        LineItem("成长档案", Icons.Outlined.School, "按学期查看贡献、核对证明", Sky to Ocean) {
+            vm.go(Place.PORTFOLIO)
+        }
+        LineItem("学习日程", Icons.Outlined.Event, "拆通知、调时间、专注计时", Celery to Pine) {
+            vm.go(Place.AGENDA)
+        }
+        LineItem("网课与作品", Icons.Outlined.Movie, "转写、精听、插题和两次作品对照", Sky to Ocean) {
+            vm.go(Place.FILMS)
+        }
         if (taskFirst && due.isEmpty() && study.session == null) CourseHero(vm, study)
         if (ready.isNotEmpty()) {
             Section("今日复习", "查看全部 · ${ready.size}") { vm.home(Place.REVIEW) }
@@ -247,6 +265,7 @@ fun Samples(vm: StudyModel) {
     var scene by rememberSaveable { mutableStateOf(Lessons.scenes.first()) }
     FlowPage(vm, "学习实验室") {
         Head("从一个问题开始")
+        Action("带自己的数据做实验", Modifier.fillMaxWidth()) { vm.go(Place.LABS) }
         Body("用两门课和一组迁移练习试试学习方法。示例可以随时重做，不会混进你的个人成果。", color = Sub)
         Panel {
             Chip("跨科练习", Sky, Ocean)
@@ -289,6 +308,8 @@ fun Library(vm: StudyModel, s: Shelf, route: Route) {
     var course by rememberSaveable { mutableStateOf("") }
     val entries =
         s.items.filter { entry ->
+            if (route.place == Place.SEARCH && (entry.protected || entry.hidden))
+                return@filter false
             if (filter == "已停用") return@filter !entry.accessible && query.isBlank()
             if (!entry.accessible) return@filter false
             (course.isBlank() || entry.course == course) &&
@@ -362,13 +383,65 @@ fun Library(vm: StudyModel, s: Shelf, route: Route) {
                         ),
                 )
             }
+            if (route.place != Place.SEARCH) item { ReadingNav(vm, true) }
+            if (route.place != Place.SEARCH)
+                item {
+                    LineItem("找回原句", Icons.Outlined.Search, "跨资料找原句 · 问旧笔记") { vm.go(Place.RECALL) }
+                }
+            if (route.place != Place.SEARCH)
+                item {
+                    LineItem("长文书架", Icons.Outlined.AutoStories, "读论文、核对译文、跟随新版迁移批注") {
+                        vm.go(Place.VOLUMES)
+                    }
+                }
+            if (query.isNotBlank()) {
+                val matches =
+                    s.volumes.filter { b ->
+                        !b.lock &&
+                            (b.title.contains(query, true) ||
+                                b.course.contains(query, true) ||
+                                b.editions.any { e ->
+                                    e.lines.any { it.t.contains(query, true) }
+                                } ||
+                                b.marks.any { it.note.contains(query, true) })
+                    }
+                items(matches.take(5)) { b ->
+                    LineItem(
+                        b.title,
+                        Icons.Outlined.AutoStories,
+                        "长文书架 · " + b.editions.size + " 版",
+                    ) {
+                        vm.go(Place.VOLUME, b.id)
+                    }
+                }
+            }
             if (route.place == Place.SEARCH && query.isNotBlank()) {
                 val matches = vm.catalog.search(query)
+                val tools = vm.toolsFor(query)
+                if (tools.isNotEmpty()) {
+                    item { Section("相关工具", "全部工具") { vm.go(Place.TOOLS) } }
+                    items(tools.take(5)) { t ->
+                        LineItem(t.title, t.image(), t.description) { vm.go(t.routeFor()) }
+                    }
+                }
                 item { Section("公共课程", "全部课程") { vm.home(Place.COURSES) } }
                 if (vm.catalog.isScope(query)) item { Notice("目前无法确认本班考试范围，请核对教师通知。这里只提供通用讲解。") }
                 items(matches.take(6)) { t ->
                     LineItem(t.title, Icons.Outlined.AutoStories, vm.catalog.owner(t.id).name) {
                         vm.lesson(t)
+                    }
+                }
+                val readings = vm.handbook.matching(query).flatMap { it.second }
+                if (readings.isNotEmpty()) {
+                    item { Section("公共资料", "更多") { vm.go(Place.RESOURCES, opt = query.take(80)) } }
+                    items(readings.take(3)) { c ->
+                        LineItem(
+                            c.topic,
+                            Icons.Outlined.AutoStories,
+                            "自编讲义 · " + vm.handbook.parent(c.id)!!.name,
+                        ) {
+                            vm.go(Place.READING, c.id)
+                        }
                     }
                 }
                 item { Section("我的资料") }

@@ -263,8 +263,8 @@ fun HomeActions(vm: StudyModel) {
             }
         }
         Row(horizontalArrangement = Arrangement.spacedBy(9.dp)) {
-            LightAction("用我的资料提问", Modifier.weight(1.45f), Icons.Outlined.Add) {
-                vm.go(Place.CAPTURE)
+            LightAction("全部工具", Modifier.weight(1f), Icons.Outlined.GridView) {
+                vm.go(Place.TOOLS)
             }
             LightAction("录课堂", Modifier.weight(1f), Icons.Outlined.MicNone) { vm.go(Place.LIVE) }
         }

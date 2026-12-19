@@ -155,8 +155,9 @@ object Corrections {
         }
         val stale =
             e.plans.filter {
-                (it.origin == Origin.ERROR && it.cause in wronglyFailed) ||
-                    (changedQuestion && it.origin == Origin.RETEST && it.cause in updated)
+                it.done == null &&
+                    ((it.origin == Origin.ERROR && it.cause in wronglyFailed) ||
+                        (changedQuestion && it.origin == Origin.RETEST && it.cause in updated))
             }
         val message =
             when {
@@ -178,6 +179,8 @@ object Corrections {
                 updated,
                 changedQuestion,
                 message,
+                withdrawn = stale,
+                preserved = e.plans.filter { it.done == null && it !in stale },
             )
         return e.copy(
             answer = newKey,
@@ -271,18 +274,48 @@ object Corrections {
 
 object Cut {
     // 输入为实际保存的音频时间，不允许跨过暂停、撤权或录制中断形成的缺口。
-    fun window(at: Long, duration: Long, gaps: List<Long> = emptyList(), extend: Long = 0): Clip {
+    fun segment(at: Long, duration: Long, gaps: List<Long>, part: Int? = null): Clip {
         val t = at.coerceIn(0, duration)
-        val lo = gaps.filter { it <= t }.maxOrNull() ?: 0L
-        val hi = gaps.filter { it > t }.minOrNull() ?: duration
-        return Clip(max(lo, t - 60000 - extend.coerceIn(0, duration)), min(hi, t + 30000))
+        val points = gaps.filter { it in 0..duration }.sorted()
+        val lo =
+            points
+                .filterIndexed { i, k -> k < t || k == t && i < (part ?: points.size) }
+                .maxOrNull() ?: 0L
+        val hi =
+            points
+                .filterIndexed { i, k -> k > t || k == t && i >= (part ?: points.size) }
+                .minOrNull() ?: duration
+        return Clip(lo, hi)
     }
 
-    fun merge(clips: List<Clip>): List<Clip> {
+    fun window(
+        at: Long,
+        duration: Long,
+        gaps: List<Long> = emptyList(),
+        extend: Long = 0,
+        mark: ClassMarker? = null,
+    ): Clip {
+        val t = at.coerceIn(0, duration)
+        val segment = segment(t, duration, gaps, mark?.part)
+        val custom = mark?.selection
+        if (
+            custom != null &&
+                custom.start in segment.start..t &&
+                custom.end in t..segment.end &&
+                custom.length in 1..600000
+        )
+            return custom
+        return Clip(
+            max(segment.start, t - 60000 - extend.coerceIn(0, 510000)),
+            min(segment.end, t + 30000),
+        )
+    }
+
+    fun merge(clips: List<Clip>, gaps: List<Long> = emptyList()): List<Clip> {
         val result = mutableListOf<Clip>()
         for (c in clips.filter { it.length > 0 }.sortedBy { it.start }) {
             val prev = result.lastOrNull()
-            if (prev != null && prev.end >= c.start)
+            if (prev != null && prev.end >= c.start && c.start !in gaps)
                 result[result.lastIndex] = prev.copy(end = max(prev.end, c.end))
             else result.add(c)
         }
@@ -290,8 +323,11 @@ object Cut {
     }
 
     fun forEntry(e: Entry, l: Lecture): Clip =
-        window(e.anchor.markMs, l.duration, l.gaps, e.anchor.extendMs)
+        window(e.anchor.markMs, l.duration, l.gaps, e.anchor.extendMs, e.anchor.classroom)
 
     fun forLecture(items: List<Entry>, l: Lecture) =
-        merge(items.filter { it.accessible && it.anchor.recording == l.id }.map { forEntry(it, l) })
+        merge(
+            items.filter { it.accessible && it.anchor.recording == l.id }.map { forEntry(it, l) },
+            l.gaps,
+        )
 }

@@ -18,7 +18,7 @@ const template = await readFile(new URL('./sw.template.js', import.meta.url), 'u
 const app = files.filter(
   (f) =>
     !f.startsWith('pack/') ||
-    ['pack/flight.png', 'pack/display.ttf', 'pack/version.txt'].includes(f),
+    ['pack/flight.png', 'pack/display.ttf', 'pack/version.txt', 'pack/NOTICE.txt'].includes(f),
 )
 const extras = files.filter((f) => !app.includes(f))
 // Include the required/optional grouping as well as all file hashes in the cache identifier.

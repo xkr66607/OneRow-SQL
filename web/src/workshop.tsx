@@ -1,4 +1,4 @@
-import { useEffect, useState, useRef } from 'react'
+import { lazy, useEffect, useState, useRef } from 'react'
 import {
   ArrowRight,
   ArrowUpRight,
@@ -12,7 +12,10 @@ import {
   Layers,
 } from 'lucide-react'
 import { useApp, Title, Modal, Banner, download, errorText, usePrevent } from './ui.tsx'
-import { stamp, location, sentences } from './model.ts'
+import { load } from './storage.ts'
+import { Folio, OpenQuestion, EvidenceTrack, jumpTo } from './reader.tsx'
+import { focusOf } from './reading.ts'
+import { stamp, location, sentences, type Entry } from './model.ts'
 import { Original } from './media.tsx'
 import { catalog, nearby, topicBy } from './catalog.ts'
 import { useStudy } from './campus.tsx'
@@ -42,7 +45,8 @@ import {
   type Pin,
 } from './studio.ts'
 
-type Change = (patch: Partial<Project>) => Promise<boolean>
+const Manuscript = lazy(() => import('./manuscript.tsx'))
+type Change = (patch: Partial<Project>, added?: Entry[]) => Promise<boolean>
 type Pad = { p: Project; put: Change }
 function Write({
   name,
@@ -103,7 +107,12 @@ function WorkList() {
         title="学习项目"
         back="today"
         subtitle="选一件现在要做的事。可以随时离开，下次从这里继续。"
-      />
+      >
+        <button className="outline" onClick={() => go('studio')}>
+          共读与接力
+          <ArrowUpRight />
+        </button>
+      </Title>
       <div className="project-options">
         {(Object.keys(labels) as Activity[]).map((kind, i) => {
           const meta = pathInfo[kind]
@@ -637,10 +646,23 @@ function RoundEditor({ p, put }: Pad) {
           ? addRound(p, r)
           : {
               ...p,
-              rounds: p.rounds.map((row, i) => (i === edit ? r : row)),
+              focus: r.id,
+              rounds: p.rounds.map((row, i) =>
+                i === edit
+                  ? {
+                      ...r,
+                      edition: crypto.randomUUID(),
+                      citation:
+                        r.ref?.id === row.ref?.id && r.ref?.segment === row.ref?.segment
+                          ? r.citation
+                          : undefined,
+                    }
+                  : row,
+              ),
               draft: createProject(p.kind).draft,
             }
       if (await put(updated)) {
+        if (research) jumpTo('#current-evidence')
         notice(research ? '已放入证据表' : '已保存第 ' + updated.rounds.length + ' 次尝试')
       }
     } catch (e) {
@@ -649,112 +671,134 @@ function RoundEditor({ p, put }: Pad) {
       wait(false)
     }
   }
+  const [form, showForm] = useState(!p.sources?.length || !!r.body || !!r.family || !!r.ref)
   return (
     <>
-      <h2>
-        {research
-          ? edit >= 0
-            ? '编辑第 ' + (edit + 1) + ' 条依据'
-            : '添加一条依据'
-          : '第 ' + (p.rounds.length + 1) + ' 次尝试'}
-      </h2>
-      <PinPicker r={r} owner={p.id} choose={(ref) => set({ ref })} />
-      {research ? (
+      {research && (
         <>
-          <div className="form2">
+          <Folio p={p} put={put} />
+          <button
+            className="link capture-toggle"
+            aria-expanded={form}
+            onClick={() => showForm(!form)}
+          >
+            {form ? '收起手记' : '手动记一条依据'}
+          </button>
+        </>
+      )}
+      {(!research || form) && (
+        <section className="stack record-entry">
+          <h2>
+            {research
+              ? edit >= 0
+                ? '编辑第 ' + (edit + 1) + ' 条依据'
+                : '添加一条依据'
+              : '第 ' + (p.rounds.length + 1) + ' 次尝试'}
+          </h2>
+          <PinPicker r={r} owner={p.id} choose={(ref) => set({ ref })} />
+          {research ? (
+            <>
+              <div className="form2">
+                <Write
+                  name="上游来源"
+                  hint="转述同一封信请用同一名称"
+                  v={r.family}
+                  write={(family) => set({ family })}
+                />
+                <Pick
+                  name="材料范围"
+                  value={r.extent}
+                  options={['原句', '全文', '仅摘要', '转述', '实测记录']}
+                  onChange={(extent) => set({ extent })}
+                />
+              </div>
+              <Write
+                name="对象与方法"
+                hint="谁、在什么条件下、怎样得出"
+                v={r.method}
+                write={(method) => set({ method })}
+              />
+            </>
+          ) : (
             <Write
-              name="上游来源"
-              hint="转述同一封信请用同一名称"
-              v={r.family}
-              write={(family) => set({ family })}
+              name="本次条件"
+              hint="如 第 6 小节 · 每分钟 80 拍，或相同测试输入"
+              v={r.condition}
+              write={(condition) => set({ condition })}
             />
-            <Pick
-              name="材料范围"
-              value={r.extent}
-              options={['原句', '全文', '仅摘要', '转述', '实测记录']}
-              onChange={(extent) => set({ extent })}
-            />
-          </div>
+          )}
           <Write
-            name="对象与方法"
-            hint="谁、在什么条件下、怎样得出"
-            v={r.method}
-            write={(method) => set({ method })}
+            name={research ? '证据摘记' : '本次作品或观察'}
+            hint={
+              research
+                ? '原句或观察事实，可用上面的本机引用代替。'
+                : '输入、输出、实验读数、动作或片段说明。不需要开放麦克风。'
+            }
+            v={r.body}
+            max={2000}
+            lines={3}
+            write={(body) => set({ body })}
           />
-        </>
-      ) : (
-        <Write
-          name="本次条件"
-          hint="如 第 6 小节 · 每分钟 80 拍，或相同测试输入"
-          v={r.condition}
-          write={(condition) => set({ condition })}
-        />
-      )}
-      <Write
-        name={research ? '证据摘记' : '本次作品或观察'}
-        hint={
-          research
-            ? '原句或观察事实，可用上面的本机引用代替。'
-            : '输入、输出、实验读数、动作或片段说明。不需要开放麦克风。'
-        }
-        v={r.body}
-        max={2000}
-        lines={3}
-        write={(body) => set({ body })}
-      />
-      <Write
-        name={research ? '这条材料能说明什么' : '本次自评'}
-        hint={research ? '区分原作者观点和你的推断。' : '先写下自己的判断，再看和上次的区别。'}
-        v={r.review}
-        max={2000}
-        lines={2}
-        write={(review) => set({ review })}
-      />
-      {research ? (
-        <div className="form2">
-          <Pick
-            name="与假设的关系"
-            value={r.stance}
-            options={['待判断', '支持', '反例', '补充', '存在分歧']}
-            onChange={(stance) => set({ stance })}
+          <Write
+            name={research ? '这条材料能说明什么' : '本次自评'}
+            hint={research ? '区分原作者观点和你的推断。' : '先写下自己的判断，再看和上次的区别。'}
+            v={r.review}
+            max={2000}
+            lines={2}
+            write={(review) => set({ review })}
           />
-          <Write name="局限" hint="还缺什么信息" v={r.limit} write={(limit) => set({ limit })} />
-        </div>
-      ) : (
-        <>
-          <label className="toggle">
-            <input
-              type="checkbox"
-              checked={r.uncertain}
-              onChange={(e) => set({ uncertain: e.target.checked })}
-            />
-            有噪声、遮挡或记录不完整
-          </label>
-          <label className="toggle">
-            <input
-              type="checkbox"
-              checked={r.help}
-              onChange={(e) => set({ help: e.target.checked })}
-            />
-            看过示范或得到提示
-          </label>
-        </>
+          {research ? (
+            <div className="form2">
+              <Pick
+                name="与假设的关系"
+                value={r.stance}
+                options={['待判断', '支持', '反例', '补充', '存在分歧']}
+                onChange={(stance) => set({ stance })}
+              />
+              <Write
+                name="局限"
+                hint="还缺什么信息"
+                v={r.limit}
+                write={(limit) => set({ limit })}
+              />
+            </div>
+          ) : (
+            <>
+              <label className="toggle">
+                <input
+                  type="checkbox"
+                  checked={r.uncertain}
+                  onChange={(e) => set({ uncertain: e.target.checked })}
+                />
+                有噪声、遮挡或记录不完整
+              </label>
+              <label className="toggle">
+                <input
+                  type="checkbox"
+                  checked={r.help}
+                  onChange={(e) => set({ help: e.target.checked })}
+                />
+                看过示范或得到提示
+              </label>
+            </>
+          )}
+          {!p.goal.trim() && <small>先在上方写下本次要解决的问题。</small>}
+          <button
+            className="primary"
+            disabled={
+              busy ||
+              restricted ||
+              !p.goal.trim() ||
+              (!r.ref && !r.body.trim()) ||
+              (!research && (!r.condition.trim() || !r.review.trim()))
+            }
+            onClick={store}
+          >
+            <Check />
+            {research ? (edit < 0 ? '加入证据表' : '保存依据修改') : '保存这次尝试'}
+          </button>
+        </section>
       )}
-      {!p.goal.trim() && <small>先在上方写下本次要解决的问题。</small>}
-      <button
-        className="primary"
-        disabled={
-          busy ||
-          restricted ||
-          !p.goal.trim() ||
-          (!r.ref && !r.body.trim()) ||
-          (!research && (!r.condition.trim() || !r.review.trim()))
-        }
-        onClick={store}
-      >
-        <Check />
-        {research ? (edit < 0 ? '加入证据表' : '保存依据修改') : '保存这次尝试'}
-      </button>
       {research && (
         <Evidence
           p={p}
@@ -765,8 +809,9 @@ function RoundEditor({ p, put }: Pad) {
               !window.confirm('用这条材料替换当前编辑草稿？原有依据仍保留。')
             )
               return
-            await put({ draft: p.rounds[i] })
-            document.querySelector('.reference-picker')?.scrollIntoView({ block: 'center' })
+            showForm(true)
+            if (await put({ draft: p.rounds[i], focus: p.rounds[i].id }))
+              jumpTo('.record-entry', false)
           }}
         />
       )}
@@ -889,7 +934,9 @@ function Evidence({ p, put, edit }: Pad & { edit: (i: number) => void }) {
   const current = b < 0 ? p.rounds.length - 1 : b
   const left = p.rounds[a],
     right = p.rounds[current]
-  const { lib } = useApp()
+  const { lib, notice } = useApp()
+  const active = focusOf(p)
+  const withdrawn = p.rounds.some((r) => r.ref && !lookup(lib.entries, r.ref))
   const stale = !!left && !!right && [left, right].some((r) => r.ref && !lookup(lib.entries, r.ref))
   return (
     <>
@@ -899,6 +946,7 @@ function Evidence({ p, put, edit }: Pad & { edit: (i: number) => void }) {
             <h2>证据表 · {p.rounds.length}</h2>
             <small>逐条核对</small>
           </div>
+          <EvidenceTrack p={p} put={put} />
           {p.rounds.length >= 2 && (
             <>
               <div className="form2">
@@ -937,44 +985,56 @@ function Evidence({ p, put, edit }: Pad & { edit: (i: number) => void }) {
             </>
           )}
           <div className="evidence-list">
-            {p.rounds.map((r, i) => (
-              <article className="evidence-entry" key={r.id}>
-                <h3>
-                  材料 {i + 1} · {r.stance}
-                </h3>
-                <small>
-                  {r.extent} · {r.family || '上游待查'} · {stamp(r.at)}
-                </small>
-                {r.ref && <PinView pin={r.ref} owner={p.id} />}
-                {r.body && <blockquote>{r.body}</blockquote>}
-                <p>方法　{r.method || '未记录'}</p>
-                <p>判断　{r.review || '待补充'}</p>
-                <p>局限　{r.limit || '待查'}</p>
-                <div className="row wrap">
-                  <button className="link" onClick={() => edit(i)}>
-                    编辑材料 {i + 1}
-                  </button>
-                  <button
-                    className="link danger"
-                    onClick={async () => {
-                      if (!window.confirm('从证据表移除这条记录？原件不受影响。')) return
-                      first(0)
-                      second(-1)
-                      await put({
-                        rounds: p.rounds.filter((x) => x.id !== r.id),
-                        ...(p.draft.id === r.id ? { draft: createProject(p.kind).draft } : {}),
-                      })
-                    }}
+            {p.rounds.map(
+              (r, i) =>
+                r === active && (
+                  <article
+                    id="current-evidence"
+                    tabIndex={-1}
+                    className="evidence-entry"
+                    key={r.id}
                   >
-                    移除
-                  </button>
-                </div>
-              </article>
-            ))}
+                    <h3>
+                      材料 {i + 1} · {r.stance}
+                    </h3>
+                    <small>
+                      {r.extent} · {r.family || '上游待查'} · {stamp(r.at)}
+                    </small>
+                    {r.ref && <PinView pin={r.ref} owner={p.id} />}
+                    {r.body && <blockquote>{r.body}</blockquote>}
+                    <p className="constraint">局限　{r.limit || '暂未说明还缺什么'}</p>
+                    {r.method && <p>方法　{r.method}</p>}
+                    <p>判断　{r.review || '待补充'}</p>
+                    <OpenQuestion p={p} put={put} active={r} />
+                    <div className="row wrap">
+                      <button className="link" onClick={() => edit(i)}>
+                        编辑材料 {i + 1}
+                      </button>
+                      <button
+                        className="link danger"
+                        onClick={async () => {
+                          if (!window.confirm('从证据表移除这条记录？原件不受影响。')) return
+                          first(0)
+                          second(-1)
+                          await put({
+                            rounds: p.rounds.filter((x) => x.id !== r.id),
+                            ...(p.draft.id === r.id ? { draft: createProject(p.kind).draft } : {}),
+                          })
+                        }}
+                      >
+                        移除
+                      </button>
+                    </div>
+                  </article>
+                ),
+            )}
           </div>
         </>
       )}
-      <h2>验证与反思</h2>
+      {!active && <OpenQuestion p={p} put={put} />}
+      <h2 id="check-evidence" tabIndex={-1}>
+        验证与反思
+      </h2>
       <Write
         name="我的解释"
         v={p.insight}
@@ -1035,16 +1095,10 @@ function Evidence({ p, put, edit }: Pad & { edit: (i: number) => void }) {
           <p>{x.outcome}</p>
         </div>
       ))}
-      <Write
-        name="尚未解决的问题"
-        v={p.next}
-        lines={2}
-        max={2000}
-        write={(next) => put({ next })}
-      />
+
       <button
         className="outline"
-        disabled={!p.goal.trim()}
+        disabled={!p.goal.trim() || withdrawn}
         onClick={() => {
           accept(false)
           show(true)
@@ -1053,7 +1107,10 @@ function Evidence({ p, put, edit }: Pad & { edit: (i: number) => void }) {
         <Download />
         预览研究提纲
       </button>
-      {preview && (
+      {withdrawn && (
+        <Banner tone="warn">旧引用已失效。请在研究与写作中按段核对，移除失效引用后再导出。</Banner>
+      )}
+      {preview && !withdrawn && (
         <Modal title="核对导出内容" onClose={() => show(false)} wide>
           <p>
             仅下载到本机，材料只列序号、范围与关系。导出文件是明文。请逐行检查本人输入是否含有受限内容。
@@ -1066,7 +1123,25 @@ function Evidence({ p, put, edit }: Pad & { edit: (i: number) => void }) {
           <button
             className="primary"
             disabled={!ok}
-            onClick={() => {
+            onClick={async () => {
+              try {
+                const latest = await load()
+                const current = latest.projects.list.find((v) => v.id === p.id)
+                if (
+                  !current ||
+                  latest.rev !== lib.rev ||
+                  current.archived ||
+                  current.rounds.some((r) => r.ref && !lookup(latest.entries, r.ref)) ||
+                  report(current) !== report(p)
+                ) {
+                  show(false)
+                  notice('原件或提纲已变化，请重新打开后核对。')
+                  return
+                }
+              } catch {
+                notice('无法确认当前授权，未导出。')
+                return
+              }
               download(
                 new Blob([report(p)], { type: 'text/markdown;charset=utf-8' }),
                 '拾问-研究提纲.md',
@@ -1150,7 +1225,10 @@ function ReadingChoice({ p }: { p: Project }) {
             <button
               className="primary"
               onClick={async () => {
-                if (await link(p.id, p.origin)) void enter(topicBy(topic)!)
+                if (
+                  await link(p.id, p.kind === 'research' ? (focusOf(p)?.ref ?? p.origin) : p.origin)
+                )
+                  void enter(topicBy(topic)!)
               }}
             >
               去补学 <ArrowRight />
@@ -1166,7 +1244,7 @@ function ReadingChoice({ p }: { p: Project }) {
   )
 }
 function PadPage({ initial }: { initial: Project }) {
-  const { lib, save, go, notice } = useApp()
+  const { lib, save, go, notice, route } = useApp()
   const { add } = useProject()
   const [p, set] = useState(initial)
   const [status, state] = useState('已存本机')
@@ -1176,7 +1254,7 @@ function PadPage({ initial }: { initial: Project }) {
   const failed = useRef(false)
   const row = lib.projects.list.find((v) => v.id === p.id)
   usePrevent(problem ? '当前修改未保存，确定放弃本页修改？' : '')
-  const put: Change = async (patch) => {
+  const put: Change = async (patch, added = []) => {
     const draft = { ...current.current, ...patch }
     set(draft)
     current.current = draft
@@ -1188,7 +1266,7 @@ function PadPage({ initial }: { initial: Project }) {
         throw Error('项目有变化。已保留输入，请另存副本。')
       const projects = saveProject(d.projects, draft)
       revision.current = projects.list[0].updated
-      return { ...d, projects }
+      return { ...d, projects, entries: added.length ? [...added, ...d.entries] : d.entries }
     })
     if (!ok) {
       failed.current = true
@@ -1220,6 +1298,23 @@ function PadPage({ initial }: { initial: Project }) {
   useEffect(() => {
     if (!row) state('此项目已移除')
   }, [row])
+  if (route === 'manuscript')
+    return (
+      <>
+        {problem && (
+          <Banner tone="bad">
+            修改未保存。请核对空间和其他窗口后复制保留输入。
+            <button
+              className="link"
+              onClick={() => add({ ...p, id: crypto.randomUUID(), created: Date.now() })}
+            >
+              另存项目副本
+            </button>
+          </Banner>
+        )}
+        <Manuscript p={p} status={status} put={put} />
+      </>
+    )
   return (
     <>
       <div className="project-heading">
@@ -1249,9 +1344,23 @@ function PadPage({ initial }: { initial: Project }) {
         </Banner>
       )}
       <div className="homegrid studio-grid">
-        <section className="sheet stack project-pad">
+        <section
+          className={'sheet stack project-pad' + (p.kind === 'research' ? ' research-desk' : '')}
+        >
           <fieldset disabled={p.archived} className="stack">
             <Write name={goal} hint={hint} v={p.goal} write={(goal) => put({ goal })} />
+            {p.kind === 'research' && (
+              <button
+                className="outline"
+                disabled={problem}
+                onClick={async () => {
+                  if (await put({})) go('manuscript/' + p.id)
+                }}
+              >
+                <BookOpen />
+                研究与写作 <ArrowRight />
+              </button>
+            )}
             {p.kind === 'memory' ? (
               <Memory p={p} put={put} />
             ) : p.kind === 'skill' ? (

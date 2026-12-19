@@ -44,7 +44,7 @@ const response = z.object({
 export type ResponseData = z.infer<typeof response>
 export async function ask(
   config: Server,
-  mode: Mode,
+  mode: Mode | 'translate',
   question: string,
   sources: Quote[],
   signal: AbortSignal,

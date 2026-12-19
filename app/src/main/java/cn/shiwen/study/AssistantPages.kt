@@ -236,6 +236,8 @@ fun Conversation(vm: StudyModel, s: Shelf, e: Entry) {
             Caption("${e.course} · v${e.version}")
             Link("回到原文") { vm.go(Place.SOURCE, e.id) }
         }
+        if (!e.hidden && !e.reviewSource && !sending && !external)
+            Link("本机分步辅导 · 不用配置") { vm.go(Place.GUIDE, e.id) }
         if (e.protected) Notice("这条疑问只能在本机学习。", tone = Sand, icon = Icons.Outlined.Lock)
         else if (p.enabled) {
             Row(horizontalArrangement = Arrangement.spacedBy(9.dp)) {

@@ -1,12 +1,16 @@
 # 拾问网页版
 
-[公开网页](https://xkr66607.github.io/OneRow-SQL/) · [预构建静态包](https://github.com/xkr66607/OneRow-SQL/releases/download/shiwen-v1.0.0-beta.3/Shiwen-Web-1.0.0-beta.3.zip) · [这版的验收记录](beta3/validation.md) · [网关接入](model-service.md)
+[公开网页](https://xkr66607.github.io/OneRow-SQL/) · [预构建静态包](https://github.com/xkr66607/OneRow-SQL/releases/download/shiwen-v1.0.0-beta.4/Shiwen-Web-1.0.0-beta.4.zip) · [这版的验收记录](beta4/validation.md) · [网关接入](model-service.md)
+
+## 先按任务找入口
+
+工具栏或 Ctrl+K 打开[全部工具](https://xkr66607.github.io/OneRow-SQL/#/tools)。找短课用「互动短课」。按章节刷题进[公共资料](https://xkr66607.github.io/OneRow-SQL/#/resources)，校内入口在[跨库找资料](https://xkr66607.github.io/OneRow-SQL/#/sources)里登记。查自己的笔记和字幕请用[找回原句](https://xkr66607.github.io/OneRow-SQL/#/recall)。[任务入口与保存范围](beta4/coverage.md)
 
 ## 不带课件时
 
 在[今日学习](https://xkr66607.github.io/OneRow-SQL/#/today)直接开课。手机点科目切换首节，桌面常驻课程入口。想优先记疑问，在首页底部切换到「任务优先」。[学习项目](https://xkr66607.github.io/OneRow-SQL/#/projects)可直接开始空间回忆、记录两次尝试或对照证据。资料详情中也有「用这份资料继续」。
 
-[试一个真实任务](beta3/review.md) · [应用、题库与备份边界](beta3/data.md)
+[试一个真实任务](beta4/review.md) · [应用、题库与备份边界](beta4/data.md)
 
 ## 只换设备学一门课
 
@@ -21,13 +25,13 @@
 1. 找一份获准使用的多页讲义，把课程和主题写清楚。翻到对应页，拖出选区，必要时旋转或重选。文字型 PDF 可提取本页文字，扫描件走本地识别。检查数字和单位后再保存。关闭「保留原图」或「保留整份 PDF」后只保留所选文字，无法回到图片位置。
 2. 选择提问、摘录、挖空或遮挡。答题需要的材料和想遮住的部分可以来自不同选区。只有自己确认过的原词适合做精确匹配。开放问题以学生自评为准。
 3. 从资料库找回原文。原题使用过提示时，第二天从「今日复习」进入，先独立作答，按需要再查看提示或原文。准备换题时可以手写情境，连接模型后也可以请求练习草稿。检查题目、条件和参考答案后方能关联。
-4. 课上录音需要事先获得许可。建议保持页面在前台，单段最多约 60 分钟或 50 MiB。「刚刚没听懂」记录相对时间，保存后可回听前 60 秒、后 30 秒内的实际片段。未授权可直接改用文字。网页没有安卓的普通话片段转写，网页关闭或被系统回收前请先结束并保存。
+4. 课上录音需要事先获得许可。建议保持页面在前台，单段最多约 60 分钟或 50 MiB。「刚刚没听懂」记录相对时间，保存后可回听前 60 秒、后 30 秒内的实际片段。未授权可直接改用文字。保存后可在标记处转写普通话并回听。切后台或麦克风中断会提示缺口，请返回前台按提示继续。关闭前请结束并保存。
 
 ![电脑浏览器内的选区识别和用户校对](beta2/web-select.png)
 
 ## 离线与更新
 
-首次联网打开 [设置与隐私](https://xkr66607.github.io/OneRow-SQL/#/settings)，点「准备离线包」。等待「当前版本的页面、OCR 和 PDF 资源已存到本浏览器」，再断网刷新。下载失败时检查空闲空间和站点权限，重试会补齐缺少的文件。模型网关仍需能连通。
+首次联网打开 [设置与隐私](https://xkr66607.github.io/OneRow-SQL/#/settings)，如只需阅读和 OCR，点「只准备识字与阅读」。如需本机视频与课堂普通话转写，点「准备离线包」，完整包多下载约 48 MB。等待「当前版本的页面、OCR 和 PDF 资源已存到本浏览器」，再断网刷新。下载失败时检查空闲空间和站点权限，重试会补齐缺少的文件。模型网关仍需能连通。
 
 生产包使用相对地址与哈希路由。Service Worker 只缓存发布时列出的同站静态文件，按站点路径和构建版本区分。新版本准备好后，先保存手头内容并关闭本站所有标签页，再联网重开，在「设置与隐私」底部确认版本。新版按 SHA-256 逐份检查旧缓存，只复用内容一致的离线文件。若设备空间不足或文件有变化，点「准备离线包」补齐。网页不会为了更新在后台自动下载整套识别模型。不要通过清除站点数据来更新，否则可能丢失资料。
 
@@ -45,9 +49,13 @@
 
 这是一次性迁移。手机后续改动、删除和停用不会远程影响网页副本。网页也不会回写手机。确认导入结果后，妥善保管明文导出件。
 
+## 同伴共读和跨端接力
+
+[共读与接力](https://xkr66607.github.io/OneRow-SQL/#/studio)需要[自建服务](beta4/studio.md)。普通本机资料不会自动上传。服务端可以读取房间里共同使用的正文，私人接力稿采用另一套权限和恢复码。课堂录音、保密夹和原视频都不随接力走。
+
 ## 网页换浏览器或电脑
 
-- 在「设置与隐私 → 备份与恢复」设置 8 到 128 个字符的密码，下载 `.shiwen`。备份包含已保存的附件、录音、问答、笔记、答卷、计划，也包含标为仅本机的项目。备份操作本身会在所选保存位置创建副本。它不带走模型服务口令，不包含尚未保存的临时录音或尚未提交的页面输入。
+- 在「设置与隐私 → 备份与恢复」设置 8 到 128 个字符的密码，下载 `.shiwen`。备份包含已保存的附件、录音、问答、笔记、答卷、计划，也包含标为仅本机的项目。备份操作本身会在所选保存位置创建副本。原视频与视频的本机副本、校内入口与书签索引、保密夹和独立服务登录信息不随这份备份走。恢复视频项目后需要重新选择原视频。它不带走模型服务口令，不包含尚未保存的临时录音或尚未提交的页面输入。
 - 备份上限为 90 MiB。浏览器本地使用 PBKDF2-SHA256 派生密钥和 AES-256-GCM 加密验证。密码无法找回。重要数据要先在另一个个人浏览器配置里检查能否解密、翻页和回听，再处理旧设备。
 - 选择 `.shiwen` 后先预览，再合并。相同记录跳过，编号相同但内容有差异的另存为已存档副本。密码错误或文件损坏不会继续写入。并发标签页发生版本冲突时，先核对另一页已保存的内容再决定如何合并。
 - 未单独加密的日常数据库与加密导出文件分开。浏览器配置、协议、域名、端口和页面路径都影响资料库位置。路径命名只能避免意外混用，不能隔离同一来源的其他脚本。团队处理真实材料时请使用专用可信来源，保留原件。
@@ -81,14 +89,14 @@ python -m venv work/web-qa
 .\work\web-qa\Scripts\python.exe web/tests/bridge.py
 ```
 
-要验证升级，先构建网页。下面的脚本自行在本机启动临时静态站点，先留一条疑问并下载离线包，再让新版接管，断网后检查版本和原记录。它还会在隔离的测试浏览器里放入一份内容错误的缓存，验证只补齐缺失文件。默认模拟两代构建，也可给 `--prior` 传入本项目受信任的 [Beta 2.1 网页包](https://github.com/xkr66607/OneRow-SQL/releases/download/shiwen-v1.0.0-beta.2.1/Shiwen-Web-1.0.0-beta.2.1.zip) 进行实测。
+要验证升级，先构建网页。下面的脚本自行在本机启动临时静态站点，先留一条疑问并下载离线包，再让新版接管，断网后检查版本和原记录。它还会在隔离的测试浏览器里放入一份内容错误的缓存，验证只补齐缺失文件。默认模拟两代构建，也可给 `--prior` 传入本项目受信任的 [Beta 3 网页包](https://github.com/xkr66607/OneRow-SQL/releases/download/shiwen-v1.0.0-beta.3/Shiwen-Web-1.0.0-beta.3.zip) 进行实测。
 
 ```powershell
 .\work\web-qa\Scripts\python.exe web/tests/upgrade.py
-.\work\web-qa\Scripts\python.exe web/tests/upgrade.py --channel msedge --prior outputs/Shiwen-Web-1.0.0-beta.2.1.zip
+.\work\web-qa\Scripts\python.exe web/tests/upgrade.py --channel msedge --prior outputs/Shiwen-Web-1.0.0-beta.3.zip
 ```
 
-想复测短课、学习项目、单课文件和跨标签页授权，可按[本轮说明](beta3/validation.md)运行四个脚本。
+想复测短课、学习项目、单课文件和跨标签页授权，可按[本轮说明](beta4/validation.md)选择对应的脚本。
 
 额外的真实模型用例需要已经启动 Ollama 并安装所选模型。它只使用本机网页、临时端口和随机网关口令，检查点击确认前没有模型请求、选句范围、存疑记录与刷新后口令失效。
 
@@ -98,7 +106,7 @@ python -m venv work/web-qa
 
 ## 托管静态文件
 
-`npm --prefix web run build` 会校验 OCR 资源、准备字库与工作线程，生成 `web/dist`。也可以解压 [该版本静态包](https://github.com/xkr66607/OneRow-SQL/releases/download/shiwen-v1.0.0-beta.3/Shiwen-Web-1.0.0-beta.3.zip)，在解压目录运行 `python -m http.server 8080 --bind 127.0.0.1`，然后访问 [127.0.0.1 端口 8080](http://127.0.0.1:8080/)。不要用 `file://` 打开。
+`npm --prefix web run build` 会校验 OCR 资源、准备字库与工作线程，生成 `web/dist`。也可以解压 [该版本静态包](https://github.com/xkr66607/OneRow-SQL/releases/download/shiwen-v1.0.0-beta.4/Shiwen-Web-1.0.0-beta.4.zip)，在解压目录运行 `python -m http.server 8080 --bind 127.0.0.1`，然后访问 [127.0.0.1 端口 8080](http://127.0.0.1:8080/)。不要用 `file://` 打开。
 
 发布使用 HTTPS 静态站点。仅发布 `web/dist` 下的文件和目录，包含 `.nojekyll`、`sw.js`、`assets/`、`pack/` 和许可说明。确认 `.mjs` 以 JavaScript MIME 类型提供。仓库采用 [GitHub Pages 分支发布](https://docs.github.com/en/pages/getting-started-with-github-pages/configuring-a-publishing-source-for-your-github-pages-site)，源为 `gh-pages` 分支根目录。`main` 存放源码，推送 `main` 不会自动替换网页。静态站点不运行 Node 网关。
 

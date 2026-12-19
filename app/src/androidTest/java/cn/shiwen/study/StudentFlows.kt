@@ -78,7 +78,7 @@ class StudentFlows {
 
     @Test
     fun transferIsReviewedThenTestedWithoutRevealingTheKey() {
-        hit("用我的资料提问")
+        hit("拍照提问")
         hit("文字挖空")
         visible("想遮住的原词")
         fill(0, "物理")
@@ -173,7 +173,7 @@ class StudentFlows {
 
     @Test
     fun handwrittenWorkSurvivesDraftSubmissionAndDeletesWithItsOwner() {
-        hit("用我的资料提问")
+        hit("拍照提问")
         hit("文字挖空")
         visible("想遮住的原词")
         hit("提问")
@@ -203,7 +203,7 @@ class StudentFlows {
 
     @Test
     fun multipleCoveredRegionsRemainHiddenUntilReveal() {
-        hit("用我的资料提问")
+        hit("拍照提问")
         hit("文字挖空")
         visible("想遮住的原词")
         hit("手写")
@@ -240,6 +240,48 @@ class StudentFlows {
         hit("提交作答")
         visible("看过讲解")
         assertEquals(Aid.EXAMPLE, store.shelf.value.items.first().attempts.single().submitted.help)
+    }
+
+    @Test
+    fun clozeRewriteDoesNotCreditAnIndependentAnswer() {
+        hit("拍照提问")
+        hit("文字挖空")
+        visible("想遮住的原词")
+        fill(0, "实验记录")
+        fill(1, "发射功率是43 mW。接收端是另一台设备。")
+        fill(2, "mW")
+        hit("保存并继续学习")
+        hit("先自己试试")
+        app.onAllNodes(hasText("mW", true)).assertCountEquals(0)
+        fill(0, "MW")
+        hit("提交作答")
+        visible("结果有误")
+        val original = store.shelf.value.real.single { it.id !in before }
+        assertEquals(1, original.attempts.size)
+        hit("遮住原词再写一次")
+        visible("当场订正")
+        app.onAllNodes(hasText("MW", true)).assertCountEquals(0)
+        app.onAllNodes(hasText("mW", true)).assertCountEquals(0)
+        fill(0, "m W")
+        hit("核对订正")
+        visible("仍有差别")
+        fill(0, "mW")
+        hit("核对订正")
+        visible("本次订正相符")
+        assertEquals(original, store.shelf.value.entry(original.id))
+        hit("回到疑问")
+        hit("再次自测")
+        visible("我的答案")
+        app.onAllNodes(hasText("MW", true)).assertCountEquals(0)
+        app.onAllNodes(hasText("mW", true)).assertCountEquals(0)
+        fill(0, "mW")
+        hit("提交作答")
+        visible("结果正确")
+        visible("对照上次错误")
+        visible("上次写成　MW")
+        visible("本次作答　mW")
+        visible("原题复测")
+        assertEquals(2, store.shelf.value.entry(original.id)!!.attempts.size)
     }
 
     @Test
@@ -400,7 +442,7 @@ class StudentFlows {
 
     @Test
     fun offlineClozeCreationRetryAndCorrection() {
-        hit("用我的资料提问")
+        hit("拍照提问")
         hit("文字挖空")
         visible("想遮住的原词")
         fill(0, "离线课堂")

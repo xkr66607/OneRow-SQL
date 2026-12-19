@@ -61,7 +61,7 @@ enum class Reflection(val label: String) {
 
 enum class Origin(val label: String) {
     ERROR("错题复习"),
-    RETEST("换题复测"),
+    RETEST("后续复测"),
     PERSONAL("手动安排"),
     STAR("我的收藏"),
 }
@@ -106,6 +106,17 @@ data class Anchor(
     val selected: String = "",
     val masks: List<Box> = emptyList(),
     val fileLabel: String = "",
+    val classroom: ClassMarker? = null,
+)
+
+@Serializable
+data class ClassMarker(
+    val type: String = "疑问",
+    val speaker: String = "",
+    val chapter: String = "",
+    val part: Int? = null,
+    val selection: Clip? = null,
+    val quotes: List<Extract> = emptyList(),
 )
 
 @Serializable
@@ -189,6 +200,8 @@ data class Revision(
     val grades: Map<String, Grade> = emptyMap(),
     val invalidated: Boolean = false,
     val message: String = "",
+    val withdrawn: List<Plan> = emptyList(),
+    val preserved: List<Plan> = emptyList(),
 )
 
 @Serializable
@@ -226,6 +239,10 @@ data class Entry(
     val reviewSource: Boolean = false,
     val transfer: Transfer? = null,
     val privacyEpoch: Long = 0,
+    val movie: MovieAnchor? = null,
+    val ink: InkBook? = null,
+    val permit: RecallPermit? = null,
+    val guidance: List<Guidance> = emptyList(),
 ) {
     val accessible
         get() = status == SourceStatus.LOCAL && blockedBy.isEmpty()
@@ -331,6 +348,8 @@ data class Profile(
     val demoReport: String = "",
     val enabled: Boolean = false,
     val recent: String = "",
+    val toolPins: List<String> = emptyList(),
+    val resourceIndex: ResourceIndex = ResourceIndex(),
 )
 
 data class Shelf(
@@ -340,6 +359,15 @@ data class Shelf(
     val campus: Campus = Campus(),
     val projects: List<Project> = emptyList(),
     val receipts: List<SendNote> = emptyList(),
+    val booklets: List<Booklet> = emptyList(),
+    val notes: List<PageNote> = emptyList(),
+    val reader: ReaderIndex = ReaderIndex(),
+    val labs: List<LabNote> = emptyList(),
+    val films: List<Footage> = emptyList(),
+    val term: Term = Term(),
+    val growth: Growth = Growth(),
+    val degrees: List<DegreeProfile> = emptyList(),
+    val volumes: List<Volume> = emptyList(),
 ) {
     fun entry(id: String) = items.firstOrNull { it.id == id }
 

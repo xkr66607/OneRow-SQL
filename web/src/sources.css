@@ -1,0 +1,118 @@
+.hub {
+  max-width: 1020px;
+  margin-inline: auto;
+  overflow-wrap: anywhere;
+}
+.hub :is(small, p) {
+  font-size: 0.9rem;
+  line-height: 1.58;
+  color: #4b665e;
+}
+.hub-search,
+.hub-kind,
+.hub-filters,
+.hub-filters label,
+.hub-actions,
+.hub-lead {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+}
+.hub-search {
+  border: 1px solid #bcd2c8;
+  border-radius: 17px;
+  background: #fff;
+  padding-inline: 14px;
+}
+.hub-search input {
+  font-size: 1.06rem;
+  min-width: 0;
+  border: 0;
+  background: transparent;
+  flex: 1;
+}
+.hub-kind {
+  border-bottom: 1px solid #ced8d2;
+  flex-wrap: wrap;
+}
+.hub-kind button {
+  min-height: 44px;
+  border-radius: 0;
+  padding: 5px 10px;
+  border-bottom: 3px solid transparent;
+  background: transparent;
+}
+.hub-kind [aria-pressed='true'] {
+  border-color: #105846;
+  color: #115941;
+  font-weight: 720;
+}
+.hub-filters,
+.hub-actions {
+  flex-wrap: wrap;
+  gap: 4px 15px;
+}
+.hub-filters label {
+  min-height: 42px;
+  font-size: 0.92rem;
+  cursor: pointer;
+  gap: 5px;
+}
+.hub-filters input {
+  width: 19px;
+  height: 19px;
+  accent-color: #175444;
+}
+.hub-lead {
+  justify-content: space-between;
+  align-items: flex-start;
+}
+.hub-lead h3 {
+  font-size: 1.15rem;
+  line-height: 1.45;
+  margin: 4px 0;
+}
+.hub-lead button {
+  flex: none;
+}
+.hub-items {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 375px), 1fr));
+  gap: 0 27px;
+}
+.hub-item {
+  border-top: 1px solid #cad9d4;
+  padding: 16px 0 12px;
+  min-width: 0;
+}
+.hub-item p {
+  margin: 0 0 3px;
+}
+.hub-item strong {
+  display: block;
+  color: #943f17;
+  font-size: 0.93rem;
+  margin-block: 5px;
+}
+.hub-actions .link {
+  padding-inline: 0;
+  min-height: 44px;
+}
+.hub-item summary {
+  cursor: pointer;
+  padding: 10px 0;
+  color: #42665c;
+  min-height: 42px;
+}
+.hub-item summary ~ div {
+  margin-top: 9px;
+}
+@media (max-width: 510px) {
+  .hub-kind {
+    gap: 2px;
+    justify-content: space-between;
+  }
+  .hub-kind button {
+    padding-inline: 4px;
+  }
+}

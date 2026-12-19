@@ -338,6 +338,62 @@ fun Results(vm: StudyModel, e: Entry, aid: String) {
             e.accessible &&
             !e.reviewSource &&
             !e.hidden
+    val cloze =
+        current &&
+            e.kind == Kind.CLOZE &&
+            a.variant == 0 &&
+            !e.invalid(a) &&
+            a.objection.isBlank() &&
+            e.answer.isNotBlank() &&
+            g.result in listOf(Result.OK, Result.BAD)
+    val previous =
+        if (cloze)
+            e.attempts.getOrNull(e.attempts.lastIndex - 1)?.takeIf {
+                it.version == a.version &&
+                    it.variant == 0 &&
+                    it.prompt == a.prompt &&
+                    it.objection.isBlank() &&
+                    !e.invalid(it) &&
+                    e.grade(it).result == Result.BAD
+            }
+        else null
+    var rehearsal by remember(aid, e.version) { mutableStateOf(false) }
+    var rewritten by remember(aid, e.version) { mutableStateOf("") }
+    var corrected by remember(aid, e.version) { mutableStateOf(false) }
+    var off by remember(aid, e.version) { mutableStateOf(false) }
+    if (rehearsal && cloze && g.result == Result.BAD) {
+        androidx.activity.compose.BackHandler {
+            rehearsal = false
+            rewritten = ""
+        }
+        FlowPage(vm, "当场订正") {
+            Head(a.prompt, 22)
+            Caption("只练这一次，不改原答、复习时间或独立作答记录。")
+            Field(
+                rewritten,
+                {
+                    rewritten = it
+                    off = false
+                },
+                "重新写下原词",
+                lines = 2,
+                max = 1200,
+            )
+            if (off) Notice("仍有差别。请检查大小写和词中空格。", tone = Sand)
+            Action("核对订正", enabled = rewritten.isNotBlank()) {
+                if (Grader.exact(e.answer, rewritten).result == Result.OK) {
+                    rehearsal = false
+                    corrected = true
+                    rewritten = ""
+                } else off = true
+            }
+            Link("返回本次反馈") {
+                rehearsal = false
+                rewritten = ""
+            }
+        }
+        return
+    }
     var details by rememberSaveable(aid) { mutableStateOf(false) }
     var explain by rememberSaveable(aid) { mutableStateOf(false) }
     var follow by rememberSaveable(aid) { mutableStateOf("") }
@@ -405,6 +461,28 @@ fun Results(vm: StudyModel, e: Entry, aid: String) {
                     }
                 }
             }
+        if (cloze) {
+            if (previous != null) {
+                Label("对照上次错误")
+                Caption(formatTime(previous.at) + " · " + previous.submitted.help.label)
+                Body("上次写成　" + previous.submitted.response)
+                if (previous.mistake.isNotBlank())
+                    Caption(previous.mistake + "　" + previous.takeaway)
+            }
+            if (previous != null || g.result == Result.BAD) {
+                Body("本次作答　" + a.submitted.response)
+                if (g.result == Result.BAD) {
+                    Label("讲义原词　" + e.answer, 16, Pine)
+                    if (corrected) Caption("本次订正相符。首次答卷和复习安排未改。")
+                    else
+                        LightAction("遮住原词再写一次") {
+                            off = false
+                            rewritten = ""
+                            rehearsal = true
+                        }
+                }
+            }
+        }
         Link(if (details) "收起判断依据" else "查看判断依据") { details = !details }
         if (details)
             Panel {
@@ -565,7 +643,11 @@ fun Schedule(vm: StudyModel, e: Entry) {
         e.plans.forEach { p ->
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Column(Modifier.weight(1f)) {
-                    Label(p.origin.label, 14, Pine)
+                    Label(
+                        if (p.origin == Origin.RETEST && !e.canVary) "原题复测" else p.origin.label,
+                        14,
+                        Pine,
+                    )
                     Caption(
                         "${p.due.date()} · " +
                             (p.done?.let { "已于 ${it.date()} 完成" } ?: dayName(p.due, vm.today)),

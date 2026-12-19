@@ -46,6 +46,7 @@ fun AccountPage(vm: StudyModel, s: Shelf) {
         verticalArrangement = Arrangement.spacedBy(15.dp),
     ) {
         Head("我的拾问", 28)
+        Link("共读与接力") { vm.go(Place.STUDIO) }
         Panel(bg = Night, pad = 19, gap = 15) {
             Row(
                 verticalAlignment = Alignment.CenterVertically,
@@ -110,6 +111,7 @@ fun AccountPage(vm: StudyModel, s: Shelf) {
                 vm.go(Place.AI_SETTINGS)
             }
             Separation()
+            LineItem("本机保密夹", Icons.Outlined.Lock, "独立口令，私密文字自测") { vm.go(Place.LOCKER) }
             LineItem("隐私与导出", Icons.Outlined.Shield, "权限说明、离线范围与个人文字备份") { vm.go(Place.PRIVACY) }
         }
         Link(
@@ -262,7 +264,9 @@ fun Privacy(vm: StudyModel, s: Shelf) {
         Head("资料归你保管")
         Panel {
             Label("这台设备")
-            Body("材料、图片和录音存入应用私有空间，用设备密钥保护。没有账号，没有后台上传队列。卸载、清空应用数据或设备密钥失效会导致本地记录无法找回。")
+            Body(
+                "材料、图片和录音存入应用私有空间，用设备密钥保护。普通学习无需账号，共读与接力需要单独加入服务。保密夹的私密文字不会进入普通导出。卸载、清空应用数据或设备密钥失效会导致本地记录无法找回。",
+            )
             Body("原始相册、外部相机自行保存的副本、源 PDF 和已经导出的文件不受应用控制。删除应用内记录不会清理这些外部副本。", 14, Sub)
         }
         Panel {

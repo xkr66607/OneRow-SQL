@@ -334,6 +334,17 @@ export function Coach({ entry: e, close }: { entry: Entry; close: () => void }) 
   if (proposal) return <TransferForm entry={e} close={close} proposed={proposal} />
   return (
     <Modal title="结合原文问 AI" onClose={cancel} wide>
+      {!busy && !e.verify && !e.archived && (
+        <button
+          className="primary"
+          onClick={() => {
+            cancel()
+            go('guide/' + e.id)
+          }}
+        >
+          本机分步辅导 · 不用配置
+        </button>
+      )}
       {(!server || !source.length || e.local || error) &&
         !e.draft?.variation &&
         e.kind !== 'cover' &&

@@ -1,0 +1,127 @@
+.classmap {
+  display: grid;
+  gap: 8px;
+  min-width: 0;
+}
+.classmap details {
+  border-top: 1px solid #d6dfd8;
+  padding-top: 8px;
+}
+.classmap summary {
+  cursor: pointer;
+  font-weight: 640;
+  min-height: 42px;
+  line-height: 1.6;
+  padding: 5px 0;
+}
+.classmap details[open] > summary {
+  color: var(--pine);
+}
+.classmap .classitem {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  align-items: center;
+  padding: 10px 6px;
+  min-height: 48px;
+  gap: 12px;
+  text-align: left;
+  color: inherit;
+  border-bottom: 1px solid #d9dfda;
+  border-radius: 3px;
+}
+.classitem time,
+.classpoint span:first-child,
+.classcue time {
+  font-variant-numeric: tabular-nums;
+  color: #236453;
+  letter-spacing: 0.015em;
+}
+.classitem span {
+  display: grid;
+  min-width: 0;
+  overflow-wrap: anywhere;
+  gap: 3px;
+}
+.classitem strong {
+  font-weight: 580;
+  text-wrap: pretty;
+}
+.classitem[aria-current='true'] {
+  background: #f0f7ea;
+}
+.classpoint,
+.classcue {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+  overflow-wrap: anywhere;
+}
+.classpoint strong {
+  font-weight: 640;
+}
+.classpoint span:first-child {
+  background: #e8f1ed;
+  padding: 3px 8px;
+  border-radius: 4px;
+}
+.classcue {
+  border-left: 2px solid #82b5a5;
+  padding-left: 12px;
+}
+.classroom-selector {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.classroom-selector button {
+  background: #f0f4ef;
+  color: #26483b;
+  flex: 0 1 auto;
+  padding: 8px 11px;
+  min-height: 44px;
+  line-height: 1.45;
+  font-weight: 530;
+}
+.classroom-selector button[aria-pressed='true'] {
+  color: #fff;
+  background: #155444;
+}
+.classroom-shot {
+  max-height: 245px;
+  max-width: 100%;
+  border-radius: 9px;
+  object-fit: contain;
+}
+.classroom-gap {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  gap: 12px;
+  align-items: center;
+  padding: 6px 0;
+  color: #76340a;
+  font-size: 0.92rem;
+  border-block: 1px dashed #d7ba99;
+}
+.classroom-gap time {
+  font-variant-numeric: tabular-nums;
+}
+.classroom-ranges {
+  display: grid;
+  gap: 8px;
+}
+.classroom-ranges label {
+  display: flex;
+  gap: 15px;
+  align-items: center;
+  justify-content: space-between;
+}
+.classroom-ranges input {
+  min-width: 0;
+  width: 60%;
+}
+.classmap select {
+  min-width: 0;
+  max-width: 100%;
+}

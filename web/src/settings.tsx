@@ -10,13 +10,14 @@ function Offline() {
   const [msg, text] = useState(''),
     [working, busy] = useState(false)
   const [ready, complete] = useState(false)
+  const [reading, read] = useState(false)
   const [upgrade, promptUpgrade] = useState(false)
-  async function send(data: 'offline' | 'status') {
+  async function send(data: 'offline' | 'reading' | 'status') {
     if (!import.meta.env.PROD || !('serviceWorker' in navigator)) {
       text('当前为开发预览或浏览器不支持离线包。请使用已发布的 HTTPS 版。')
       return
     }
-    if (data === 'offline') {
+    if (data !== 'status') {
       busy(true)
       text('正在准备离线文件…')
     }
@@ -41,12 +42,17 @@ function Offline() {
         busy(false)
         channel.port1.close()
         complete(!!e.data.ready)
+        read(!!e.data.reading)
         text(
           e.data.failed
             ? '部分资源未缓存。请检查网络与空间后重试。'
             : e.data.ready
-              ? '当前版本的页面、OCR 和 PDF 资源已存到本浏览器。'
-              : '页面可离线打开。建议在有网络时下载完整的识别和阅读资源。',
+              ? '当前版本的页面、OCR 和 PDF 资源已存到本浏览器。普通话转写也可离线使用。'
+              : e.data.reading
+                ? '识字与阅读已就绪。普通话转写还缺 ' +
+                  e.data.missing +
+                  ' 个组件。建议在有网络时下载剩余资源。'
+                : '页面可离线打开。建议在有网络时下载完整的识别和阅读资源。',
         )
       }
       registration.active.postMessage(data, [channel.port2])
@@ -83,6 +89,15 @@ function Offline() {
         </Banner>
       )}
       <p>{msg || '检查浏览器缓存…'}</p>
+      {!ready && !reading && (
+        <button
+          className="outline"
+          disabled={working || !import.meta.env.PROD}
+          onClick={() => send('reading')}
+        >
+          只准备识字与阅读
+        </button>
+      )}
       {!ready && (
         <button
           className="outline"
@@ -94,7 +109,8 @@ function Offline() {
         </button>
       )}
       <small>
-        首次打开需要网络。清除站点数据会同时删除本机资料和缓存，离线包不包含你的个人备份。
+        完整离线包包含约 48 MB
+        的普通话转写组件和模型。首次打开需要网络。清除站点数据会同时删除本机资料和缓存，离线包不包含你的个人备份。
       </small>
     </section>
   )
@@ -129,7 +145,7 @@ function Backups() {
     <section className="sheet stack">
       <h2>备份与恢复</h2>
       <p>
-        包含网页版已保存的材料、附件、录音、位置、答卷、问答、复习计划、课程进度、学习项目和笔记。包括标记为仅本机的记录，不包含服务口令。上限
+        包含网页版已保存的材料、附件、录音、位置、答卷、问答、复习计划、课程进度、学习项目和笔记。包含个人书架的文字与批注、网课字幕、学习记录和标为仅本机的内容。独立保密夹与笔记分身的授权不包含在备份中。请单独保留网课视频和练习原件，服务口令不会写入。上限
         90 MB。
       </p>
       <small>
@@ -184,8 +200,12 @@ function Backups() {
             {preview.added} 条个人资料、
             {preview.next.study.records.length - lib.study.records.length}{' '}
             条课程答题记录。跳过完全相同的记录，另有 {preview.skipped} 条受删除或仅本机设置保护。
-            另新增 {preview.next.projects.list.length - lib.projects.list.length}{' '}
-            个项目。课程笔记、同编号项目、未交答卷优先使用本机版本，网关回执不从旧备份导入。
+            另新增 {preview.next.projects.list.length - lib.projects.list.length} 个项目，
+            {preview.next.volumes.list.length - lib.volumes.list.length} 本长文（新导入的书关闭 AI
+            和批注导出），{preview.next.films.list.length - lib.films.list.length}{' '}
+            段网课记录（不含视频原件），{preview.next.hand.papers.length - lib.hand.papers.length}{' '}
+            份公共题库答卷、{preview.next.benches.list.length - lib.benches.list.length}{' '}
+            组实验。答卷和实验有差异时另存副本，页边笔记的不同版本可在讲义中切换。短课笔记、同编号项目、短课未交答卷优先使用本机版本，网关回执不从旧备份导入。
           </p>
           <Banner>
             {preview.detached > 0 && (
@@ -239,13 +259,21 @@ export default function Settings() {
     <>
       <Title
         title="我的空间"
-        subtitle="个人记录存在当前浏览器。无需注册，也不会自动同步到其他设备。"
+        subtitle="个人记录存在当前浏览器。无需注册，个人资料库不会自动上传。"
         back={id ? 'item/' + id : 'today'}
       />
       <div className="workgrid settingsgrid">
         <div className="stack">
           <section className="sheet stack">
-            <h2>本机资料</h2>
+            <div className="spread">
+              <h2>本机资料</h2>
+              <button className="link" onClick={() => go('studio')}>
+                共读与接力
+              </button>
+            </div>
+            <button className="outline" onClick={() => go('locker')}>
+              本机保密夹 · 独立口令
+            </button>
             <Trust />
             <div className="row wrap">
               <button className="soft" onClick={() => go('library')}>
@@ -352,12 +380,12 @@ export default function Settings() {
           <PhoneImport />
           <section className="sheet stack">
             <h2>关于拾问</h2>
-            <small>Web · 1.0.0 Beta 3</small>
+            <small>Web · 1.0.0 Beta 4</small>
             <a href="https://github.com/xkr66607/OneRow-SQL" target="_blank" rel="noreferrer">
               源代码与反馈
             </a>
             <a
-              href="https://github.com/xkr66607/OneRow-SQL/releases/tag/shiwen-v1.0.0-beta.3"
+              href="https://github.com/xkr66607/OneRow-SQL/releases/tag/shiwen-v1.0.0-beta.4"
               target="_blank"
               rel="noreferrer"
             >

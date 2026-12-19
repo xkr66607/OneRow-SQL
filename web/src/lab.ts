@@ -1,5 +1,15 @@
 export function growth(current: number, base: number) {
-  return base === 0 ? '无定义' : Number(((current / base - 1) * 100).toFixed(2)) + '%'
+  if (base === 0) return '无定义'
+  // Inputs are counts to three decimal places. Round a signed ratio once,
+  // including negative half ties, exactly like the phone's HALF_UP.
+  const a = Math.round(current * 1000),
+    b = Math.round(base * 1000)
+  if (b === 0 || Math.abs(a) > 1e9 || Math.abs(b) > 1e9)
+    return Number(((current / base - 1) * 100).toFixed(2)) + '%'
+  const v = (a - b) * 10_000
+  return (
+    (Math.sign(v / b) * Math.floor((2 * Math.abs(v) + Math.abs(b)) / (2 * Math.abs(b)))) / 100 + '%'
+  )
 }
 export function numeric(raw: string) {
   const value = raw.trim().replace(/％/g, '%')

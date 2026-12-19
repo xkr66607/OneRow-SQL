@@ -21,12 +21,18 @@ class BrowserCase:
         p.on(
             "console",
             lambda msg: (
-                print("CONSOLE", msg.text[:220], flush=True) if msg.type == "error" else None
+                print("CONSOLE", msg.text[:220], flush=True)
+                if msg.type == "error"
+                else None
             ),
         )
         p.on(
             "response",
-            lambda r: print("HTTP", r.status, r.url[:135], flush=True) if r.status >= 400 else None,
+            lambda r: (
+                print("HTTP", r.status, r.url[:135], flush=True)
+                if r.status >= 400
+                else None
+            ),
         )
         p.set_default_timeout(12000)
         return p
@@ -51,6 +57,24 @@ class BrowserCase:
     def ready(self):
         self.page.wait_for_load_state("networkidle")
         self.page.evaluate("document.fonts.ready")
+
+    def wait_offline_ready(self):
+        self.page.evaluate("""() => new Promise((resolve, reject) => {
+          const sw = navigator.serviceWorker;
+          if (sw.controller) return resolve();
+          const ready = () => {
+            if (!sw.controller) return;
+            clearTimeout(timer);
+            sw.removeEventListener("controllerchange", ready);
+            resolve();
+          };
+          const timer = setTimeout(() => {
+            sw.removeEventListener("controllerchange", ready);
+            reject(new Error("No controlling service worker after 30 seconds"));
+          }, 30000);
+          sw.addEventListener("controllerchange", ready);
+          ready();
+        })""")
 
     def goto(self, dest="today"):
         self.page.goto(self.base + "#/" + dest, wait_until="networkidle", timeout=60000)
@@ -81,7 +105,7 @@ def checkpoint(label):
 
 
 @contextmanager
-def scenario(name):
+def scenario(name, *, audio=None):
     parser = argparse.ArgumentParser()
     parser.add_argument("--url", default="http://127.0.0.1:4173/")
     parser.add_argument(
@@ -99,7 +123,14 @@ def scenario(name):
     expect.set_options(timeout=11000)
     with sync_playwright() as pw:
         browser = pw.chromium.launch(
-            channel=opts.channel, headless=True, args=["--use-fake-device-for-media-stream"]
+            channel=opts.channel,
+            headless=True,
+            args=["--use-fake-device-for-media-stream"]
+            + (
+                ["--use-file-for-fake-audio-capture=" + str(audio.resolve())]
+                if audio
+                else []
+            ),
         )
         fixture(browser, out)
         case = BrowserCase(browser, opts.url.rstrip("/") + "/", out)
@@ -109,11 +140,21 @@ def scenario(name):
             checkpoint("no page exceptions")
         except Exception:
             print("Errors", case.errors[:4], flush=True)
-            if hasattr(case, "page") and not case.page.is_closed():
-                print(
-                    "Last", case.page.url, case.page.locator("body").inner_text()[-450:], flush=True
-                )
-                case.shot("failed")
+            if (
+                not getattr(case, "redact", False)
+                and hasattr(case, "page")
+                and not case.page.is_closed()
+            ):
+                try:
+                    print(
+                        "Last",
+                        case.page.url,
+                        case.page.locator("body").inner_text(timeout=2500)[-450:],
+                        flush=True,
+                    )
+                    case.shot("failed")
+                except Exception:
+                    print("Page unavailable for diagnostic", flush=True)
             raise
         finally:
             browser.close()
@@ -143,5 +184,7 @@ def fixture(browser, out):
             + section,
         )
     )
-    example.pdf(path=out / "lecture.pdf", prefer_css_page_size=True, print_background=True)
+    example.pdf(
+        path=out / "lecture.pdf", prefer_css_page_size=True, print_background=True
+    )
     example.close()

@@ -1,0 +1,403 @@
+.pathway {
+  --ever: #125247;
+  --soft: #edf2e7;
+  color: #1c342f;
+  max-width: 1120px;
+  margin: 0 auto;
+  overflow-wrap: anywhere;
+}
+.pathway .stack,
+.work-entry {
+  gap: 1.05rem;
+}
+.path-grid,
+.journey,
+.folio-wall {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  align-items: start;
+  gap: clamp(1.25rem, 3vw, 3.6rem);
+}
+.path-grid > *,
+.journey > *,
+.week-spec > *,
+.folio-wall > * {
+  min-width: 0;
+}
+.pathway svg {
+  width: 1.16rem;
+  height: 1.16rem;
+  flex: none;
+}
+.pathway .row,
+.pathway .spread {
+  flex-wrap: wrap;
+  gap: 10px;
+}
+.pathway p,
+.pathway li,
+.proof-text {
+  line-height: 1.78;
+  margin: 0;
+}
+.pathway .field,
+.week-spec .field,
+.work-entry .field {
+  display: grid;
+  gap: 7px;
+  min-width: 0;
+}
+.week-spec {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(10.7rem, 100%), 1fr));
+  align-items: end;
+  gap: 0.8rem;
+}
+.pathway input:not([type='checkbox']),
+.week-spec input,
+.pathway select,
+.work-entry select {
+  box-sizing: border-box;
+  width: 100%;
+  min-width: 0;
+  max-width: 100%;
+  border: 1px solid #a6bdb3;
+  font: inherit;
+  background: white;
+  border-radius: 9px;
+  color: #1b3731;
+  padding: 10px 12px;
+  min-height: 46px;
+}
+.pathway input[type='file'] {
+  font-size: 0.94rem;
+}
+.pathway summary,
+.pathway .check,
+.work-entry .check {
+  min-height: 44px;
+  cursor: pointer;
+  padding: 9px 0;
+  line-height: 1.62;
+}
+.pathway summary {
+  font-weight: 620;
+}
+.pathway .check {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+}
+.pathway input[type='checkbox'],
+.work-entry input[type='checkbox'] {
+  height: 19px;
+  width: 19px;
+  accent-color: #105145;
+  flex: none;
+}
+.route-card {
+  display: grid;
+  gap: 11px;
+  background: transparent;
+  width: 100%;
+  text-align: start;
+  padding: 13px 0 22px;
+  border: none;
+  border-bottom: 1px solid #ccdbd2;
+  cursor: pointer;
+}
+.route-card b {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  color: #12463e;
+  gap: 10px;
+  font-size: 1.24rem;
+}
+.route-card > span {
+  color: #40564e;
+  font-size: 0.93rem;
+}
+.route-card progress {
+  accent-color: #155448;
+  width: 100%;
+  height: 8px;
+}
+.path-preview,
+.path-intro,
+.path-cover {
+  color: #f7f8eb;
+  background: radial-gradient(ellipse at 98% 0%, #17675b 0, transparent 65%), #103c36;
+  padding: clamp(20px, 3vw, 36px);
+  border-radius: 18px;
+}
+.path-intro {
+  display: grid;
+  gap: 1rem;
+  justify-items: start;
+  align-content: center;
+  min-height: 16rem;
+}
+.path-intro > svg {
+  width: 2rem;
+  height: 2rem;
+  color: #e3f4ad;
+}
+.pathway .path-intro h2,
+.pathway .path-cover h2,
+.pathway .path-preview h3,
+.pathway .path-preview p,
+.pathway .path-cover p,
+.pathway .path-intro p {
+  color: inherit;
+}
+.pathway .path-preview small,
+.pathway .path-cover small {
+  color: #c4ddd2;
+}
+.path-preview > .primary,
+.path-intro > .outline {
+  border-color: transparent;
+  background: #def3a0;
+  color: #142f25;
+}
+.path-preview .outline,
+.path-preview .link {
+  background: white;
+  color: #0d4b40;
+  padding: 8px 14px;
+  border-radius: 10px;
+}
+.path-outline {
+  display: grid;
+  gap: 0.72rem;
+  align-items: center;
+  grid-template-columns: 2rem 1fr auto;
+  padding-block: 12px;
+  border-top: 1px solid #679089;
+}
+.path-outline b,
+.route-line button > b {
+  width: 2rem;
+  height: 2rem;
+  display: grid;
+  place-items: center;
+  color: #183a2f;
+  background: #e4efa6;
+  border-radius: 50%;
+  font-variant-numeric: tabular-nums;
+}
+.path-example,
+.short-practice {
+  padding-bottom: 6px;
+  border-bottom: 1px solid #c7d6cf;
+}
+.path-example p,
+.short-practice p {
+  margin-top: 10px;
+}
+.short-practice summary svg {
+  vertical-align: middle;
+}
+.journey {
+  grid-template-columns: minmax(220px, 1fr) minmax(0, 2fr);
+  row-gap: 1.5rem;
+}
+.path-cover {
+  grid-column: 1/-1;
+  display: grid;
+  grid-template-columns: 1fr auto;
+  align-items: center;
+  gap: 1.3rem;
+}
+.path-cover h2 {
+  line-height: 1.5;
+  margin: 0.52rem 0;
+  font-size: clamp(1.45rem, 2.25vw, 2rem);
+}
+.path-cover p {
+  font-size: 0.93rem;
+}
+.path-tally {
+  text-align: end;
+  display: grid;
+  gap: 5px;
+}
+.path-tally b {
+  font-size: clamp(2.1rem, 4.3vw, 3rem);
+  color: #e4efa6;
+  font-variant-numeric: tabular-nums;
+  line-height: 1.04;
+}
+.path-tally b small {
+  font-size: 1rem;
+  font-weight: 550;
+}
+.route-line {
+  display: grid;
+  gap: 6px;
+  margin: 8px 0 12px;
+  position: relative;
+}
+.route-line:before {
+  content: '';
+  position: absolute;
+  top: 24px;
+  bottom: 24px;
+  left: calc(1rem + 10px);
+  width: 2px;
+  background: #c4d7c9;
+}
+.route-line button {
+  display: flex;
+  align-items: center;
+  gap: 0.84rem;
+  padding: 10px;
+  position: relative;
+  background: transparent;
+  min-height: 55px;
+  text-align: start;
+  color: #2b433b;
+  cursor: pointer;
+  border-radius: 12px;
+  border: 0;
+  font-size: 1rem;
+  font-weight: 600;
+}
+.route-line button.active {
+  background: #e4efda;
+  color: #0e493f;
+}
+.route-line button span {
+  display: grid;
+  gap: 4px;
+}
+.route-line button small {
+  font-weight: 460;
+}
+.route-line button > b {
+  background: #f8faf6;
+  border: 1px solid #8da89d;
+  flex: none;
+}
+.route-line button.active > b {
+  background: #153f37;
+  color: #eeffa2;
+}
+.route-line button > b.checked {
+  background: #cce4d2;
+  color: #003a30;
+}
+.path-stage {
+  scroll-margin-top: 5rem;
+  outline: none;
+}
+.path-stage h2 {
+  font-size: 1.62rem;
+}
+.pass-criterion {
+  padding: 1.1rem 1.2rem;
+  background: #ecf2df;
+  display: flex;
+  gap: 0.85rem;
+  color: #183b32;
+  border-left: 3px solid #699257;
+  align-items: baseline;
+}
+.pass-criterion svg {
+  align-self: start;
+  margin-top: 3px;
+}
+.pass-criterion p {
+  margin-top: 4px;
+}
+.path-proof {
+  display: grid;
+  gap: 0.85rem;
+  border-top: 1px solid #cad9d2;
+  padding: 1.2rem 0 0.4rem;
+}
+.path-proof .link,
+.folio-leaf > .link {
+  justify-self: start;
+}
+.folio-wall {
+  grid-template-columns: repeat(auto-fit, minmax(min(300px, 100%), 1fr));
+  gap: 14px;
+}
+.folio-leaf {
+  display: grid;
+  align-content: start;
+  gap: 10px;
+  padding: 14px 20px 18px;
+  position: relative;
+  border-top: 3px solid #266656;
+  background: #eff4ea;
+  min-height: 100%;
+}
+.folio-leaf > strong {
+  font-size: 0.91rem;
+  color: var(--ever);
+}
+.folio-leaf > .row {
+  border-top: 1px solid #c3d4cb;
+}
+.proof-text {
+  background: #eff5e9;
+  padding: 1rem;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  font-family: inherit;
+  border-radius: 10px;
+}
+@media (max-width: 840px) {
+  .path-grid,
+  .journey {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 1.25rem;
+  }
+  .path-cover {
+    gap: 0.85rem;
+    padding: 18px;
+  }
+  .route-line {
+    display: flex;
+    flex-wrap: nowrap;
+    align-items: stretch;
+    gap: 8px;
+    overflow-x: auto;
+    scroll-snap-type: x proximity;
+    padding-bottom: 4px;
+  }
+  .route-line:before {
+    display: none;
+  }
+  .route-line button {
+    max-width: min(95%, 16rem);
+    flex: none;
+    border: 1px solid #d8e1d8;
+    scroll-snap-align: start;
+    line-height: 1.55;
+  }
+  .path-stage h2 {
+    font-size: 1.4rem;
+  }
+}
+@media (max-width: 380px) {
+  .path-cover {
+    grid-template-columns: 1fr;
+  }
+  .path-tally {
+    display: flex;
+    align-items: center;
+  }
+  .path-tally b {
+    font-size: 1.4rem;
+  }
+  .path-outline {
+    grid-template-columns: 2rem 1fr;
+  }
+  .path-outline small {
+    grid-column: 2;
+  }
+}

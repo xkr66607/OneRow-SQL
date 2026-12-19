@@ -1,321 +1,179 @@
 import { useState } from 'react'
 import {
-  ArrowRight,
   ChartNoAxesCombined,
   CodeXml,
   BookOpenCheck,
   ChevronRight,
-  Lightbulb,
   RotateCcw,
   Scale,
 } from 'lucide-react'
-import { Banner, Title, Input, useApp, Tile } from './ui.tsx'
-import { growth, trials, ratioFeedback, evidence, sides } from './lab.ts'
-function Compare({ stage }: { stage: number }) {
-  const q = trials[stage]
-  const [prior, change] = useState(q.values[0]),
-    [last, modify] = useState(q.values[1])
-  return (
-    <section className="sheet stack">
-      <div className="sectionhead">
-        <h2>动手改一个条件</h2>
-        <button
-          className="link"
-          onClick={() => {
-            change(q.values[0])
-            modify(q.values[1])
-          }}
-        >
-          还原
-        </button>
-      </div>
-      <small>
-        固定{q.months[2]} {q.values[2]} {q.unit}。分别移动两条滑杆，对比哪一个结果改变了。
-      </small>
-      <label className="range">
-        {q.months[0]}
-        <input
-          aria-label={q.months[0]}
-          type="range"
-          min={0}
-          max={stage ? 660 : 220}
-          value={prior}
-          onChange={(e) => change(+e.target.value)}
-        />
-        <strong>{prior}</strong>
-      </label>
-      <label className="range">
-        {q.months[1]}
-        <input
-          aria-label={q.months[1]}
-          type="range"
-          min={0}
-          max={stage ? 660 : 220}
-          value={last}
-          onChange={(e) => modify(+e.target.value)}
-        />
-        <strong>{last}</strong>
-      </label>
-      {!stage && (
-        <button className="outline" onClick={() => change(100)}>
-          去年改为 100
-        </button>
-      )}
-      <div className="comparison rates">
-        <div>
-          <small>环比 · 与上个月比</small>
-          <strong>{growth(q.values[2], last)}</strong>
-        </div>
-        <div>
-          <small>同比 · 与去年同期比</small>
-          <strong>{growth(q.values[2], prior)}</strong>
-        </div>
-      </div>
-    </section>
-  )
-}
+import { Banner, Title, useApp, Tile } from './ui.tsx'
+import { evidence, sides } from './lab.ts'
+import { useProject } from './method-links.tsx'
+import { createProject } from './studio.ts'
+import { ConsoleLab } from './bench.tsx'
 function Ratio() {
-  const [stage, select] = useState(0),
-    [response, set] = useState(''),
-    [why, write] = useState(''),
-    [tip, show] = useState(false)
-  const [sent, send] = useState(false),
-    [skip, pass] = useState(false),
-    [probe, ask] = useState(false),
-    [expl, more] = useState(''),
-    [follow, answer] = useState(false)
-  const [before, remember] = useState('')
-  const trial = trials[stage]
-  const verdict = ratioFeedback(stage, response, follow ? expl : why, follow)
-  const wait = verdict === 'probe' && !skip && !follow
-  function reset(n: number) {
-    select(n)
-    set('')
-    write('')
-    show(false)
+  return <ConsoleLab example="ratio" />
+}
+const scope = [
+  ['开门时间', '不能证明谁获准进入。'],
+  ['作者对未来的设想', '评论不能当成已经发生的事实。'],
+  ['同一封家书的转述', '没有增加一份独立见证。'],
+  ['3 月 4 日有持工牌者入内', '不能证明已经向全市开放。'],
+]
+function History() {
+  const { go } = useApp()
+  const { add } = useProject()
+  const [picked, pick] = useState<number[]>([])
+  const [common, group] = useState(false)
+  const [single, separate] = useState(false)
+  const [hint, say] = useState('')
+  const [answer, write] = useState('')
+  const [sent, send] = useState(false)
+  const latest = picked.at(-1)
+  function select(i: number) {
+    if (common && [0, 2].includes(i)) group(false)
+    if (single && i === 3) separate(false)
+    pick(picked.includes(i) ? picked.filter((x) => x !== i) : [...picked, i])
+    say('')
     send(false)
-    pass(false)
-    ask(false)
-    more('')
-    answer(false)
-    window.scrollTo(0, 0)
+  }
+  function pair() {
+    if (!picked.includes(0) || !picked.includes(2)) {
+      say('先找出两篇报道都提到的那封家书。评论和采访有别的来源。')
+      return
+    }
+    group(true)
+    say('甲 1 和乙 1 引的是同一封信，只记一份上游证据。')
+  }
+  function third() {
+    if (!picked.includes(3)) {
+      say('哪一句来自记者直接询问的见证者？')
+      return
+    }
+    separate(true)
+    say('采访另列。即使有两条线索，也要检查覆盖的人群。')
   }
   return (
-    <div className="reading stack">
-      <div className="sheet stack">
-        <small>统计学 · {stage ? '换题复测 · 图书馆' : '原题 · 课堂讲义'}</small>
-        <h2 className="question">{trial.title}</h2>
-        <div className="figures">
-          {trial.months.map((label, i) => (
-            <div key={i}>
-              <small>{label}</small>
-              <b>
-                {trial.values[i]} <small>{trial.unit}</small>
-              </b>
-            </div>
+    <>
+      <section className="news-desk">
+        <div className="spread">
+          <small>史料练习　/　虚构报刊</small>
+          <button className="link" onClick={() => add(createProject('research'))}>
+            换我的两篇材料 <ChevronRight />
+          </button>
+        </div>
+        <h2>阅览室已经向全城开放了吗？</h2>
+        <p>先点选两句出自同一封信的报道，再找独立采访。</p>
+        <div className="news-spread">
+          {['甲报', '乙报'].map((name, n) => (
+            <article key={name}>
+              <h3>
+                {name} <small>{n ? '地方纪事' : '厂区通讯'}</small>
+              </h3>
+              {evidence.slice(n * 2, n * 2 + 2).map(([code, line], k) => {
+                const i = n * 2 + k
+                return (
+                  <button
+                    key={code}
+                    className="news-line"
+                    aria-label={code + ' ' + line}
+                    aria-pressed={picked.includes(i)}
+                    onClick={() => select(i)}
+                  >
+                    <sup>{code}</sup>
+                    {line}
+                    {common && (i === 0 || i === 2) ? (
+                      <b> 同一封信</b>
+                    ) : single && i === 3 ? (
+                      <b> 另列采访</b>
+                    ) : null}
+                  </button>
+                )
+              })}
+            </article>
           ))}
         </div>
-        {!sent ? (
-          <>
-            <Input label="我的答案" value={response} set={set} placeholder="输入百分数" max={24} />
-            <Input
-              label="为什么用这个分母？"
-              value={why}
-              set={write}
-              optional
-              multi={2}
-              placeholder="可以直接提交数字"
-            />
-            {tip && <Banner>本机提示 · {trial.hint}</Banner>}
-            <div className="row wrap">
-              <button className="primary" disabled={!response.trim()} onClick={() => send(true)}>
-                提交作答 <ArrowRight />
-              </button>
-              <button className="textbutton" onClick={() => show(true)}>
-                <Lightbulb />
-                提示一步
-              </button>
-            </div>
-          </>
-        ) : (
-          <>
-            <Banner tone={verdict === 'reason' || verdict === 'wrong' ? 'warn' : 'info'}>
-              {verdict === 'wrong'
-                ? '再算一次。先用本月减去上月，然后除以上月。'
-                : verdict === 'reason'
-                  ? '数字正确，比较对象有误。环比看上个月，去年同月用来算同比。'
-                  : verdict === 'clear'
-                    ? '数字和比较依据都正确，无需追加追问。'
-                    : skip
-                      ? '已跳过追问，保留原答，不新增复习。'
-                      : follow
-                        ? '数字正确，理由仍需核实。可以用下方滑杆试试。'
-                        : '数字答对了，还不能确定你比较的是哪个月。'}
-            </Banner>
-            {wait && (
+        {latest !== undefined && (
+          <div className="under-note" aria-live="polite">
+            <strong>{evidence[latest][0]} · 可支持</strong> {scope[latest][0]}。<br />
+            <b>边界</b>　{scope[latest][1]}
+          </div>
+        )}
+        <div className="row wrap">
+          <button className="primary" onClick={pair} disabled={picked.length < 2 || common}>
+            {common ? '已关联家书' : '标出共同出处'}
+          </button>
+          <button className="outline" onClick={third} disabled={!picked.length || single}>
+            {single ? '已另列' : '单列独立采访'}
+          </button>
+        </div>
+        {hint && <p role="status">{hint}</p>}
+        <div className="evidence-counter">
+          <span>家书转述　{common ? '2 句 → 1 个出处' : '待标记'}</span>
+          <span>单独采访　{single ? '1 份' : '待标记'}</span>
+        </div>
+        {common && single && (
+          <div className="stack">
+            <label className="labtext">
+              还缺什么证据？
+              <input
+                maxLength={240}
+                value={answer}
+                placeholder="还要查哪一份记录？"
+                onChange={(e) => {
+                  write(e.target.value)
+                  send(false)
+                }}
+              />
+            </label>
+            <button className="outline" onClick={() => send(true)} disabled={!answer.trim()}>
+              提交作答
+            </button>
+            {sent && (
               <>
-                <h3>
-                  {stage
-                    ? '把去年 5 月改为 600 册，环比会变吗？'
-                    : '把去年 3 月改为 100 件，环比会变吗？'}
-                </h3>
-                {probe && (
-                  <Input label="说说比较依据" value={expl} set={more} multi={2} autoFocus />
-                )}
-                <div className="row wrap">
-                  <button
-                    className="primary"
-                    disabled={probe && !expl.trim()}
-                    onClick={() => (probe ? answer(true) : ask(true))}
-                  >
-                    {probe ? '提交解释' : '说说理由'}
-                  </button>
-                  <button className="textbutton" onClick={() => pass(true)}>
-                    先跳过
-                  </button>
-                </div>
+                <p>你提出了「{answer}」。试着对照准入对象和适用日期，自行判断它能否回答问题。</p>
+                <details>
+                  <summary>看两份不同立场的例答</summary>
+                  {sides.map(([t, v]) => (
+                    <p key={t}>
+                      <b>{t}</b> · {v}
+                    </p>
+                  ))}
+                </details>
               </>
             )}
-            <details>
-              <summary>查看判断依据</summary>
-              <p>
-                原答 · {response} {why}
-              </p>
-              {follow && <p>补充 · {expl}</p>}
-              <small>
-                本机规则 · {tip ? '用过提示' : '未用提示'}
-                。根据月份和比较对象核对，复杂说法可能识别不全。
-              </small>
-            </details>
-            {!wait && stage === 1 && (
-              <div className="comparison">
-                <div>
-                  <small>原题 · {before}</small>
-                  <strong>销售量</strong>
-                </div>
-                <div>
-                  <small>换题 · {tip ? '用过提示' : '未用提示'}</small>
-                  <strong>借阅量</strong>
-                </div>
-              </div>
-            )}
-          </>
-        )}
-      </div>
-      {sent && !wait && (
-        <>
-          <Compare stage={stage} />
-          <div className="row wrap">
-            <button
-              className="primary"
-              onClick={() => {
-                remember(tip ? '用过提示' : '未用提示')
-                reset(1 - stage)
-              }}
-            >
-              {stage ? '重做原题' : '换一道题再试'}
-              <ArrowRight />
-            </button>
-            <button className="outline" onClick={() => reset(stage)}>
-              再试一次
-            </button>
           </div>
-        </>
-      )}
-    </div>
-  )
-}
-function History() {
-  const [ids, pick] = useState<string[]>([]),
-    [relation, describe] = useState(''),
-    [opinion, write] = useState(''),
-    [limit, add] = useState(''),
-    [sent, send] = useState(false)
-  return (
-    <div className="split">
-      <section className="sheet stack">
-        <h2>两篇报道，几份证据？</h2>
-        <p>某地阅览室是否已向全城开放？逐句选择支持判断的材料。</p>
-        {evidence.map(([id, line]) => (
-          <label className="quote" key={id}>
-            <input
-              type="checkbox"
-              checked={ids.includes(id)}
-              onChange={(v) => {
-                send(false)
-                pick(v.target.checked ? [...ids, id] : ids.filter((s) => s !== id))
-              }}
-            />
-            <span>{id}</span>
-            {line}
-          </label>
-        ))}
-        <small>虚构的历史教学材料</small>
-      </section>
-      <section className="sheet stack">
-        <Input
-          multi={2}
-          label="哪些同源，哪些独立？"
-          value={relation}
-          set={(s) => {
-            describe(s)
-            send(false)
-          }}
-        />
-        <Input
-          multi={2}
-          label="我的判断"
-          value={opinion}
-          set={(s) => {
-            write(s)
-            send(false)
-          }}
-        />
-        <Input
-          multi={2}
-          label="还缺什么证据？"
-          value={limit}
-          set={(s) => {
-            add(s)
-            send(false)
-          }}
-        />
-        <button
-          className="primary"
-          disabled={!ids.length || ![relation, limit, opinion].every((s) => s.trim())}
-          onClick={() => send(true)}
-        >
-          提交作答
-        </button>
-        {sent && (
-          <>
-            <Banner>
-              {['甲1', '乙1', '乙2'].every((id) => ids.includes(id))
-                ? '已引用两处转述和独立采访。请检查有没有把同一封家书重复计数。'
-                : '核对甲1、乙1和乙2的出处。两篇报道有一部分来自同一封家书。'}
-              这里只核查引用关系，立场由你对照复核。
-            </Banner>
-            <details>
-              <summary>看两份不同立场的例答</summary>
-              {sides.map(([t, v]) => (
-                <p key={t}>
-                  <b>{t}</b> · {v}
-                </p>
-              ))}
-            </details>
-          </>
         )}
       </section>
-    </div>
+      <button className="link" onClick={() => go('projects')}>
+        继续以前的对读 <ChevronRight />
+      </button>
+    </>
   )
 }
 function Fix() {
+  const { go } = useApp()
   const [changed, apply] = useState(false),
     [author, approve] = useState(false)
   return (
     <div className="reading stack">
       <div className="sheet stack">
+        <button className="link" onClick={() => go('changes')}>
+          查看我的勘误 <ChevronRight />
+        </button>
         <h2>同一份勘误，三种后果</h2>
+        <div className="delta">
+          <div>
+            <small>旧参考</small>
+            <del>32%</del>
+          </div>
+          →
+          <div>
+            <small>修订后</small>
+            <ins>10%</ins>
+          </div>
+        </div>
         <p>
           旧讲义把同比增长 32% 当成了环比答案。教师确认环比应使用今年 2 月作分母，正确答案是 10%。
         </p>
@@ -366,54 +224,7 @@ function Fix() {
   )
 }
 function Python() {
-  const [step, change] = useState(0),
-    [response, set] = useState(''),
-    [sent, send] = useState(false)
-  const list = [3, 5, 2, 7]
-  return (
-    <div className="reading sheet stack">
-      <h2>用跑步记录理解循环</h2>
-      <p>四次跑步共积累了多少公里？先预测，再逐步查看变量的变化。</p>
-      <pre>
-        total = 0{'\n'}for km in [3, 5, 2, 7]:{'\n'} total += km{'\n'}print(total)
-      </pre>
-      <Input
-        value={response}
-        set={(v) => {
-          set(v)
-          send(false)
-        }}
-        label="最后一次输出什么？"
-      />
-      <button className="primary" disabled={!response.trim()} onClick={() => send(true)}>
-        核对答案
-      </button>
-      {sent && (
-        <Banner>
-          {Number(response) === 17
-            ? '结果正确，看看每次循环是否也和你想的一样。'
-            : '记住 total 会保留上一次累加的结果。逐步查看循环。'}
-        </Banner>
-      )}
-      <div className="figures">
-        {list.map((x, i) => (
-          <div className={i < step ? 'done' : ''} key={i}>
-            <small>第 {i + 1} 次</small>
-            <b>{x}</b>
-          </div>
-        ))}
-      </div>
-      <h3>total = {list.slice(0, step).reduce((a, b) => a + b, 0)}</h3>
-      <div className="row">
-        <button className="soft" disabled={!step} onClick={() => change(step - 1)}>
-          上一步
-        </button>
-        <button className="soft" disabled={step === list.length} onClick={() => change(step + 1)}>
-          下一步
-        </button>
-      </div>
-    </div>
-  )
+  return <ConsoleLab example="trace" />
 }
 export default function Samples() {
   const { go, id } = useApp()
@@ -451,12 +262,22 @@ export default function Samples() {
   return (
     <>
       <Title
-        title="示例体验"
-        subtitle="自编教学案例 · 离开即重置，不计入个人记录。"
+        title={
+          id === 'python'
+            ? '循环求和'
+            : id === 'ratio'
+              ? '同比与环比'
+              : id === 'history'
+                ? '原文对读'
+                : id === 'fix'
+                  ? '更正影响'
+                  : '示例体验'
+        }
+        subtitle={Scene ? '自编示例 · 离开即重置' : '不计入个人记录'}
         back={Scene ? 'examples' : 'today'}
       >
-        <button className="outline" onClick={() => go('capture')}>
-          用我的资料提问
+        <button className="outline" onClick={() => go('labs')}>
+          我的实验
         </button>
       </Title>
       {Scene ? (

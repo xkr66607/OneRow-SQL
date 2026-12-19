@@ -1,0 +1,363 @@
+.ink-reader {
+  --bookish: #283a35;
+  --green: #285843;
+  max-width: 1220px;
+  margin: auto;
+}
+.ink-reader h1,
+.ink-reader h2,
+.ink-reader button,
+.ink-reader p,
+.ink-reader small,
+.ink-result,
+.ink-quote,
+.ink-binding {
+  overflow-wrap: anywhere;
+  min-width: 0;
+}
+.ink-reader small,
+.ink-result small,
+.ink-binding small {
+  color: #5b6e65;
+  line-height: 1.65;
+}
+.ink-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1.45fr) minmax(310px, 1fr);
+  gap: clamp(16px, 2vw, 28px);
+  align-items: start;
+}
+.ink-manuscript,
+.ink-aside {
+  min-width: 0;
+  box-shadow: 0 7px 30px #2d392206;
+  border: 1px solid #e4e4d8;
+  border-radius: 18px;
+  padding: clamp(20px, 2.5vw, 40px);
+}
+.ink-manuscript {
+  background: #fffef8;
+}
+.ink-aside {
+  background: #fff;
+  padding: clamp(16px, 2vw, 26px);
+}
+.ink-aside h2 {
+  font-size: 1.12rem;
+}
+.ink-lead {
+  scroll-margin-top: 80px;
+}
+.ink-transition {
+  border: 0;
+  padding: 0;
+  margin: 0;
+  min-width: 0;
+}
+.ink-transition:disabled {
+  opacity: 0.7;
+}
+.ink-lines {
+  margin: 16px -10px;
+}
+.ink-line {
+  display: flex;
+  justify-content: flex-start;
+  align-items: baseline;
+  gap: 12px;
+  line-height: 1.96;
+  min-height: 48px;
+  width: 100%;
+  font: inherit;
+  text-align: left;
+  background: transparent;
+  border-radius: 8px;
+  border-left: 3px solid transparent;
+  transition: background-color 0.15s;
+  padding: 9px 12px;
+  color: var(--bookish);
+}
+.ink-line span {
+  font:
+    500 1.08em/2 'Noto Serif SC',
+    'Source Han Serif SC',
+    'Songti SC',
+    serif;
+}
+.ink-line small {
+  flex: 0 0 auto;
+  min-width: 2.5ch;
+  font:
+    0.72rem/1.6 ui-monospace,
+    monospace;
+}
+.ink-line:hover {
+  background: #f3f3e9;
+}
+.ink-line[aria-pressed='true'] {
+  background: #e8f2d6;
+  border-color: #23624b;
+  color: #112d22;
+}
+.ink-focus .ink-line:not([aria-pressed='true']) {
+  color: #666e68;
+}
+.ink-focus .ink-line[aria-pressed='true'] {
+  box-shadow: 0 0 0 2px #bfd9b3;
+  font-size: 1.08em;
+}
+.ink-manuscript progress {
+  display: block;
+  width: 100%;
+  height: 5px;
+  accent-color: #478471;
+  margin: 9px 0 24px;
+}
+.ink-manuscript h2,
+.ink-welcome h2,
+.ink-book h2 {
+  font:
+    700 clamp(1.4rem, 2vw, 1.9rem)/1.55 'Noto Serif SC',
+    'Songti SC',
+    serif;
+  margin: 6px 0;
+}
+.ink-tools,
+.ink-turn {
+  color: #4b655a;
+  font-size: 0.9rem;
+  gap: 10px;
+}
+.ink-turn {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  justify-content: space-between;
+}
+.ink-turn .link {
+  padding-inline: 3px;
+}
+.ink-tools button,
+.ink-term,
+.ink-ribbon button {
+  min-height: 42px;
+  padding: 9px 13px;
+  border-radius: 13px;
+  background: #e7efea;
+  color: #18503e;
+  font-size: 0.92rem;
+  font-weight: 600;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  white-space: normal;
+}
+.ink-ribbon {
+  display: flex;
+  gap: 7px;
+  flex-wrap: wrap;
+}
+.ink-ribbon svg,
+.ink-chain svg {
+  width: 18px;
+  height: 18px;
+  vertical-align: middle;
+}
+.ink-tools [aria-pressed='true'],
+.ink-term:hover,
+.ink-ribbon button:hover {
+  background: #1b5341;
+  color: #fff;
+}
+.ink-reader .ink-delete {
+  color: #a0382c;
+}
+.ink-quote,
+.ink-paper {
+  margin: 0;
+  border-radius: 10px;
+  padding: 15px 17px;
+  line-height: 1.76;
+  background: #f6f4e9;
+  white-space: pre-wrap;
+  color: #303a35;
+  overflow-wrap: anywhere;
+}
+.ink-quote {
+  border-inline-start: 3px solid #88a173;
+  border-radius: 0 10px 10px 0;
+}
+.ink-fields {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(230px, 100%), 1fr));
+  gap: 12px;
+}
+.ink-file,
+.ink-check {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+  line-height: 1.6;
+  font-size: 0.94rem;
+  color: #425c50;
+}
+.ink-file input {
+  max-width: 100%;
+  min-width: 0;
+  padding-block: 8px;
+}
+.ink-check input {
+  width: 22px;
+  height: 22px;
+  accent-color: #115944;
+}
+.ink-matches {
+  max-height: 36dvh;
+  overflow: auto;
+}
+.ink-chain {
+  font-size: 0.92rem;
+  line-height: 1.6;
+  color: #215d49;
+}
+.ink-result,
+.ink-binding {
+  width: 100%;
+  display: flex;
+  align-items: flex-start;
+  flex-direction: column;
+  text-align: left;
+  white-space: normal;
+  gap: 7px;
+  padding: 14px;
+  line-height: 1.65;
+  color: #273c34;
+  min-height: 44px;
+}
+.ink-result {
+  background: transparent;
+  border-bottom: 1px solid #e1e7da;
+}
+.ink-result span,
+.ink-result strong,
+.ink-binding span,
+.ink-result small {
+  max-width: 100%;
+  overflow-wrap: anywhere;
+}
+.ink-result:hover,
+.ink-binding:hover {
+  background: #eef3e8;
+}
+.ink-binding {
+  background: white;
+  border: 1px solid #d8ded6;
+  border-radius: 14px;
+}
+.ink-binding[aria-pressed='true'] {
+  background: #e9f4d4;
+  border-color: #295d44;
+}
+.ink-output {
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  font: inherit;
+  line-height: 1.75;
+}
+.ink-shelf {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(288px, 100%), 1fr));
+  gap: 18px;
+}
+.ink-book,
+.ink-welcome {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  border-radius: 5px 18px 18px 5px;
+  background: #154437;
+  color: white;
+  padding: 26px 22px 22px 32px;
+  box-shadow:
+    inset 5px 0 #ffffff29,
+    inset 8px 0 #17252025;
+  text-align: left;
+  align-items: flex-start;
+}
+.ink-book h2,
+.ink-welcome h2,
+.ink-book span,
+.ink-book p,
+.ink-welcome p {
+  color: inherit;
+  max-width: 100%;
+}
+.ink-book span {
+  font-size: 0.9rem;
+  line-height: 1.64;
+  padding-top: 14px;
+  border-top: 1px solid #ffffff44;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  width: 100%;
+  gap: 8px;
+  margin-top: auto;
+}
+.ink-welcome > small,
+.ink-book > small {
+  color: #e9f4b9;
+}
+.ink-welcome {
+  padding: 36px;
+  background: #173c33;
+  gap: 16px;
+}
+.ink-welcome h2 {
+  font-size: clamp(1.7rem, 3vw, 2.6rem);
+}
+.ink-palette-1 {
+  background: #81461f;
+}
+.ink-palette-2 {
+  background: #284663;
+}
+.ink-palette-3 {
+  background: #594560;
+}
+.ink-book:active {
+  box-shadow: inset 7px 0 #ffffff44;
+}
+@media (max-width: 939px) {
+  .ink-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .ink-tools .row {
+    gap: 5px;
+  }
+  .ink-ribbon button,
+  .ink-tools button {
+    font-size: 0.88rem;
+    padding: 10px;
+  }
+  .ink-aside .link {
+    white-space: normal;
+    text-align: left;
+  }
+  .ink-line {
+    padding: 7px 6px;
+    gap: 6px;
+  }
+  .ink-reader .heading .headtools {
+    flex-wrap: wrap;
+  }
+  .ink-manuscript {
+    padding: 17px 15px;
+  }
+  .ink-reader .heading h1 {
+    font-size: 1.42rem;
+    line-height: 1.55;
+  }
+}

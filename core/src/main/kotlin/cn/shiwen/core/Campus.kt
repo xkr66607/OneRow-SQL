@@ -4,7 +4,23 @@ import java.text.Normalizer
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.Transient
 
-@Serializable data class CourseSource(val title: String, val url: String)
+// "期末考试成绩" can be a variable in an exercise. Only a question about course scope needs a notice.
+internal val classroomScope =
+    Regex(
+        "考不考|考什么|考哪|考试范围|考试内容|考纲|会考|必考|期[中末].{0,12}(?:考(?!试成绩|试分数|试得分|核成绩|勤)|含哪|包含|范围|出题|考查)|上课地点|在哪里上课|在哪个教室上课",
+    )
+
+@Serializable
+data class CourseSource(
+    val title: String,
+    val url: String,
+    val id: String = "",
+    val check: String = "",
+    val date: String = "",
+    val lang: String = "",
+    val type: String = "",
+    val price: String = "",
+)
 
 @Serializable
 data class ReasonCheck(
@@ -328,8 +344,7 @@ class Catalogue(val books: List<Book>) {
 
     fun forQuestion(id: String) = topic(id.substringBefore('-'))
 
-    fun isScope(s: String) =
-        Regex("考不考|考什么|考试范围|期[中末].{0,12}(考|含|范围|出)|会考|必考|考纲").containsMatchIn(s)
+    fun isScope(s: String) = classroomScope.containsMatchIn(s)
 
     private fun norm(s: String) =
         Normalizer.normalize(s, Normalizer.Form.NFKC).lowercase().filterNot {

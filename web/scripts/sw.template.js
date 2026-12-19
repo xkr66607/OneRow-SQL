@@ -8,6 +8,8 @@ const extras = manifest(__EXTRAS__)
 const known = new Map([...core, ...extras])
 const required = core.map(([url]) => url)
 const optional = extras.map(([url]) => url)
+const isSpeech = (url) =>
+  /\/(local-speech\.js|vosk\.js|voice\.sha256|zh-[\w.-]+\.bin|mediabunny-[^/]+\.txt)$/.test(url)
 const asset = (url) => new Request(url, { cache: 'reload', integrity: known.get(url) })
 const index = new URL('index.html', scope).href
 // Reuse only the exact static resources the learner already downloaded. No background OCR download.
@@ -74,22 +76,31 @@ self.addEventListener('fetch', (e) => {
   )
 })
 self.addEventListener('message', (event) => {
-  if (!['offline', 'status'].includes(event.data) || !event.ports[0]) return
+  if (!['offline', 'reading', 'status'].includes(event.data) || !event.ports[0]) return
   event.waitUntil(
     (async () => {
       const port = event.ports[0],
         c = await caches.open(id)
       try {
         const cached = new Set((await c.keys()).map((r) => r.url))
-        const missing = optional.filter((u) => !cached.has(u))
-        if (event.data === 'offline') {
+        const missing = optional.filter(
+          (u) => !cached.has(u) && (event.data !== 'reading' || !isSpeech(u)),
+        )
+        if (event.data !== 'status') {
           const total = missing.length
           for (let n = 0; n < total; n += 6) {
             await c.addAll(missing.slice(n, n + 6).map(asset))
             port.postMessage({ progress: Math.min(100, Math.round((100 * (n + 6)) / total)) })
           }
         }
-        port.postMessage({ ready: event.data === 'offline' || !missing.length })
+        const present = new Set((await c.keys()).map((r) => r.url))
+        const todo = optional.filter((u) => !present.has(u))
+        port.postMessage({
+          ready: !todo.length,
+          reading: !todo.some((u) => !isSpeech(u)),
+          speech: !todo.some(isSpeech),
+          missing: todo.length,
+        })
       } catch {
         port.postMessage({ failed: true })
       }

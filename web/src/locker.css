@@ -1,0 +1,90 @@
+.safe-cards {
+  max-width: 690px;
+  margin-inline: auto;
+  overflow-wrap: anywhere;
+}
+.safe-cards small {
+  color: #526961;
+  line-height: 1.65;
+}
+.safe-tip,
+.safe-top,
+.safe-check,
+.safe-item {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+.safe-tip {
+  background: #e7f2ec;
+  padding: 20px;
+  align-items: flex-start;
+  line-height: 1.68;
+  border-radius: 17px;
+}
+.safe-tip svg {
+  margin-top: 3px;
+  flex: none;
+  color: #145b45;
+}
+.safe-tip h2 {
+  font-size: 1.14rem;
+}
+.safe-top,
+.safe-item {
+  justify-content: space-between;
+}
+.safe-top {
+  position: sticky;
+  top: 0;
+  background: #f8f9f7;
+  padding: 8px 0;
+  z-index: 1;
+}
+.safe-top button {
+  flex: none;
+}
+.safe-top span {
+  font-size: 0.9rem;
+  color: #346251;
+}
+.safe-top .safe-fail {
+  color: #9b3f1d;
+}
+.safe-item {
+  min-height: 56px;
+  background: transparent;
+  text-align: left;
+  border-bottom: 1px solid #bdceca;
+  padding: 7px 4px;
+  border-radius: 0;
+  word-break: break-word;
+}
+.safe-item small {
+  display: block;
+  margin-top: 5px;
+}
+.safe-item svg {
+  flex: none;
+}
+.safe-check input {
+  width: 21px;
+  height: 21px;
+  flex: none;
+  accent-color: #135e48;
+}
+.safe-check {
+  line-height: 1.67;
+}
+.safe-cards blockquote {
+  margin: 0;
+  padding: 12px 18px;
+  background: #fffdf2;
+  white-space: pre-wrap;
+  line-height: 1.8;
+}
+@media print {
+  .safe-cards {
+    display: none !important;
+  }
+}

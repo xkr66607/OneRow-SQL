@@ -16,6 +16,7 @@ import {
 } from 'lucide-react'
 import { Banner, Courses, Input, Modal, Spinner, Tile, Title, useApp, usePrevent } from './ui.tsx'
 import { FineRegion } from './fine-region.tsx'
+import { NewInk } from './ink-page.tsx'
 import { asBlob, useSheet, Surface, recognize } from './media.tsx'
 import {
   blank,
@@ -111,6 +112,7 @@ export default function Capture() {
     [busy, status] = useState(''),
     [drawing, draw] = useState(false),
     [more, expand] = useState(false)
+  const [sketch, startSketch] = useState(id === 'ink' && !creating)
   const [drag, over] = useState(false)
   const file = useRef<HTMLInputElement>(null),
     photo = useRef<HTMLInputElement>(null),
@@ -350,6 +352,12 @@ export default function Capture() {
                   <PenLine />
                   手写
                 </button>
+                {!dirty && (
+                  <button className="outline" onClick={() => startSketch(true)}>
+                    <PenLine />
+                    多页推导草稿
+                  </button>
+                )}
                 <button
                   className="outline"
                   onClick={() => raw.current?.querySelector('textarea')?.focus()}
@@ -614,6 +622,7 @@ export default function Capture() {
           <small>保存到当前浏览器的资料库。未经确认不会发送材料。</small>
         </section>
       </div>
+      {sketch && <NewInk course={course} stop={() => startSketch(false)} />}
       {drawing && (
         <Drawing
           close={() => draw(false)}

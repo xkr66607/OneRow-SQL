@@ -1,8 +1,8 @@
 import { useState, useEffect, useRef, type PointerEvent } from 'react'
 import { ChevronRight, ChevronLeft, Download, Expand, Play, Volume2 } from 'lucide-react'
-import { clock, type Rect, type Attachment } from './model.ts'
+import { clock, type Rect, type Entry, type Attachment } from './model.ts'
 import { media } from './storage.ts'
-import { Spinner, Banner, errorText, download, Modal } from './ui.tsx'
+import { Spinner, Banner, Input, useApp, errorText, download, Modal } from './ui.tsx'
 const resource = (path: string) => new URL('./pack/' + path, document.baseURI).href
 export function asBlob(canvas: HTMLCanvasElement) {
   return new Promise<Blob>((yes, no) =>
@@ -275,19 +275,148 @@ export function Surface({
     </div>
   )
 }
-function AudioClip({ file, m }: { file: Blob; m: Attachment }) {
+import { bounds } from './classroom.ts'
+import type { Cue } from './film.ts'
+
+function AudioClip({ file, m, entry }: { file: Blob; m: Attachment; entry?: Entry }) {
   const ref = useRef<HTMLAudioElement>(null)
   const [url, set] = useState(''),
     [error, failed] = useState(false)
   const [mode, select] = useState(false)
-  const begin = Math.max(0, (m.at - 60000) / 1000),
-    end = Math.min(m.end / 1000, (m.at + 30000) / 1000)
+  const range = bounds(m.at, m.end, m.gaps, entry?.lecture?.part, entry?.lecture?.clip)
+  const begin = range.start / 1000,
+    end = range.end / 1000
+  const [trim, adjust] = useState<{ start: number; end: number }>()
+  const [changing, switching] = useState(false)
+  const saved = (entry?.lecture?.verified ?? []).filter(
+    (c) =>
+      entry?.text.includes(c.text) &&
+      c.start >= range.left &&
+      c.end <= range.right &&
+      c.end > c.start,
+  )
+  async function applyClip(clip?: { start: number; end: number }) {
+    if (changing || !entry?.lecture) return
+    switching(true)
+    try {
+      ref.current?.pause()
+      if (await edit(entry, (x) => ({ ...x, lecture: { ...x.lecture!, clip } }))) {
+        adjust(undefined)
+        notice(clip ? '已保存本次范围' : '已恢复默认范围')
+      }
+    } finally {
+      switching(false)
+    }
+  }
   useEffect(() => {
     const u = URL.createObjectURL(file)
     set(u)
     return () => URL.revokeObjectURL(u)
   }, [file])
-  async function play(at: number, clip: boolean) {
+
+  const { edit, notice } = useApp()
+  const [progress, report] = useState<number | null>(null)
+  const [cues, put] = useState<Cue[]>([])
+  const [warning, warn] = useState('')
+  const [busy, wait] = useState(false)
+  const [chosen, pick] = useState<number[]>([])
+  const active = useRef<AbortController | null>(null),
+    boundary = useRef(0)
+  useEffect(
+    () => () => {
+      active.current?.abort()
+    },
+    [m.id, m.at],
+  )
+  async function listen() {
+    if (active.current || !entry) return
+    const controller = new AbortController()
+    active.current = controller
+    warn('')
+    report(0)
+    ref.current?.pause()
+    try {
+      const { transcribe } = await import('./local-track.ts')
+      const result = await transcribe(
+        file,
+        { start: Math.round(begin * 1000), end: Math.round(end * 1000) },
+        controller.signal,
+        report,
+      )
+      if (controller.signal.aborted) return
+      put(result)
+      pick(result.map((_, i) => i))
+    } catch (t) {
+      if (!controller.signal.aborted)
+        warn(
+          t instanceof Error && /[\u4e00-\u9fff]/u.test(t.message)
+            ? t.message
+            : '没有读到清晰的音轨。可回听后手动补充原文。',
+        )
+    } finally {
+      if (active.current === controller) {
+        active.current = null
+        report(null)
+      }
+    }
+  }
+  async function keep() {
+    if (!entry || busy) return
+    const text = cues
+      .filter((_, i) => chosen.includes(i))
+      .map((c) => c.text.trim())
+      .filter(Boolean)
+      .join('\n')
+    if (!text) return
+    if (entry.text.includes(text)) {
+      warn('原文已包含这些句子，不再重复添加。')
+      return
+    }
+    const joined = [entry.text, text].filter(Boolean).join('\n')
+    if (joined.length > 50000) {
+      warn('合并后超过五万字，减少要保留的句子。')
+      return
+    }
+    wait(true)
+    try {
+      const lines = cues.flatMap((c, i) =>
+        chosen.includes(i) && c.text.trim()
+          ? [{ start: c.start, end: c.end, text: c.text.trim() }]
+          : [],
+      )
+      if (
+        await edit(entry, (x) => ({
+          ...x,
+          text: joined,
+          lecture: x.lecture && {
+            ...x.lecture,
+            verified: [...(x.lecture.verified ?? []), ...lines].slice(-600),
+          },
+        }))
+      ) {
+        put([])
+        pick([])
+        warn('')
+        notice('已把核过的句子添到原文。录音未改动。')
+      }
+    } finally {
+      wait(false)
+    }
+  }
+  useEffect(() => {
+    if (!mode) return
+    const check = window.setInterval(() => {
+      const a = ref.current
+      if (a && a.currentTime >= boundary.current) {
+        a.pause()
+        select(false)
+      }
+    }, 40)
+    return () => clearInterval(check)
+  }, [mode])
+  async function play(at: number, clip: boolean, to = end) {
+    if (clip && to <= at) return
+    boundary.current = to
     const audio = ref.current!
     failed(false)
     try {
@@ -310,7 +439,7 @@ function AudioClip({ file, m }: { file: Blob; m: Attachment }) {
           ref={ref}
           src={url}
           onTimeUpdate={(e) => {
-            if (mode && e.currentTarget.currentTime >= end) {
+            if (mode && e.currentTarget.currentTime >= boundary.current) {
               e.currentTarget.pause()
               select(false)
             }
@@ -323,15 +452,202 @@ function AudioClip({ file, m }: { file: Blob; m: Attachment }) {
           <Play />
           {clock(begin * 1000)} – {clock(end * 1000)}
         </button>
-        <button className="outline" onClick={() => play(m.at / 1000, false)}>
+        <button className="outline" onClick={() => play(m.at / 1000, true, range.right / 1000)}>
           从标记开始
         </button>
       </div>
+
+      {m.gaps?.length ? (
+        <div className="classmap">
+          <details>
+            <summary>{m.gaps.length} 处暂停或中断，选段不会跨过缺口</summary>
+            {m.gaps.map((g, i) => (
+              <div className="classroom-gap" key={i}>
+                {g.reason}
+                <time>{clock(g.at)}</time>
+              </div>
+            ))}
+          </details>
+        </div>
+      ) : null}
+      {entry?.lecture && progress === null && !cues.length && (
+        <>
+          {!trim ? (
+            <div className="row wrap">
+              <button
+                className="link"
+                disabled={changing}
+                onClick={() => adjust({ start: range.start, end: range.end })}
+              >
+                调整标记回听范围
+              </button>
+              {entry.lecture.clip && (
+                <button className="link" disabled={changing} onClick={() => applyClip()}>
+                  恢复默认选段
+                </button>
+              )}
+            </div>
+          ) : (
+            <div className="classroom-ranges">
+              <strong>
+                从 {clock(trim.start)} 到 {clock(trim.end)}
+              </strong>
+              <label>
+                起点
+                <input
+                  type="range"
+                  value={trim.start}
+                  min={range.left}
+                  max={m.at}
+                  step={1}
+                  aria-valuetext={clock(trim.start)}
+                  onChange={(ev) => adjust({ ...trim, start: Number(ev.target.value) })}
+                />
+              </label>
+              <label>
+                终点
+                <input
+                  type="range"
+                  value={trim.end}
+                  min={m.at}
+                  max={range.right}
+                  step={1}
+                  aria-valuetext={clock(trim.end)}
+                  onChange={(ev) => adjust({ ...trim, end: Number(ev.target.value) })}
+                />
+              </label>
+              <small>
+                需包含这个标记，单段最长十分钟。改动不剪掉录音，也不改写过去核过的原文。
+              </small>
+              <div className="row wrap">
+                <button
+                  className="outline"
+                  disabled={trim.start >= trim.end}
+                  onClick={() => play(trim.start / 1000, true, trim.end / 1000)}
+                >
+                  试听选段
+                </button>
+                <button
+                  className="primary"
+                  disabled={changing || trim.start >= trim.end || trim.end - trim.start > 600000}
+                  onClick={() => applyClip(trim)}
+                >
+                  保存范围
+                </button>
+                <button className="link" disabled={changing} onClick={() => adjust(undefined)}>
+                  取消调整
+                </button>
+              </div>
+            </div>
+          )}
+          {saved.length > 0 && (
+            <details>
+              <summary>逐句回听已核对的原文 · {saved.length}</summary>
+              {saved.map((c, i) => (
+                <div key={i} className="classcue">
+                  <button className="link" onClick={() => play(c.start / 1000, true, c.end / 1000)}>
+                    <Play />
+                    <time>{clock(c.start)}</time>
+                  </button>
+                  <p>{c.text}</p>
+                </div>
+              ))}
+            </details>
+          )}
+        </>
+      )}
+      {entry && (
+        <>
+          {progress === null && !cues.length && !trim && (
+            <div>
+              <button className="outline" disabled={end <= begin} onClick={listen}>
+                本机转写标记前后
+              </button>
+              <small>
+                普通话 · {entry.lecture?.clip ? '使用已保存范围' : '默认前 60 秒、后 30 秒'}
+                。准备离线包后断网可用。
+              </small>
+            </div>
+          )}
+          {progress !== null && (
+            <div className="spread">
+              <span role="status">正在本机转写 {progress}%</span>
+              <button className="link" onClick={() => active.current?.abort()}>
+                取消转写
+              </button>
+            </div>
+          )}
+          {cues.length > 0 && (
+            <>
+              <strong>逐句回听，核对后勾选</strong>
+              <small>识别可能有错。只把勾选的句子追加到原文，离开前请确认。</small>
+              {cues.map((c, i) => (
+                <div key={c.start + '-' + i} className="stack">
+                  <div className="spread">
+                    <label className="check">
+                      <input
+                        type="checkbox"
+                        checked={chosen.includes(i)}
+                        onChange={(ev) =>
+                          pick(ev.target.checked ? [...chosen, i] : chosen.filter((k) => k !== i))
+                        }
+                      />
+                      保留第 {i + 1} 句
+                    </label>
+                    <button
+                      className="link"
+                      onClick={() => play(c.start / 1000, true, c.end / 1000)}
+                    >
+                      <Play />
+                      {clock(c.start)} – {clock(c.end)}
+                    </button>
+                  </div>
+                  <Input
+                    label={'校对第 ' + (i + 1) + ' 句'}
+                    value={c.text}
+                    set={(text) => put(cues.map((x, j) => (j === i ? { ...x, text } : x)))}
+                    max={1200}
+                    multi={2}
+                  />
+                </div>
+              ))}
+              <div className="row wrap">
+                <button
+                  className="primary"
+                  disabled={busy || !chosen.some((i) => cues[i]?.text.trim())}
+                  onClick={keep}
+                >
+                  追加核过的原文
+                </button>
+                <button
+                  className="link"
+                  disabled={busy}
+                  onClick={() => {
+                    put([])
+                    warn('')
+                  }}
+                >
+                  放弃这次转写
+                </button>
+              </div>
+            </>
+          )}
+          {warning && <Banner tone="warn">{warning}</Banner>}
+        </>
+      )}
       {error && <Banner tone="warn">浏览器无法播放，请下载原件后打开。</Banner>}
     </div>
   )
 }
-export function Original({ m, covered = false }: { m: Attachment; covered?: boolean }) {
+export function Original({
+  m,
+  entry,
+  covered = false,
+}: {
+  m: Attachment
+  entry?: Entry
+  covered?: boolean
+}) {
   const [file, set] = useState<Blob | null>(null),
     [bad, error] = useState(''),
     [number, page] = useState(m.page),
@@ -362,7 +678,7 @@ export function Original({ m, covered = false }: { m: Attachment; covered?: bool
   return (
     <div className="stack source">
       {m.kind === 'audio' ? (
-        <AudioClip file={file} m={m} />
+        <AudioClip file={file} m={m} entry={entry} />
       ) : (
         sheet && (
           <>

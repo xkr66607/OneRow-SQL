@@ -1,3 +1,5 @@
+import { MyTools } from './toolbox.tsx'
+import { LibraryNav, FirstLinks, ResumeStudy } from './bookmarks.tsx'
 import { recalls } from './study.ts'
 import { ProjectLink } from './method-links.tsx'
 import { Feature, CoursePanel, CourseReview, Pending, Timeline } from './campus.tsx'
@@ -24,6 +26,8 @@ import {
   PanelsTopLeft,
   BookMarked,
 } from 'lucide-react'
+import { TermRibbon } from './agenda.tsx'
+import { CalendarDays, Route as PathIcon, Award } from 'lucide-react'
 import { Modal, Plan, Row, Tile, Title, useApp } from './ui.tsx'
 import {
   aidLabel,
@@ -436,20 +440,35 @@ export function Home() {
       <header className="heading welcome home-title">
         <div className="row titleline">
           <h1>{lib.nickname ? lib.nickname + '，' : ''}今天学什么？</h1>
-          <span className="date">{localeDay(today)}</span>
+          <button
+            className="date day-access"
+            aria-label="打开学习日程"
+            onClick={() => go('agenda')}
+          >
+            <CalendarDays />
+            {localeDay(today)}
+          </button>
         </div>
         <button className="searchbtn" aria-label="搜索课程和资料" onClick={find}>
           <Search />
-          搜课程、知识点或资料<kbd>Ctrl K</kbd>
+          搜课程、工具或资料<kbd>Ctrl K</kbd>
         </button>
       </header>
       <div className="homegrid dashboard">
         <div className="maincol">
-          {!blind && <Pending />}
+          {!blind && (
+            <>
+              <TermRibbon />
+              <Pending />
+              <ResumeStudy />
+              <MyTools />
+            </>
+          )}
           {tasks ? (
             <>
               {personal}
               {actions}
+              <FirstLinks />
               <QuickNote />
               <Feature />
             </>
@@ -457,6 +476,7 @@ export function Home() {
             <>
               <Feature />
               {actions}
+              <FirstLinks />
               {personal}
               <QuickNote />
             </>
@@ -474,6 +494,18 @@ export function Home() {
               </button>
             </div>
             <div className="utilgrid">
+              <button onClick={() => go('agenda')}>
+                <CalendarDays />
+                学习日程
+              </button>
+              <button onClick={() => go('paths')}>
+                <PathIcon />
+                学习路线
+              </button>
+              <button onClick={() => go('portfolio')}>
+                <Award />
+                成长档案
+              </button>
               <button onClick={() => library()}>
                 <BookMarked />
                 资料库
@@ -509,7 +541,7 @@ export function Home() {
 }
 
 export function LibraryPage() {
-  const { lib, activeCourse, library, openFile } = useApp()
+  const { lib, activeCourse, library, openFile, go } = useApp()
   const [revealed, toggleTitles] = useState(false)
   const [filter, tab] = useState('所有资料'),
     [q, set] = useState(''),
@@ -529,11 +561,18 @@ export function LibraryPage() {
   return (
     <>
       <Title title="资料库" subtitle="按课程、原句或文件名找回每条疑问">
+        <button className="outline" onClick={() => go('volumes')}>
+          长文书架
+        </button>
         <button className="primary" onClick={() => openFile()}>
           <Plus />
           新建疑问
         </button>
       </Title>
+      <LibraryNav personal />
+      <button className="outline" onClick={() => go('recall')}>
+        <Search /> 跨资料找原句 · 问旧笔记
+      </button>
       <div className="sheet stack">
         <div className="filters">
           <label className="searchline">
@@ -648,6 +687,14 @@ export function Review() {
           {back.length ? '开始复习' : '新建复习'}
         </button>
       </Title>
+      <div className="spread">
+        <button className="link" onClick={() => go('changes')}>
+          我的勘误 · {lib.entries.filter((e) => e.revisions.length).length} 道题 <ChevronRight />
+        </button>
+        <button className="link" onClick={() => go('labs')}>
+          我的实验 <ChevronRight />
+        </button>
+      </div>
       <div className="study-tasks">
         <CourseReview full />
         <details className="dailyplan">

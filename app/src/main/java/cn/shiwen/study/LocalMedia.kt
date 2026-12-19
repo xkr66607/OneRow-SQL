@@ -207,6 +207,13 @@ object LocalMedia {
         return folder
     }
 
+    internal fun <T> withSpeech(ctx: Context, call: (Recognizer) -> T): T =
+        synchronized(monitor) {
+            Model(unpackAsr(ctx).absolutePath).use { model ->
+                Recognizer(model, 16000f).use { r -> call(r) }
+            }
+        }
+
     fun transcribe(ctx: Context, bytes: ByteArray): String =
         synchronized(monitor) {
             require(bytes.isNotEmpty() && bytes.size % 2 == 0)

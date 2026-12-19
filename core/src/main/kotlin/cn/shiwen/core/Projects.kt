@@ -64,6 +64,8 @@ data class RoundNote(
     val limit: String = "",
     val extent: String = "原句",
     val stance: String = "待判断",
+    val edition: String = "",
+    val citation: Citation? = null,
 )
 
 @Serializable
@@ -116,7 +118,51 @@ data class Project(
     val log: List<RecallTrial> = emptyList(),
     val locked: Boolean = false,
     val reason: String = "",
+    val manuscript: Manuscript? = null,
+    val focusId: String = "",
+    val documents: List<Pinpoint> = emptyList(),
+    val highlights: List<Pinpoint> = emptyList(),
+    val upstream: String = "",
+    val interview: Boolean = false,
 ) {
+    val activeEvidence
+        get() = rounds.find { it.id == focusId } ?: rounds.lastOrNull()
+
+    fun tag(pin: Pinpoint): Project {
+        require(
+            documents.any {
+                it.id == pin.id && it.version == pin.version && it.generation == pin.generation
+            },
+        )
+        val next =
+            if (pin in highlights) highlights - pin
+            else (highlights.filterNot { it.id == pin.id } + pin).takeLast(2)
+        return copy(highlights = next)
+    }
+
+    fun cite(): Project {
+        require(goal.isNotBlank() && upstream.isNotBlank() && highlights.isNotEmpty())
+        require(
+            highlights.none { q -> rounds.any { it.ref == q } } &&
+                rounds.size + highlights.size <= 150,
+        )
+        val items = highlights.map {
+            RoundNote(
+                at = now(),
+                ref = it,
+                family = upstream.trim(),
+                extent = if (highlights.size == 2) "转述" else if (interview) "单独采访" else "原句",
+            )
+        }
+        return copy(
+            rounds = rounds + items,
+            highlights = emptyList(),
+            focusId = items.first().id,
+            upstream = "",
+            interview = false,
+        )
+    }
+
     val ready
         get() =
             cards.size == 3 &&
@@ -135,7 +181,10 @@ data class Project(
             }
 
     fun includes(id: String) =
-        origin?.id == id || draft.ref?.id == id || rounds.any { it.ref?.id == id }
+        documents.any { it.id == id } ||
+            origin?.id == id ||
+            draft.ref?.id == id ||
+            rounds.any { it.ref?.id == id }
 
     fun turn(to: Phase, position: Int = 0) =
         copy(phase = to, point = position, locked = false, reason = "")
@@ -208,10 +257,19 @@ data class Project(
         require(canAdd)
         val updating = rounds.any { it.id == draft.id }
         val next =
-            if (updating) rounds.map { if (it.id == draft.id) draft else it }
+            if (updating)
+                rounds.map {
+                    if (it.id == draft.id)
+                        draft.copy(
+                            edition = uid(),
+                            citation = if (it.ref == draft.ref) draft.citation else null,
+                        )
+                    else it
+                }
             else rounds + draft.copy(at = now())
         return copy(
             rounds = next,
+            focusId = if (kind == ActivityKind.INQUIRY) draft.id else focusId,
             draft = RoundNote(condition = if (kind == ActivityKind.SKILL) draft.condition else ""),
         )
     }

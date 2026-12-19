@@ -150,6 +150,26 @@ class LearningTest {
     }
 
     @Test
+    fun gapSeparatesTwoAdjacentMarks() {
+        val stops = listOf(55000L, 100000L)
+        val a = ClassMarker(part = 0)
+        val b = ClassMarker(part = 1)
+        val left = Cut.window(55000, 200000, stops, mark = a)
+        val right = Cut.window(55000, 200000, stops, mark = b)
+        assertEquals(Clip(0, 55000), left)
+        assertEquals(Clip(55000, 85000), right)
+        assertEquals(listOf(left, right), Cut.merge(listOf(left, right), stops))
+        assertEquals(
+            Clip(70000, 92000),
+            Cut.window(90000, 200000, stops, mark = b.copy(selection = Clip(70000, 92000))),
+        )
+        assertEquals(
+            Clip(55000, 100000),
+            Cut.window(90000, 200000, stops, mark = b.copy(selection = Clip(0, 100100))),
+        )
+    }
+
+    @Test
     fun overlappingClipsAreNotChargedTwice() {
         val marks = (1..8).map { Cut.window(120000L * it, 1200000L) }
         assertEquals(720000L, Cut.merge(marks + marks).sumOf { it.length })

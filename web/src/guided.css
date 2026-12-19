@@ -1,0 +1,286 @@
+.guide-door {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  width: 100%;
+  padding: 12px 14px;
+  background: #e6f1e6;
+  border: 1px solid #bedac8;
+  border-radius: 13px;
+  color: #125849;
+  text-align: left;
+  font-weight: 700;
+}
+.guide-door span {
+  flex: 1;
+}
+.guide-door small {
+  display: block;
+  color: #436b60;
+  font-size: 0.82rem;
+  padding-top: 2px;
+  font-weight: 500;
+}
+.guided {
+  max-width: 1120px;
+  display: grid;
+  gap: 16px;
+  margin-inline: auto;
+  overflow-wrap: anywhere;
+  grid-template-columns: minmax(0, 1fr);
+}
+.guided .guide-meta {
+  border-bottom: 1px solid #d4ded8;
+  padding-bottom: 8px;
+}
+.guide-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  gap: clamp(14px, 3vw, 38px);
+  align-items: start;
+}
+.guide-paper,
+.guide-talk,
+.guide-echo,
+.guide-log,
+.guide-blackboard,
+.guide-tools {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 12px;
+  min-width: 0;
+}
+.guide-paper {
+  padding: 5px 0;
+}
+.guided :is(h2, p, h3) {
+  margin: 0;
+  line-height: 1.65;
+  white-space: pre-wrap;
+}
+.guided input,
+.guided textarea {
+  display: block;
+  width: 100%;
+  min-width: 0;
+  line-height: 1.65;
+}
+.guide-paper > textarea {
+  line-height: 1.5;
+  background: transparent;
+  border: 0;
+  border-bottom: 1px dashed #94b6ac;
+  border-radius: 0;
+  font-size: 1.14rem;
+  padding: 3px 0 12px;
+}
+.guide-blackboard {
+  padding: clamp(16px, 2.5vw, 28px);
+  background: #113f39;
+  color: #fffdf1;
+  border-radius: 16px 16px 4px 16px;
+}
+.guide-blackboard small {
+  color: #c1dcd4;
+}
+.guide-blackboard :is(h2, p) {
+  color: #fffcf0;
+}
+.guide-blackboard .link {
+  color: #dafa91;
+}
+.guide-blackboard .primary {
+  width: fit-content;
+  background: #e2f879;
+  color: #113f39;
+  border-color: #e2f879;
+}
+.guide-blackboard .primary:disabled {
+  opacity: 0.62;
+}
+.guide-blackboard .toolstrip {
+  flex-wrap: wrap;
+}
+.guide-blackboard .toolstrip button {
+  background: #234f49;
+  color: white;
+  border-color: #729c93;
+}
+.guide-blackboard .toolstrip button[aria-pressed='true'] {
+  color: #173932;
+  background: #dafa91;
+}
+.guide-line {
+  display: flex;
+  gap: 12px;
+  padding: 12px 0;
+  border-top: 1px solid #417169;
+}
+.guide-line small {
+  color: #dafa91;
+  font:
+    600 1rem/1.8 ui-monospace,
+    monospace;
+}
+.guide-contrast,
+.guide-original {
+  border-left: 3px solid #f5c278;
+  padding: 3px 12px;
+}
+.guide-contrast b {
+  display: block;
+  font-size: 0.91rem;
+  color: #ffdc99;
+}
+.guide-talk,
+.guide-tools,
+.guide-log {
+  padding: 18px 0;
+  border-top: 1px solid #d7e2d7;
+}
+.guide-tools[open] {
+  display: grid;
+}
+.guide-tools:not([open]) {
+  display: block;
+}
+.guide-tools summary {
+  cursor: pointer;
+  min-height: 44px;
+  line-height: 1.7;
+  font-weight: 700;
+}
+.guide-tools[open] summary {
+  margin-bottom: 12px;
+}
+.guide-tools .row {
+  margin-block: 12px;
+}
+.guide-tools .row button {
+  flex: none;
+}
+.guide-talk svg {
+  vertical-align: middle;
+}
+.guide-talk > .outline {
+  width: fit-content;
+}
+.guide-echo span {
+  padding: 5px 10px;
+  background: #e0eddf;
+  color: #164b3e;
+  border-radius: 6px;
+  font-size: 0.88rem;
+}
+.cite-line {
+  display: block;
+  color: #213632;
+  line-height: 1.8;
+  min-height: 44px;
+  padding: 8px 10px;
+  border-radius: 6px;
+  width: 100%;
+  text-align: start;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  font-size: 1rem;
+  font-family: Georgia, 'Noto Serif SC', 'Songti SC', serif;
+}
+.cite-line strong {
+  color: #185948;
+  font:
+    600 0.91rem ui-monospace,
+    monospace;
+}
+.cite-line:hover {
+  background: #e4f2e8;
+}
+.guide-original [aria-current],
+.cite-line[aria-pressed='true'] {
+  background: #fff0be;
+}
+.guide-picks {
+  border-left: 3px solid #298353;
+  padding-left: 10px;
+}
+.guide-picks > .cite-line {
+  border-bottom: 1px solid #cadbd5;
+}
+.guide-log > .queueitem span {
+  display: grid;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.guided .link {
+  white-space: normal;
+  min-height: 42px;
+}
+@media (max-width: 850px) {
+  .guide-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .guided {
+    gap: 10px;
+  }
+  .guide-paper {
+    gap: 8px;
+  }
+  .guide-paper .spread {
+    flex-wrap: wrap;
+  }
+  .guide-blackboard {
+    gap: 11px;
+  }
+}
+@media (forced-colors: active) {
+  .guide-blackboard,
+  .guide-original {
+    border: 1px solid CanvasText;
+  }
+}
+
+.guide-line small {
+  white-space: nowrap;
+  flex: 0 0 2ch;
+}
+.guide-blackboard .row.wrap {
+  gap: 8px 20px;
+}
+.guide-blackboard .link {
+  justify-content: flex-start;
+  text-align: left;
+}
+.guide-talk h2 {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+}
+.guide-talk h2 svg {
+  flex-shrink: 0;
+}
+.guide-tools {
+  border-radius: 0;
+  border-inline: 0;
+  border-bottom: 0;
+  background: transparent;
+}
+.guide-tools summary {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+.guide-tools summary:before {
+  content: '＋';
+  font-size: 1.25rem;
+  color: #1c6755;
+}
+.guide-tools[open] summary:before {
+  content: '−';
+}
+.guided .spread {
+  flex-wrap: wrap;
+}
+.guide-door:active,
+.cite-line:active {
+  filter: brightness(0.95);
+}

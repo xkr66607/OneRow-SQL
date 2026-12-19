@@ -1,0 +1,664 @@
+package cn.shiwen.study
+
+import android.app.DatePickerDialog
+import androidx.compose.foundation.*
+import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.rememberLazyListState
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.outlined.*
+import androidx.compose.material3.*
+import androidx.compose.runtime.*
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.*
+import androidx.compose.ui.platform.*
+import androidx.compose.ui.semantics.*
+import androidx.compose.ui.unit.*
+import cn.shiwen.core.*
+import java.time.LocalDate
+import kotlinx.coroutines.*
+
+internal fun openSource(vm: StudyModel, l: OriginLink) {
+    val screen =
+        when (l.ref.kind) {
+            "资料" -> Place.ITEM
+            "实验" -> Place.LAB
+            "答卷" -> Place.BOOKLET
+            "项目" -> Place.PROJECT
+            "练习对照" -> Place.FILM
+            else -> Place.AGENDA
+        }
+    vm.go(screen, l.dest)
+}
+
+@Composable
+fun Pathway(vm: StudyModel, s: Shelf, r: Route) {
+    val refs = remember(s) { Portfolio.sources(s) }
+    val x = s.growth.routes.find { it.id == r.id }
+    key(r.nonce) {
+        when (r.place) {
+            Place.PORTFOLIO -> CollectionPage(vm, s, refs)
+            Place.PRECLASS -> WarmupPage(vm, s, r.id)
+            Place.NEW_PATH -> RouteSetup(vm, r.id)
+            else ->
+                when {
+                    x != null -> JourneyPage(vm, s, x, refs)
+                    r.id.isNotBlank() ->
+                        FailurePane("找不到这条路线", "记录可能已移除，作品单独保留。", "我的学习路线") {
+                            vm.replace(Place.PATHS)
+                        }
+                    else ->
+                        FlowPage(
+                            vm,
+                            "学习路线",
+                            actions = { Link("成长档案") { vm.go(Place.PORTFOLIO) } },
+                        ) {
+                            if (s.growth.routes.isEmpty())
+                                Panel(bg = Night) {
+                                    Icon(Icons.Outlined.Route, null, tint = Lime)
+                                    Head("想学会什么？", 24, color = PaperWhite)
+                                    Body("写下最终想交出的作品。把每一步落到一次练习，已有成果也可作为证明。", 16, PaperWhite)
+                                    Action("从目标开始", tint = Lime, fg = Ink) { vm.go(Place.NEW_PATH) }
+                                }
+                            else {
+                                Action("新路线", icon = Icons.Outlined.Add) { vm.go(Place.NEW_PATH) }
+                                s.growth.routes.forEach { v ->
+                                    val finished = s.growth.credit(v, refs)
+                                    val next =
+                                        v.steps
+                                            .filterIndexed { i, w -> i !in finished && !w.waive }
+                                            .firstOrNull()
+                                    Column(
+                                        Modifier.fillMaxWidth()
+                                            .clickable { vm.go(Place.PATHS, v.id) }
+                                            .padding(vertical = 12.dp),
+                                        verticalArrangement = Arrangement.spacedBy(8.dp),
+                                    ) {
+                                        Caption(v.term + " · " + v.deadline + " 前")
+                                        Head(v.goal, 20)
+                                        LinearProgressIndicator(
+                                            progress = { finished.size.toFloat() / v.steps.size },
+                                            modifier = Modifier.fillMaxWidth(),
+                                            color = Pine,
+                                            trackColor = Mist,
+                                        )
+                                        Caption(
+                                            finished.size.toString() +
+                                                " / " +
+                                                v.steps.size +
+                                                " 步有证明 · " +
+                                                if (next != null) "接着做 " + next.label
+                                                else "可以检查作品了",
+                                        )
+                                    }
+                                    HorizontalDivider(color = Mist)
+                                }
+                            }
+                            Section("可直接选用")
+                            vm.routes.patterns.take(4).forEach { p ->
+                                LineItem(
+                                    p.name,
+                                    Icons.Outlined.Route,
+                                    p.stages.size.toString() +
+                                        " 步 · " +
+                                        p.stages.sumOf { it.minutes } +
+                                        " 分钟",
+                                ) {
+                                    vm.go(Place.NEW_PATH, p.id)
+                                }
+                            }
+                            Caption("另可按十二门公共资料的章节安排复习，或自己写出任务与检查标准。")
+                        }
+                }
+        }
+    }
+}
+
+@Composable
+private fun Dates(
+    start: String,
+    end: String,
+    minutes: String,
+    a: (String) -> Unit,
+    b: (String) -> Unit,
+    c: (String) -> Unit,
+) {
+    val ctx = LocalContext.current
+    fun show(value: String, set: (String) -> Unit) {
+        val d = if (Agenda.validDay(value)) LocalDate.parse(value) else LocalDate.now()
+        DatePickerDialog(
+                ctx,
+                { _, y, m, v -> set(LocalDate.of(y, m + 1, v).toString()) },
+                d.year,
+                d.monthValue - 1,
+                d.dayOfMonth,
+            )
+            .show()
+    }
+    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+        Column(Modifier.weight(1f)) {
+            Link("选开始日期") { show(start, a) }
+            Field(start, a, "起始日期", max = 10)
+        }
+        Column(Modifier.weight(1f)) {
+            Link("选截止日期") { show(end, b) }
+            Field(end, b, "目标日期", max = 10)
+        }
+    }
+    Field(minutes, c, "每天分钟", "1 到 300", max = 3)
+}
+
+@Composable
+private fun RouteSetup(vm: StudyModel, key: String) {
+    val shapes = vm.routes.patterns
+    var selected by rememberSaveable { mutableStateOf(key) }
+    val pattern = shapes.find { it.id == selected }
+    var goal by rememberSaveable { mutableStateOf(pattern?.goal.orEmpty()) }
+    var term by rememberSaveable { mutableStateOf(Portfolio.term()) }
+    var base by rememberSaveable { mutableStateOf("") }
+    var tools by rememberSaveable { mutableStateOf("") }
+    var custom by rememberSaveable { mutableStateOf("") }
+    var start by rememberSaveable { mutableStateOf(LocalDate.now().toString()) }
+    var end by rememberSaveable { mutableStateOf(LocalDate.now().plusDays(29).toString()) }
+    var daily by rememberSaveable { mutableStateOf("40") }
+    var menu by remember { mutableStateOf(false) }
+    var busy by remember { mutableStateOf(false) }
+    val current =
+        remember(selected, goal, term, base, tools, start, end, daily, custom) {
+            if (selected == "") null
+            else
+                runCatching {
+                    vm.routes.create(
+                        selected,
+                        goal,
+                        term,
+                        base,
+                        tools,
+                        start,
+                        end,
+                        daily.toInt(),
+                        custom,
+                    )
+                }
+                    .getOrNull()
+        }
+    FlowPage(vm, "设计学习路线") {
+        Head("从最后要交的作品倒推", 21)
+        Field(goal, { goal = it }, "我想做到", "例如 一个月手机人像摄影", 2, 140)
+        LightAction("匹配可用路线", enabled = goal.isNotBlank()) {
+            selected = vm.routes.suggest(goal).id
+            menu = false
+        }
+        Caption("按关键词在本机匹配，可换课或自行编排。")
+        LineItem(
+            pattern?.name ?: if (selected == "mine") "用我自己的步骤" else "选择内容",
+            Icons.Outlined.AltRoute,
+            "起步路线",
+        ) {
+            menu = !menu
+        }
+        if (menu) {
+            shapes.forEach { p ->
+                Choose(p.name, selected == p.id) {
+                    if (goal.isBlank() || goal == pattern?.goal) goal = p.goal
+                    selected = p.id
+                    menu = false
+                }
+            }
+            Choose("用我自己的步骤", selected == "mine") {
+                selected = "mine"
+                menu = false
+            }
+        }
+        if (selected == "mine")
+            Field(custom, { custom = it }, "步骤清单", "每行 能力 | 实际任务 | 通过条件 | 分钟", 4, 8000)
+        Field(term, { term = it }, "所属学期", max = 140)
+        Field(base, { base = it }, "已有基础", "可选", max = 140)
+        Field(tools, { tools = it }, "设备与限制", "可选", max = 140)
+        Dates(start, end, daily, { start = it }, { end = it }, { daily = it })
+        Caption("按每天可用时间排完成日期。基础、设备、预算作为本人备注，选材时请核对。")
+        if (current != null)
+            Panel(bg = Night) {
+                Caption("路线预览　/　" + (pattern?.name ?: "自定目标"), color = Bud)
+                Body(current.advice, 16, PaperWhite)
+                current.steps.forEachIndexed { i, v ->
+                    HorizontalDivider(color = Pine)
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        Label(
+                            (i + 1).toString() + "　" + v.label,
+                            16,
+                            PaperWhite,
+                            Modifier.weight(1f),
+                        )
+                        Caption(
+                            v.minutes.toString() + " 分钟 · " + v.date.ifBlank { "排不下" },
+                            color = Bud,
+                        )
+                    }
+                }
+                Action("建立这条路线", enabled = !busy, tint = Lime, fg = Ink) {
+                    busy = true
+                    vm.job {
+                        try {
+                            journal { it.put(current) }
+                            vm.replace(Place.PATHS, current.id)
+                        } finally {
+                            busy = false
+                        }
+                    }
+                }
+            }
+        else if (selected != "") Caption("请检查目标、学期、日期、每天分钟和步骤格式。", color = Ochre)
+    }
+}
+
+@Composable
+private fun ReplanDialog(vm: StudyModel, x: LearningRoute, done: Set<Int>, close: () -> Unit) {
+    var start by remember { mutableStateOf(LocalDate.now().toString()) }
+    var end by remember { mutableStateOf(x.deadline) }
+    var daily by remember { mutableStateOf(x.daily.toString()) }
+    var steps by remember { mutableStateOf(x.steps) }
+    val next =
+        remember(steps, start, end, daily, done) {
+            runCatching { x.copy(steps = steps).plan(done, start, end, daily.toInt()) }.getOrNull()
+        }
+    AlertDialog(
+        onDismissRequest = close,
+        title = { Head("重排剩余任务", 21) },
+        text = {
+            Column(
+                Modifier.verticalScroll(rememberScrollState()),
+                verticalArrangement = Arrangement.spacedBy(11.dp),
+            ) {
+                Body("已有 " + done.size + " 步附了证明，保留原日期和作品。勾选的步骤暂缓，可再次加入。")
+                Dates(start, end, daily, { start = it }, { end = it }, { daily = it })
+                steps.forEachIndexed { i, v ->
+                    if (i !in done)
+                        Toggle("暂缓 " + v.label, v.waive, v.minutes.toString() + " 分钟") { value ->
+                            steps = steps.mapIndexed { j, u ->
+                                if (j == i) u.copy(waive = value) else u
+                            }
+                        }
+                }
+                if (next != null) {
+                    Label(
+                        "剩余 " +
+                            next.total +
+                            " 分钟 · " +
+                            if (next.shortage > 0) "差 " + next.shortage + " 分钟" else "时间足够",
+                    )
+                    if (next.shortage > 0) {
+                        Caption("排不下　" + next.late.joinToString("、") { it.label }, color = Ochre)
+                        Link("延至 " + next.extend) { end = next.extend }
+                        if (next.raise <= 300)
+                            Link("改为每天 " + next.raise + " 分钟") { daily = next.raise.toString() }
+                    }
+                } else Caption("检查起止日期和每天分钟。")
+            }
+        },
+        confirmButton = {
+            TextButton(
+                enabled = next != null,
+                onClick = {
+                    if (next != null)
+                        vm.job {
+                            journal {
+                                it.adjust(x.id) { old ->
+                                    check(old.steps.size == steps.size)
+                                    old.copy(
+                                            steps =
+                                                old.steps.mapIndexed { i, v ->
+                                                    v.copy(waive = steps[i].waive)
+                                                },
+                                        )
+                                        .plan(done, start, end, daily.toInt())
+                                        .route
+                                }
+                            }
+                            close()
+                        }
+                },
+            ) {
+                Text("确认新安排")
+            }
+        },
+        dismissButton = { TextButton(onClick = close) { Text("取消") } },
+    )
+}
+
+@Composable
+private fun JourneyPage(vm: StudyModel, s: Shelf, r: LearningRoute, refs: List<OriginLink>) {
+    val g = s.growth
+    val done = g.credit(r, refs)
+    var index by
+        rememberSaveable(r.id) {
+            mutableIntStateOf(
+                r.steps.indices.firstOrNull { it !in done && !r.steps[it].waive } ?: 0,
+            )
+        }
+    val item = r.steps[index]
+    val proof = g.works.find { it.id == item.proof }
+    val check = proof?.inspect(refs) ?: ReviewState("缺少证明")
+    var panel by remember { mutableStateOf("") }
+    val list = rememberLazyListState()
+    val unit = vm.handbook.chapters[item.unit]
+    var short by remember { mutableStateOf(false) }
+    var gap by rememberSaveable { mutableIntStateOf(8) }
+    var mode by rememberSaveable { mutableStateOf("可书写") }
+    fun update(block: (LearningStep) -> LearningStep) {
+        val n = index
+        vm.job { journal { it.adjust(r.id) { route -> route.step(n, block) } } }
+    }
+    val view = rememberScrollState()
+    val focus = LocalFocusManager.current
+    val scope = rememberCoroutineScope()
+    fun jump(n: Int) {
+        focus.clearFocus()
+        index = n
+        panel = ""
+        scope.launch {
+            view.scrollTo(0)
+            list.scrollToItem(maxOf(0, n - 1))
+        }
+    }
+    if (panel == "adjust") ReplanDialog(vm, r, done) { panel = "" }
+    if (panel == "new")
+        ProofDialog(vm, refs, null, item.label, r.term, { panel = "" }) { g, w ->
+            g.adjust(r.id) { x -> x.step(index) { it.copy(proof = w.id, waive = false) } }
+        }
+    if (panel == "reuse") {
+        var query by remember { mutableStateOf("") }
+        val candidates =
+            g.works.filter { a ->
+                a.inspect(refs).ok &&
+                    (a.report.title + a.report.term + a.report.skill).contains(query, true)
+            }
+        AlertDialog(
+            onDismissRequest = { panel = "" },
+            title = { Head("旧成果能否覆盖这一步？", 20) },
+            text = {
+                LazyColumn(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                    item {
+                        Body(item.check)
+                        Field(query, { query = it }, "按学期、能力或标题查找")
+                    }
+                    if (candidates.isEmpty()) item { Caption("没有符合条件的可用作品。请检查关联资料或先补充记录。") }
+                    items(candidates, key = { it.id }) { work ->
+                        val w = work.report
+                        Label(w.title)
+                        Caption(w.term + " · " + w.skill + " · " + w.help)
+                        Body(w.role)
+                        Link("符合本步标准，关联此项") {
+                            update { it.copy(proof = w.id, waive = false) }
+                            panel = ""
+                        }
+                        HorizontalDivider(color = Mist)
+                    }
+                }
+            },
+            confirmButton = { TextButton(onClick = { panel = "" }) { Text("关闭") } },
+        )
+    }
+    if (panel == "remove")
+        Confirm("移除整条路线？", "移除步骤、草稿、调整记录。已录入成长档案的作品保留。", "确认移除路线", true, { panel = "" }) {
+            vm.job {
+                journal { it.remove(r.id) }
+                vm.back()
+            }
+        }
+    Column(Modifier.fillMaxSize()) {
+        Header(vm, "沿路线学习") { Link("成长档案") { vm.go(Place.PORTFOLIO) } }
+        Column(
+            Modifier.weight(1f)
+                .verticalScroll(view)
+                .padding(horizontal = Sides)
+                .padding(top = 8.dp, bottom = 32.dp),
+            verticalArrangement = Arrangement.spacedBy(13.dp),
+        ) {
+            Panel(bg = Night) {
+                Caption(r.term + " · " + r.start + " 至 " + r.deadline, color = Bud)
+                Head(r.goal, 20, color = PaperWhite)
+                if (r.base != "" || r.tools != "")
+                    Body(
+                        listOf(r.base, r.tools).filter { it.isNotBlank() }.joinToString(" · "),
+                        15,
+                        PaperWhite,
+                    )
+                Label(done.size.toString() + " / " + r.steps.size + " 步有实践证明", 19, Lime)
+            }
+            Section("每天 " + r.daily + " 分钟", "重排时间") { panel = "adjust" }
+            androidx.compose.foundation.lazy.LazyRow(
+                state = list,
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
+            ) {
+                items(r.steps.size) { i ->
+                    val w = r.steps[i]
+                    val color = if (i == index) Pine else Sub
+                    Column(
+                        Modifier.widthIn(max = 208.dp)
+                            .clip(Mini)
+                            .background(if (i == index) Bud else Mist)
+                            .clickable { jump(i) }
+                            .padding(12.dp),
+                    ) {
+                        Label((i + 1).toString() + "　" + w.label, 15, color)
+                        Caption(
+                            when {
+                                i in done -> "有证明"
+                                w.proof != "" -> "待补证"
+                                w.waive -> "暂缓"
+                                w.date != "" -> w.date + " 前"
+                                else -> "待重排"
+                            },
+                            color = color,
+                        )
+                    }
+                }
+            }
+            key(index) {
+                Caption(
+                    "第 " +
+                        (index + 1) +
+                        " 步　/　" +
+                        item.minutes +
+                        " 分钟 · " +
+                        item.date.ifBlank { "未安排" },
+                )
+                Head(item.label, 23)
+                Body(item.task, 17)
+                Notice("完成标准　" + item.check)
+                if (unit != null)
+                    Action(unit.topic, icon = Icons.Outlined.MenuBook) {
+                        vm.go(Place.READING, unit.id)
+                    }
+                when (r.topic) {
+                    "portrait" -> LightAction("对照两次作品") { vm.go(Place.FILMS) }
+                    "analysis" -> LightAction("打开实验") { vm.go(Place.LABS) }
+                    else -> LightAction("打开学习项目") { vm.go(Place.PROJECTS) }
+                }
+                Link("只有几分钟，做什么？") { short = !short }
+                if (short) {
+                    Row(
+                        Modifier.horizontalScroll(rememberScrollState()),
+                        horizontalArrangement = Arrangement.spacedBy(5.dp),
+                    ) {
+                        listOf(1, 3, 5, 8, 10, 20, 30, 45, 60).forEach { v ->
+                            Choose("$v 分钟", v == gap) { gap = v }
+                        }
+                    }
+                    Row(
+                        Modifier.horizontalScroll(rememberScrollState()),
+                        horizontalArrangement = Arrangement.spacedBy(6.dp),
+                    ) {
+                        listOf("可书写", "静音阅读", "只听").forEach { v ->
+                            Choose(v, v == mode) { mode = v }
+                        }
+                    }
+                    Body(
+                        when {
+                            mode == "只听" -> "回听自己的录课或网课标记，结束后说出一条仍需验证的条件。"
+                            gap == 1 -> "合上资料，回想要解决的主要问题。"
+                            gap <= 8 ->
+                                unit?.questions?.firstOrNull()?.prompt ?: "指出一个会让本步失败的条件，再想想如何检验。"
+                            mode == "静音阅读" -> unit?.example ?: item.check
+                            gap >= item.minutes -> item.task
+                            else -> "先记录输入和限制，留下一处待验证的细节。"
+                        },
+                    )
+                    if (mode == "只听") Link("回听本机片段") { vm.go(Place.FILMS) }
+                    Caption("临时练习可以留在本步笔记里，不自动算作完成。")
+                }
+                ProjectText(item.personal, "本步草稿与下一件事", lines = 3, max = 2000) { v ->
+                    update { it.copy(personal = v) }
+                }
+                Section(proof?.report?.title ?: "实践证明")
+                Caption(check.message)
+                if (proof != null && check.ok) Body(proof.report.role)
+                check.link?.let { l -> Link("查看原始记录") { openSource(vm, l) } }
+                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Action("留一份成果", Modifier.weight(1f)) { panel = "new" }
+                    LightAction("用已有作品", Modifier.weight(1f)) { panel = "reuse" }
+                }
+                if (item.proof != "") Link("取消关联") { update { it.copy(proof = "") } }
+                Row {
+                    if (index > 0) Link("上一步", Modifier.weight(1f)) { jump(index - 1) }
+                    if (index < r.steps.lastIndex) Link("下一步") { jump(index + 1) }
+                }
+            }
+            Caption(r.advice + " 进度基于自述与关联状态，不代表独立掌握。")
+            if (r.history.isNotEmpty()) {
+                var log by remember { mutableStateOf(false) }
+                Link("调整记录 · " + r.history.size) { log = !log }
+                if (log)
+                    r.history.forEach { h ->
+                        Caption(
+                            formatTime(h.at) +
+                                " 调整前　" +
+                                h.start +
+                                " 至 " +
+                                h.deadline +
+                                " · 每天 " +
+                                h.daily +
+                                " 分钟",
+                        )
+                    }
+            }
+            Link("移除路线", color = Ochre) { panel = "remove" }
+        }
+    }
+}
+
+@Composable
+private fun WarmupPage(vm: StudyModel, s: Shelf, id: String) {
+    if (id.isEmpty()) {
+        val upcoming = s.term.tasks.filter { !it.closed && it.done == 0L }.sortedBy { it.date }
+        FlowPage(vm, "五分钟预习") {
+            Head("哪一讲要预习？", 19)
+            if (upcoming.isEmpty()) Caption("从课表或通知中记下上课安排，再选章节核对基础。")
+            upcoming.forEach { t ->
+                LineItem(t.title, Icons.Outlined.Event, t.date.toString()) {
+                    vm.go(Place.PRECLASS, t.id)
+                }
+            }
+            LightAction("从课表或通知新建") { vm.go(Place.AGENDA, "notice") }
+            Link("先读一章讲义") { vm.go(Place.RESOURCES) }
+        }
+        return
+    }
+    val t = s.term.tasks.find { it.id == id }
+    if (t == null) {
+        FailurePane("找不到安排", "原安排已移除。", "返回日程") { vm.replace(Place.AGENDA) }
+        return
+    }
+    val earlier = s.growth.previews.filter { it.id == id }
+    var unit by rememberSaveable {
+        mutableStateOf(
+            earlier.find { it.day == t.date }?.unit
+                ?: vm.handbook.chapters.values.find { t.title.contains(it.topic) }?.id.orEmpty(),
+        )
+    }
+    var choose by remember { mutableStateOf(false) }
+    if (choose) {
+        var q by remember { mutableStateOf("") }
+        AlertDialog(
+            onDismissRequest = { choose = false },
+            title = { Field(q, { q = it }, "搜索章节") },
+            text = {
+                LazyColumn {
+                    vm.handbook.matching(q).forEach { (b, rows) ->
+                        item { Section(b.name) }
+                        items(rows, key = { it.id }) { u ->
+                            Link(u.topic) {
+                                unit = u.id
+                                choose = false
+                            }
+                        }
+                    }
+                }
+            },
+            confirmButton = { TextButton(onClick = { choose = false }) { Text("取消") } },
+        )
+    }
+    val review = vm.routes.preview(unit, s.booklets)
+    FlowPage(vm, "五分钟预习") {
+        Head(t.title, 22)
+        Caption(t.date + " · 选本次上课范围，调课前的记录会保留在下方。")
+        LightAction(vm.handbook.chapters[unit]?.topic ?: "选择对应章节") { choose = true }
+        if (review != null)
+            key(unit) {
+                val w = earlier.find { it.day == t.date && it.unit == unit }
+                var reply by rememberSaveable { mutableStateOf(w?.reply.orEmpty()) }
+                var show by rememberSaveable { mutableStateOf(w?.score in setOf("复习", "了解")) }
+                fun keep(score: String) {
+                    val p = Warmup(id, unit, t.date, t.title, reply, score)
+                    vm.job { journal { it.put(p) } }
+                }
+                val (base, why) = review
+                val q = base.questions.first()
+                Caption("先查一处基础 · " + why)
+                Head(base.topic, 20)
+                Body(base.idea)
+                Body(base.example)
+                Label(q.prompt)
+                Field(
+                    reply,
+                    {
+                        reply = it
+                        show = false
+                        keep("")
+                    },
+                    "我的课前尝试",
+                    lines = 2,
+                    max = 800,
+                )
+                if (show) {
+                    Notice("参考　" + q.answer + "。" + q.why)
+                    Row {
+                        Link("还要复习") { keep("复习") }
+                        Link("已经了解") { keep("了解") }
+                        Link("去补这章") { vm.go(Place.READING, base.id) }
+                    }
+                } else {
+                    Action("核对课前题", enabled = reply.isNotBlank()) { show = true }
+                    Link("跳过预习") { keep("跳过") }
+                }
+                Link("直接去本节讲义") { vm.go(Place.READING, unit) }
+            }
+        if (earlier.isNotEmpty()) Section("历次预习")
+        earlier.take(50).forEach { q ->
+            Body(
+                q.day +
+                    "　" +
+                    (vm.handbook.chapters[q.unit]?.topic ?: q.title) +
+                    " · " +
+                    q.score.ifBlank { "草稿" } +
+                    "　" +
+                    q.reply,
+            )
+        }
+    }
+}

@@ -1,0 +1,226 @@
+.inkpad-grid,
+.inkpad-stack,
+.inkpad-step {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 13px;
+  min-width: 0;
+}
+.inkpad fieldset {
+  padding: 0;
+  margin: 0;
+  border: 0;
+}
+.inkpad-grid {
+  align-items: start;
+}
+.inkpad-stack {
+  align-content: start;
+}
+.inkpad-step {
+  padding: 18px;
+  background: #fffef8;
+  border: 1px solid #dfe6d9;
+  border-radius: 10px;
+}
+.inkpad h2 {
+  font-size: 1.25rem;
+}
+.inkpad aside {
+  border-left: 4px solid var(--green);
+  padding: 18px;
+  background: #eaf0e7;
+}
+.inkpad-spread,
+.inkpad-bar,
+.inkpad-options,
+.inkpad-row {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+  flex-wrap: wrap;
+}
+.inkpad :is(.inkpad-row, .inkpad-spread, .inkpad-bar) {
+  justify-content: space-between;
+}
+.inkpad-spread > select {
+  width: auto;
+  min-height: 44px;
+  max-width: 60%;
+}
+.inkpad-row .field {
+  flex: auto;
+  min-width: 100px;
+}
+.inkpad-options button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  font-size: 0.88rem;
+  background: #edf2eb;
+  min-height: 44px;
+  min-width: 44px;
+  padding: 5px 10px;
+  border-radius: 9px;
+  color: #234b40;
+}
+.inkpad-options button[aria-pressed='true'] {
+  background: #134e40;
+  color: white;
+}
+.inkpad-options button:active:not(:disabled) {
+  background: #d5e9cc;
+  color: #15372b;
+}
+.inkpad-color {
+  gap: 0;
+}
+.inkpad-color button {
+  background: none;
+  border: 2px solid transparent;
+  padding: 4px;
+  border-radius: 50%;
+}
+.inkpad-color button[aria-pressed='true'] {
+  border-color: var(--green);
+  background: var(--bg);
+}
+.inkpad-color i {
+  width: 23px;
+  height: 23px;
+  border-radius: 50%;
+}
+.inkpad-area {
+  border: 1px solid #c6d4c9;
+  max-height: 65dvh;
+  overflow: auto;
+  box-shadow: 0 4px 14px #26412e0a;
+  border-radius: 7px;
+}
+.inkpad-paper {
+  position: relative;
+  width: 100%;
+  isolation: isolate;
+}
+.inkpad-paper canvas {
+  width: 100%;
+  display: block;
+  cursor: crosshair;
+  -webkit-touch-callout: none;
+  user-select: none;
+}
+.inkpad-ruled:after {
+  pointer-events: none;
+  position: absolute;
+  content: '';
+  inset: 0;
+  background:
+    linear-gradient(90deg, transparent 6%, #dfa75c52 6%, #dfa75c52 6.3%, transparent 6.3%),
+    repeating-linear-gradient(transparent 0 calc(20% - 1px), #acc9bc8c calc(20% - 1px) 20%);
+}
+.inkpad-frame {
+  position: absolute;
+  border: 2px solid #b85210;
+  background: #f5a61818;
+  pointer-events: none;
+  box-shadow: 0 0 0 1px #fff;
+}
+.inkpad-frame b {
+  position: absolute;
+  right: 0;
+  bottom: 0;
+  background: #a6440c;
+  color: white;
+  font-size: 0.72rem;
+  padding: 2px 6px;
+  white-space: nowrap;
+}
+.inkpad-lines {
+  justify-content: space-between;
+}
+.inkpad-lines button {
+  flex: 1 0 45px;
+  padding-inline: 3px;
+}
+.inkpad small,
+.inkpad details {
+  font-size: 0.86rem;
+  color: var(--mid);
+  line-height: 1.6;
+}
+.inkpad-hint {
+  border-left: 3px solid #256348;
+  background: #e3f1e5;
+  padding: 14px;
+  display: grid;
+  gap: 8px;
+  overflow-wrap: anywhere;
+}
+.inkpad-hint p {
+  margin: 0;
+}
+.inkpad-danger {
+  color: #923313;
+}
+.inkpad-crop {
+  align-self: center;
+  max-width: 100%;
+  max-height: 200px;
+  object-fit: contain;
+  border: 1px solid var(--line);
+}
+label:has(.inkpad-file) {
+  position: relative;
+  overflow: hidden;
+  cursor: pointer;
+}
+.inkpad-file {
+  position: absolute;
+  inset: 0;
+  opacity: 0;
+  cursor: pointer;
+}
+label:has(.inkpad-file:focus-visible) {
+  outline: 2px solid var(--green);
+  outline-offset: 2px;
+}
+.inkpad-fact {
+  text-align: left;
+  background: var(--sage);
+  font-size: 0.94rem;
+  padding: 13px;
+  border-radius: 9px;
+  overflow-wrap: anywhere;
+}
+@media (min-width: 945px) {
+  .inkpad-grid {
+    grid-template-columns: minmax(0, 1.24fr) minmax(0, 1fr);
+    gap: 24px;
+  }
+  .inkpad-grid > .inkpad-stack:first-child {
+    position: sticky;
+    top: 12px;
+    max-height: calc(100dvh - 24px);
+    overflow: auto;
+    padding-right: 5px;
+  }
+}
+@media (max-width: 530px) {
+  .inkpad-step {
+    padding: 14px;
+  }
+  .inkpad-step textarea {
+    scroll-margin: 70px 0 118px;
+  }
+  .inkpad-grid {
+    gap: 20px;
+  }
+  .inkpad-options button {
+    font-size: 0.85rem;
+  }
+  .inkpad-stack {
+    gap: 9px;
+  }
+}

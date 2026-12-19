@@ -2,6 +2,9 @@ import { useState, useEffect, useRef, useCallback, lazy, Suspense } from 'react'
 import { createRoot } from 'react-dom/client'
 import {
   CalendarCheck2,
+  CalendarDays,
+  LayoutGrid,
+  ChevronRight,
   House,
   BookOpen,
   Waypoints,
@@ -28,7 +31,26 @@ import { bookBy } from './catalog.ts'
 import './style.css'
 import './academy.css'
 import './workshop.css'
+import './atelier.css'
+import './bookcase.css'
+import Toolbox, { FindTool } from './toolbox.tsx'
+import './guided.css'
+import { ResourceSearch } from './bookmarks.tsx'
 import { ReturnPoint } from './method-links.tsx'
+const InkPage = lazy(() => import('./ink-page.tsx'))
+const SourceHub = lazy(() => import('./source-hub.tsx'))
+const Locker = lazy(() => import('./locker-page.tsx'))
+const Recall = lazy(() => import('./recall-page.tsx'))
+const Volumes = lazy(() => import('./volume-page.tsx'))
+const StudioPage = lazy(() => import('./studio.tsx'))
+const DegreesPage = lazy(() => import('./degree-page.tsx'))
+const Pathway = lazy(() => import('./pathway.tsx'))
+import Agenda from './agenda.tsx'
+const ScreenRoom = lazy(() => import('./films.tsx'))
+const Guided = lazy(() => import('./guided.tsx'))
+const Handbook = lazy(() => import('./handbook.tsx'))
+const Changes = lazy(() => import('./changes.tsx'))
+const Labs = lazy(() => import('./bench.tsx'))
 const Workshop = lazy(() => import('./workshop.tsx'))
 const Academy = lazy(() => import('./academy.tsx'))
 const Capture = lazy(() => import('./capture.tsx'))
@@ -38,9 +60,36 @@ const Samples = lazy(() => import('./samples.tsx'))
 const Settings = lazy(() => import('./settings.tsx'))
 const Lecture = lazy(() => import('./lecture.tsx'))
 const titles: Record<string, string> = {
+  sources: '跨库找资料',
+  locker: '本机保密夹',
+  recall: '找回原句',
+  ink: '推导草稿',
+  volumes: '长文书架',
+  volume: '阅读台',
+  studio: '共读室',
+  room: '共读室',
+  devices: '账号与设备',
+  pads: '私人接力',
+  degree: '选课与学分',
+  paths: '学习路线',
+  portfolio: '成长档案',
+  preclass: '五分钟预习',
+  agenda: '学习日程',
+  films: '网课与作品',
+  film: '精听与练习',
+  tools: '全部工具',
   today: '今日学习',
+  changes: '我的勘误',
+  labs: '我的实验',
+  lab: '实验记录',
+  guide: '分步辅导',
+  resources: '公共资料',
+  reader: '专题讲义',
+  paper: '模拟与练习',
+  papers: '我的卷夹',
   projects: '学习项目',
   project: '项目记录',
+  manuscript: '研究与写作',
   courses: '公共课程',
   course: '课程目录',
   learn: '互动学习',
@@ -66,19 +115,26 @@ function SearchBox({ close }: { close: () => void }) {
   const { lib, go } = useApp()
   const [text, set] = useState('')
   const filtered = lib.entries
-    .filter((e) => !text.trim() || trackText(e).includes(text.trim().toLowerCase()))
+    .filter(
+      (e) =>
+        !e.local &&
+        !e.archived &&
+        (!text.trim() || trackText(e).includes(text.trim().toLowerCase())),
+    )
     .slice(0, 25)
   return (
     <Modal title="搜索课程和资料" onClose={close}>
       <input
         type="search"
         autoFocus
-        placeholder="试试「方程组」「线程」或文件名"
+        placeholder="搜课程、工具名、原句或文件名"
         aria-label="输入搜索内容"
         value={text}
         onChange={(x) => set(x.target.value)}
       />
+      <FindTool text={text} close={close} />
       <SearchCourses value={text} close={close} />
+      <ResourceSearch value={text} close={close} />
       <strong>
         我的资料 <small>· 仅限本机</small>
       </strong>
@@ -111,18 +167,23 @@ function Rail() {
     { icon: House, id: 'today' },
     { icon: BookOpen, id: 'courses' },
     { icon: LibraryBig, id: 'library' },
+    { icon: BookOpen, id: 'resources' },
     { icon: Waypoints, id: 'projects' },
     { icon: CalendarCheck2, id: 'review' },
+    { icon: CalendarDays, id: 'agenda' },
     { icon: Mic, id: 'record' },
+    { icon: PlayCircle, id: 'films' },
     { icon: Activity, id: 'activity' },
   ]
   const tasks = dueOn(lib.entries, today).length + recalls(lib.study, today).length
   const active =
-    route === 'project'
-      ? 'projects'
-      : ['course', 'learn', 'solve', 'exam', 'result', 'history'].includes(route)
-        ? 'courses'
-        : route
+    route === 'film'
+      ? 'films'
+      : route === 'project' || route === 'manuscript'
+        ? 'projects'
+        : ['course', 'learn', 'solve', 'exam', 'result', 'history'].includes(route)
+          ? 'courses'
+          : route
   const courses = allCourses(lib)
   async function submit() {
     const s = name.trim()
@@ -145,6 +206,15 @@ function Rail() {
           <small>SHIWEN</small>
         </button>
         <nav>
+          <button
+            className="tool-link"
+            aria-current={route === 'tools' ? 'page' : undefined}
+            onClick={() => go('tools')}
+          >
+            <LayoutGrid />
+            全部工具
+            <ChevronRight />
+          </button>
           {items.map(({ icon: Icon, id }) => (
             <button
               key={id}
@@ -262,6 +332,25 @@ function Workspace() {
   const { route, id, lib, go } = useApp()
   const e = lib.entries.find((x) => x.id === id)
   switch (route) {
+    case 'sources':
+      return <SourceHub />
+    case 'locker':
+      return <Locker />
+    case 'recall':
+      return <Recall />
+    case 'tools':
+      return <Toolbox />
+    case 'resources':
+    case 'reader':
+    case 'paper':
+    case 'papers':
+      return <Handbook />
+    case 'changes':
+      return <Changes />
+    case 'labs':
+    case 'lab':
+      return <Labs />
+    case 'manuscript':
     case 'projects':
     case 'project':
       return <Workshop />
@@ -283,14 +372,38 @@ function Workspace() {
       return <ActivityPage />
     case 'examples':
       return <Samples />
+    case 'ink':
+      return e ? <InkPage entry={e} /> : <LibraryPage />
+    case 'volumes':
+    case 'volume':
+      return <Volumes />
+    case 'studio':
+    case 'room':
+    case 'pads':
+    case 'devices':
+      return <StudioPage />
+    case 'degree':
+      return <DegreesPage />
+    case 'paths':
+    case 'portfolio':
+    case 'preclass':
+      return <Pathway />
+    case 'agenda':
+      return <Agenda />
+    case 'films':
+    case 'film':
+      return <ScreenRoom />
     case 'record':
       return <Lecture />
     case 'settings':
       return <Settings />
+    case 'guide':
     case 'item':
     case 'test':
       return e ? (
-        route === 'item' ? (
+        route === 'guide' ? (
+          <Guided entry={e} key={e.id} />
+        ) : route === 'item' ? (
           <Detail entry={e} />
         ) : (
           <Practice entry={e} />
@@ -508,6 +621,10 @@ function App() {
               拾问
             </button>
             <div className="row">
+              <button className="show-tools" aria-label="全部工具" onClick={() => go('tools')}>
+                <LayoutGrid />
+                工具
+              </button>
               <button className="icon" aria-label="搜索" onClick={() => searching(true)}>
                 <Search />
               </button>
@@ -530,7 +647,7 @@ function App() {
             }
           >
             <ReturnPoint />
-            <Workspace key={path} />
+            <Workspace key={route === 'manuscript' ? route + '/' + id : path} />
           </Suspense>
         </div>
       </main>

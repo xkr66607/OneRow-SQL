@@ -62,6 +62,7 @@ fun Live(vm: StudyModel, s: Shelf, r: Route) {
     var error by rememberSaveable { mutableStateOf("") }
     var endConfirm by remember { mutableStateOf(false) }
     var undo by remember(mic.id) { mutableStateOf<Pair<Entry, String>?>(null) }
+    var type by remember(mic.id) { mutableStateOf("疑问") }
     var marking by remember(mic.id) { mutableStateOf(false) }
     val l = s.recording(mic.id)
     fun start() {
@@ -121,7 +122,7 @@ fun Live(vm: StudyModel, s: Shelf, r: Route) {
                         verticalArrangement = Arrangement.spacedBy(8.dp),
                     ) {
                         Action(
-                            "刚刚没听懂",
+                            if (type == "疑问") "刚刚没听懂" else "标记" + type,
                             Modifier.fillMaxWidth().heightIn(min = 54.dp),
                             Icons.Outlined.Flag,
                             enabled = l != null && !mic.paused && !marking,
@@ -132,17 +133,27 @@ fun Live(vm: StudyModel, s: Shelf, r: Route) {
                             marking = true
                             val raw = question
                             val at = mic.elapsed
-                            val q = raw.trim().ifBlank { "${stamp(at)} 这里没听懂" }
+                            val q =
+                                raw.trim().ifBlank {
+                                    stamp(at) + if (type == "疑问") " 这里没听懂" else " " + type
+                                }
                             val item =
                                 Entry(
                                     question = q,
                                     course = l!!.title,
-                                    anchor = Anchor(recording = l.id, markMs = at),
+                                    protected = type == "私人想法",
+                                    anchor =
+                                        Anchor(
+                                            recording = l.id,
+                                            markMs = at,
+                                            classroom = ClassMarker(type, part = l.gaps.size),
+                                        ),
                                 )
                             vm.job {
                                 try {
                                     insert(item)
                                     if (question == raw) question = ""
+                                    type = "疑问"
                                     undo = item to raw
                                     vm.notice("已记下 ${stamp(at)}，课后可以回听。")
                                 } finally {
@@ -219,6 +230,9 @@ fun Live(vm: StudyModel, s: Shelf, r: Route) {
                 Caption(if (mic.background) "锁屏会继续录音 · 仅本机保存" else "锁屏或离开应用将暂停", color = Bud)
             }
             Field(question, { question = it }, "自己的话 · 选填", "来不及写就先点下面的标记", max = 140)
+            ClassTags(type) { type = it }
+            val space = remember(mic.elapsed / 5000) { ctx.filesDir.usableSpace / 1048576 }
+            Caption("已写入约 " + stamp(l?.duration ?: 0) + " · 本机剩余 " + space + " MiB")
             undo
                 ?.takeIf { (item, _) -> !marking && s.entry(item.id) == item }
                 ?.let { (item, raw) ->
@@ -228,7 +242,10 @@ fun Live(vm: StudyModel, s: Shelf, r: Route) {
                         vm.job {
                             try {
                                 undoMarker(item)
-                                if (question.isBlank()) question = raw
+                                if (question.isBlank()) {
+                                    question = raw
+                                    type = item.anchor.classroom?.type ?: "疑问"
+                                }
                                 undo = null
                                 vm.notice("标记已撤销，录音保留。")
                             } finally {
@@ -336,22 +353,29 @@ fun AudioWindow(vm: StudyModel, e: Entry, l: Lecture) {
         Notice("这个时间点没有录到声音。可回到课堂录音查看其他片段。")
         return
     }
-    val prior = l.gaps.filter { it <= e.anchor.markMs }.maxOrNull() ?: 0L
+    val prior = Cut.segment(e.anchor.markMs, l.duration, l.gaps, e.anchor.classroom?.part).start
     Panel(bg = Milk, pad = 13, gap = 8) {
-        Player(vm, l, c)
+        key(c) { Player(vm, l, c) }
+        ClassClip(vm, e, l, c, task || text.isNotBlank()) { text = "" }
         Caption("标记 ${stamp(e.anchor.markMs)} · 实际选取 ${stamp(c.length)}")
         Row(
             Modifier.horizontalScroll(rememberScrollState()),
             horizontalArrangement = Arrangement.spacedBy(5.dp),
         ) {
-            if (c.start > prior && c.length < 540000)
+            if (
+                !task &&
+                    text.isBlank() &&
+                    e.anchor.classroom?.selection == null &&
+                    c.start > prior &&
+                    c.length < 540000
+            )
                 Link("向前扩 30 秒") {
                     vm.edit(e) {
                         it.copy(anchor = it.anchor.copy(extendMs = it.anchor.extendMs + 30000))
                     }
                     text = ""
                 }
-            if (e.anchor.extendMs > 0)
+            if (!task && text.isBlank() && e.anchor.extendMs > 0)
                 Link("恢复默认") {
                     vm.edit(e) { it.copy(anchor = it.anchor.copy(extendMs = 0)) }
                     text = ""
@@ -380,13 +404,32 @@ fun AudioWindow(vm: StudyModel, e: Entry, l: Lecture) {
             }
         }
         if (text.isNotBlank()) {
-            Field(text, { text = it }, "转写草稿 · 请校对", lines = 3, max = 10000)
+            Field(text, { text = it }, "转写草稿 · 请校对", lines = 3, max = 16000)
+            Link("放弃这次转写") { text = "" }
             Link("确认并附到材料") {
-                val add = text
+                val add = text.trim()
+                if (e.source.contains(add)) {
+                    vm.notice("这段已在原文中")
+                    return@Link
+                }
+                if (e.source.length + add.length + 1 > 16000) {
+                    vm.notice("合并后超过 16000 字。请先缩短选段文字。")
+                    return@Link
+                }
                 vm.job {
                     edit(e.id) { old ->
-                        check(old.anchor.recording == l.id)
-                        old.copy(source = (old.source + "\n" + add).trim().take(16000))
+                        check(
+                            old.anchor == e.anchor &&
+                                old.version == e.version &&
+                                old.privacyEpoch == e.privacyEpoch &&
+                                !old.hidden,
+                        )
+                        val m = old.anchor.classroom ?: ClassMarker()
+                        val mark = m.copy(quotes = (m.quotes + Extract(c, add)).takeLast(16))
+                        old.copy(
+                            source = (old.source + "\n" + add).trim(),
+                            anchor = old.anchor.copy(classroom = mark),
+                        )
                     }
                     text = ""
                     vm.notice("已保存文字")
@@ -496,17 +539,46 @@ fun RecordingPage(vm: StudyModel, s: Shelf, id: String) {
             }
         }
         Section("按时间查看疑问")
-        marks.forEach { e ->
-            Panel(pad = 12) {
-                LineItem(
-                    if (e.protected) "保密记录" else e.question,
-                    Icons.Outlined.BookmarkBorder,
-                    "${stamp(e.anchor.markMs)} · 回听或向前扩展",
-                ) {
-                    vm.item(e.id)
+        var selected by remember(id) { mutableStateOf("") }
+        val chapters =
+            marks
+                .filter { !it.protected && it.accessible && !it.hidden }
+                .mapNotNull { it.anchor.classroom?.chapter?.takeIf { v -> v.isNotBlank() } }
+                .distinct()
+        if (chapters.isNotEmpty() || selected.isNotEmpty())
+            Row(
+                Modifier.horizontalScroll(rememberScrollState()),
+                horizontalArrangement = Arrangement.spacedBy(7.dp),
+            ) {
+                Choose("全部章节", selected.isEmpty()) { selected = "" }
+                chapters.forEach { v -> Choose(v, selected == v) { selected = v } }
+            }
+        marks
+            .filter {
+                it.accessible &&
+                    !it.hidden &&
+                    (selected.isEmpty() ||
+                        !it.protected && it.anchor.classroom?.chapter == selected)
+            }
+            .forEach { e ->
+                Panel(pad = 12) {
+                    LineItem(
+                        if (e.protected) "保密记录" else e.question,
+                        Icons.Outlined.BookmarkBorder,
+                        stamp(e.anchor.markMs) +
+                            " · " +
+                            (if (e.protected) "打开本人记录"
+                            else
+                                e.anchor.classroom?.let {
+                                    listOf(it.type, it.speaker, it.chapter)
+                                        .filter { v -> v.isNotBlank() }
+                                        .joinToString(" · ")
+                                } ?: "回听或向前扩展"),
+                    ) {
+                        vm.item(e.id)
+                    }
                 }
             }
-        }
         if (marks.isEmpty()) Caption("录音中没有标记。可以拖动上面的滑块，补记疑问。")
     }
     if (confirm)

@@ -1,3 +1,4 @@
+import { Timeline } from './timeline.tsx'
 import { useState, useEffect } from 'react'
 import {
   ArrowRight,
@@ -12,6 +13,7 @@ import {
   Star,
   Trash2,
 } from 'lucide-react'
+import { spanLabel, type GuidePin, putFilm } from './film.ts'
 import { Original } from './media.tsx'
 import { lookup } from './studio.ts'
 import { MethodPicker } from './method-links.tsx'
@@ -38,6 +40,7 @@ import {
   type Entry,
 } from './model.ts'
 
+import { DiffSlip } from './changes.tsx'
 function Correct({ entry: e, close }: { entry: Entry; close: () => void }) {
   const { edit, notice } = useApp()
   const [value, set] = useState(''),
@@ -56,14 +59,9 @@ function Correct({ entry: e, close }: { entry: Entry; close: () => void }) {
     <Modal title="更正参考答案" onClose={close}>
       {preview ? (
         <>
-          <Banner>{preview.revisions.at(-1)?.impact}</Banner>
+          <DiffSlip entry={preview} rev={preview.revisions.at(-1)!} preview />
           <p>只处理这条疑问。旧答、原来用过的提示、其他材料和手动计划都保留。</p>
-          <details open>
-            <summary>查看更正依据</summary>
-            <p>旧参考 · {e.term || '未设定'}</p>
-            <p>新参考 · {preview.term}</p>
-            <p>{reason}</p>
-          </details>
+
           <div className="row wrap">
             <button
               className="primary"
@@ -110,6 +108,33 @@ function Correct({ entry: e, close }: { entry: Entry; close: () => void }) {
         </>
       )}
     </Modal>
+  )
+}
+function ClipBack({ pin }: { pin: GuidePin }) {
+  const { lib, go, save } = useApp()
+  const row = lib.films.list.find(
+    (v) => v.id === pin.id && v.digest === pin.digest && pin.end <= v.duration,
+  )
+  return row ? (
+    <button
+      className="link"
+      onClick={async () => {
+        const target = {
+          ...row,
+          updated: Math.max(row.updated + 1, Date.now()),
+          pos: pin.start,
+          pause: true,
+          loop: false,
+          window: { start: pin.start, end: pin.end },
+        }
+        if (await save((d) => ({ ...d, films: putFilm(d.films, target, row.updated) })))
+          go('film/' + row.id)
+      }}
+    >
+      返回网课片段 · {spanLabel(pin)} <ArrowRight />
+    </button>
+  ) : (
+    <small>原片记录已移除。这里只保留当时的摘录。</small>
   )
 }
 export default function Detail({ entry: e }: { entry: Entry }) {
@@ -219,7 +244,24 @@ export default function Detail({ entry: e }: { entry: Entry }) {
               )}
             </div>
             <h2 className="question">{e.prompt}</h2>
-            {latest && <Banner>{latest.impact}</Banner>}
+            {active && (
+              <button className="guide-door" onClick={() => go('guide/' + e.id)}>
+                <Sparkles />
+                <span>
+                  {e.guidance?.length ? '继续分步辅导' : '分步辅导'}
+                  <small>本机 · 找依据、验算、举反例</small>
+                </span>
+                <ArrowRight />
+              </button>
+            )}
+            {latest && (
+              <>
+                <Banner>{latest.impact}</Banner>
+                <button className="link" onClick={() => go('changes/' + e.id)}>
+                  查看原答和更正前后 <ArrowRight />
+                </button>
+              </>
+            )}
             {(e.verify || last?.dispute) && (
               <Banner tone="warn">此题提醒已暂停，核实后再恢复。{last?.dispute}</Banner>
             )}
@@ -261,7 +303,16 @@ export default function Detail({ entry: e }: { entry: Entry }) {
               </>
             ) : (
               <>
-                {e.media && <Original m={e.media} />}
+                {e.lecture && active && <Timeline key={e.id} e={e} />}
+                {e.film && <ClipBack pin={e.film} />}
+                {e.media && <Original m={e.media} entry={active ? e : undefined} />}
+                {active &&
+                  !help &&
+                  (e.ink || e.media?.kind === 'image' || e.media?.kind === 'pdf') && (
+                    <button className="outline" onClick={() => go('ink/' + e.id)}>
+                      {e.ink ? '继续推导草稿 · ' + e.ink.total + ' 页' : '在原页标注与推导'}
+                    </button>
+                  )}
                 {e.text &&
                   (focused < 0 ? (
                     <blockquote>{e.text}</blockquote>
@@ -279,7 +330,7 @@ export default function Detail({ entry: e }: { entry: Entry }) {
                     </blockquote>
                   ))}
                 {!e.media && !e.text && <p>这条疑问还没有原材料。可以补上原文，方便以后找回。</p>}
-                {!e.media && e.text && <small>本条保存了文字，没有可回跳的原图。</small>}
+                {!e.media && !e.film && e.text && <small>本条保存了文字，没有可回跳的原图。</small>}
                 {e.kind !== 'cloze' && (
                   <button
                     className="link"
