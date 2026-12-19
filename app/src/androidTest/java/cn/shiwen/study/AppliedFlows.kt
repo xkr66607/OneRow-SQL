@@ -4,6 +4,7 @@ import android.os.Build
 import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.test.*
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
+import androidx.compose.ui.unit.dp
 import androidx.lifecycle.ViewModelProvider
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
@@ -125,6 +126,33 @@ class AppliedFlows {
         app.waitForIdle()
     }
 
+    // Unlike hit(), do not scroll to the button. A student should see it next to this input.
+    private fun typeAndSubmit(label: String, value: String, action: String) {
+        val field =
+            node(hasSetTextAction() and (hasText(label) or hasAnyDescendant(hasText(label))))
+        field.performScrollTo().performClick()
+        fun imeUp() = app.runOnUiThread {
+            val root = app.activity.window.decorView
+            androidx.core.view.ViewCompat.getRootWindowInsets(root)
+                ?.isVisible(androidx.core.view.WindowInsetsCompat.Type.ime()) == true
+        }
+        val requireKeyboard =
+            InstrumentationRegistry.getArguments().getString("imeFixture") == "true"
+        if (requireKeyboard) until { imeUp() }
+        field.performTextReplacement(value)
+        val button = node(hasText(action) and hasClickAction() and isEnabled())
+        until {
+            field.isDisplayed() &&
+                button.isDisplayed() &&
+                button.getBoundsInRoot().let { it.bottom - it.top >= 42.dp }
+        }
+        app.waitForIdle()
+        if (requireKeyboard) assertTrue("The soft keyboard closed before $action", imeUp())
+        field.assertIsDisplayed()
+        button.assertIsDisplayed().assertIsEnabled().performClick()
+        app.waitForIdle()
+    }
+
     private fun reach(label: String) {
         app.onAllNodes(hasScrollToIndexAction())
             .onFirst()
@@ -140,8 +168,7 @@ class AppliedFlows {
         hit("用这组数据另做一次")
         until { latest.labs.size == 2 }
         hit("下一步")
-        field("预测累计值", "5")
-        hit("验证并前进")
+        typeAndSubmit("预测累计值", "5", "验证并前进")
         see("3 + 5 → 8")
         see("首次偏差在第 2 轮")
         hit("上一步")
@@ -545,8 +572,7 @@ class AppliedFlows {
         assertEquals(2, moved.basis.size)
         hit("展示")
         see("前置　交报告")
-        field("下一小步", "匿名化受访者编号")
-        hit("添加")
+        typeAndSubmit("下一小步", "匿名化受访者编号", "添加")
         toggle("匿名化受访者编号")
         until { latest.term.ordered().last().parts.single().done }
         hit("更改安排")
@@ -607,9 +633,18 @@ class AppliedFlows {
         field("每天分钟", "30")
         see("差 90 分钟")
         hit("改为每天 120 分钟")
+        val history = latest.growth.routes.single().history.size
         hit("确认新安排")
-        see("每天 120 分钟")
-        hit("查看原始记录")
+        until {
+            latest.growth.routes.single().daily == 120 &&
+                app.onAllNodes(hasText("重排剩余任务")).fetchSemanticsNodes().isEmpty()
+        }
+        assertEquals(history + 1, db().growth.routes.single().history.size)
+        node(hasText("每天 120 分钟")).assertExists()
+        val original = node(hasText("查看原始记录") and hasClickAction())
+        original.performScrollTo()
+        app.waitForIdle()
+        original.assertIsDisplayed().assertIsEnabled().performClick()
         see("角度记录只供本人")
         val state = db()
         val w = state.growth.works.single()

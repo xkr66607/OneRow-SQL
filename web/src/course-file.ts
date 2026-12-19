@@ -149,8 +149,43 @@ export function selectCourse(s: Study, c: Course, withNotes: boolean) {
   })
 }
 
+export interface NoteDifference {
+  topic: string
+  local: string
+  incoming: string
+  addition: string
+  fits: boolean
+  selected: boolean
+}
+
+// Match complete paragraphs only. Leave the local original and incoming repetitions intact.
+function noteDifference(
+  topic: string,
+  local: string,
+  incoming: string,
+  choose: boolean,
+): NoteDifference {
+  const parts = (s: string) =>
+    s
+      .replace(/\r\n?/g, '\n')
+      .split(/\n{2,}/)
+      .filter((p) => /[^ \t]/.test(p))
+  const present = new Set(parts(local))
+  const paragraphs = parts(incoming)
+  const missing = paragraphs.filter((p) => !present.has(p))
+  const addition =
+    missing.length && missing.length === paragraphs.length ? incoming : missing.join('\n\n')
+  const fits = local.length + addition.length + 2 <= 1800
+  return { topic, local, incoming, addition, fits, selected: !!addition && fits && choose }
+}
+
 // Only additive merges. Neither file dates nor a second import grant overwrite permission.
-export function mergeCourse(current: Study, c: Course, data: CourseFile, append: boolean) {
+export function mergeCourse(
+  current: Study,
+  c: Course,
+  data: CourseFile,
+  append: boolean | ReadonlySet<string>,
+) {
   const d = validate(c, data)
   const occupied = new Set([...current.removed, ...current.records.map((r) => r.batch)])
   const rowIds = new Set(current.records.map((r) => r.id))
@@ -168,6 +203,7 @@ export function mergeCourse(current: Study, c: Course, data: CourseFile, append:
     ),
   ]
   const notes = new Map(current.journals.map((j) => [j.topic, j]))
+  const differences: NoteDifference[] = []
   let conflicts = 0,
     added = 0,
     joined = 0,
@@ -184,11 +220,14 @@ export function mergeCourse(current: Study, c: Course, data: CourseFile, append:
       continue
     }
     const next: Journal = { ...(old.updated >= j.updated ? old : j), note: old.note || j.note }
-    if (old.note && j.note && old.note !== j.note && !old.note.endsWith('\n\n' + j.note)) {
-      if (append && old.note.length + j.note.length + 2 <= 1800) {
-        next.note = old.note + '\n\n' + j.note
+    if (old.note && j.note && old.note !== j.note) {
+      const choose = typeof append === 'boolean' ? append : append.has(j.topic)
+      const diff = noteDifference(j.topic, old.note, j.note, choose)
+      differences.push(diff)
+      if (diff.selected) {
+        next.note = old.note + '\n\n' + diff.addition
         joined++
-      } else conflicts++
+      } else if (diff.addition) conflicts++
     }
     notes.set(j.topic, next)
   }
@@ -215,6 +254,7 @@ export function mergeCourse(current: Study, c: Course, data: CourseFile, append:
     added,
     conflicts,
     joined,
+    differences: c.lessons.flatMap((t) => differences.filter((d) => d.topic === t.id)),
     ignoredNotes,
     attempts: extra.length,
     skipped: d.records.length - extra.length,

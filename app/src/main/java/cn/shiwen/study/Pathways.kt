@@ -262,71 +262,93 @@ private fun ReplanDialog(vm: StudyModel, x: LearningRoute, done: Set<Int>, close
     var end by remember { mutableStateOf(x.deadline) }
     var daily by remember { mutableStateOf(x.daily.toString()) }
     var steps by remember { mutableStateOf(x.steps) }
+    var saving by remember { mutableStateOf(false) }
     val next =
-        remember(steps, start, end, daily, done) {
-            runCatching { x.copy(steps = steps).plan(done, start, end, daily.toInt()) }.getOrNull()
+        remember(x, steps, start, end, daily, done) {
+            runCatching {
+                check(x.steps.size == steps.size)
+                val reviewed = x.steps.mapIndexed { i, v -> v.copy(waive = steps[i].waive) }
+                x.copy(steps = reviewed).plan(done, start, end, daily.toInt(), record = false)
+            }
+                .getOrNull()
         }
     AlertDialog(
-        onDismissRequest = close,
+        onDismissRequest = { if (!saving) close() },
         title = { Head("重排剩余任务", 21) },
         text = {
-            Column(
-                Modifier.verticalScroll(rememberScrollState()),
-                verticalArrangement = Arrangement.spacedBy(11.dp),
-            ) {
-                Body("已有 " + done.size + " 步附了证明，保留原日期和作品。勾选的步骤暂缓，可再次加入。")
-                Dates(start, end, daily, { start = it }, { end = it }, { daily = it })
-                steps.forEachIndexed { i, v ->
-                    if (i !in done)
-                        Toggle("暂缓 " + v.label, v.waive, v.minutes.toString() + " 分钟") { value ->
-                            steps = steps.mapIndexed { j, u ->
-                                if (j == i) u.copy(waive = value) else u
+            if (saving) {
+                LinearProgressIndicator(Modifier.fillMaxWidth())
+            } else
+                Column(
+                    Modifier.verticalScroll(rememberScrollState()),
+                    verticalArrangement = Arrangement.spacedBy(11.dp),
+                ) {
+                    Body("已有 " + done.size + " 步附了证明，保留原日期和作品。勾选的步骤暂缓，可再次加入。")
+                    Dates(start, end, daily, { start = it }, { end = it }, { daily = it })
+                    steps.forEachIndexed { i, v ->
+                        if (i !in done)
+                            Toggle("暂缓 " + v.label, v.waive, v.minutes.toString() + " 分钟") { value
+                                ->
+                                steps = steps.mapIndexed { j, u ->
+                                    if (j == i) u.copy(waive = value) else u
+                                }
                             }
-                        }
-                }
-                if (next != null) {
-                    Label(
-                        "剩余 " +
-                            next.total +
-                            " 分钟 · " +
-                            if (next.shortage > 0) "差 " + next.shortage + " 分钟" else "时间足够",
-                    )
-                    if (next.shortage > 0) {
-                        Caption("排不下　" + next.late.joinToString("、") { it.label }, color = Ochre)
-                        Link("延至 " + next.extend) { end = next.extend }
-                        if (next.raise <= 300)
-                            Link("改为每天 " + next.raise + " 分钟") { daily = next.raise.toString() }
                     }
-                } else Caption("检查起止日期和每天分钟。")
-            }
+                    if (next != null) {
+                        Label(
+                            "剩余 " +
+                                next.total +
+                                " 分钟 · " +
+                                if (next.shortage > 0) "差 " + next.shortage + " 分钟" else "时间足够",
+                        )
+                        if (next.shortage > 0) {
+                            Caption(
+                                "排不下　" + next.late.joinToString("、") { it.label },
+                                color = Ochre,
+                            )
+                            Link("延至 " + next.extend) { end = next.extend }
+                            if (next.raise <= 300)
+                                Link("改为每天 " + next.raise + " 分钟") { daily = next.raise.toString() }
+                        }
+                    } else Caption("检查起止日期和每天分钟。")
+                }
         },
         confirmButton = {
             TextButton(
-                enabled = next != null,
+                enabled = next != null && !saving,
                 onClick = {
-                    if (next != null)
+                    if (next != null && !saving) {
+                        val reviewed = next.route
+                        saving = true
                         vm.job {
-                            journal {
-                                it.adjust(x.id) { old ->
-                                    check(old.steps.size == steps.size)
-                                    old.copy(
-                                            steps =
-                                                old.steps.mapIndexed { i, v ->
-                                                    v.copy(waive = steps[i].waive)
-                                                },
-                                        )
-                                        .plan(done, start, end, daily.toInt())
-                                        .route
+                            try {
+                                journal {
+                                    it.adjust(x.id) { old ->
+                                        check(old == x)
+                                        old.copy(steps = reviewed.steps)
+                                            .plan(
+                                                done,
+                                                reviewed.start,
+                                                reviewed.deadline,
+                                                reviewed.daily,
+                                            )
+                                            .route
+                                    }
                                 }
+                                close()
+                            } finally {
+                                saving = false
                             }
-                            close()
                         }
+                    }
                 },
             ) {
-                Text("确认新安排")
+                Text(if (saving) "正在保存…" else "确认新安排")
             }
         },
-        dismissButton = { TextButton(onClick = close) { Text("取消") } },
+        dismissButton = {
+            TextButton(enabled = !saving, onClick = { if (!saving) close() }) { Text("取消") }
+        },
     )
 }
 
@@ -430,7 +452,10 @@ private fun JourneyPage(vm: StudyModel, s: Shelf, r: LearningRoute, refs: List<O
                     )
                 Label(done.size.toString() + " / " + r.steps.size + " 步有实践证明", 19, Lime)
             }
-            Section("每天 " + r.daily + " 分钟", "重排时间") { panel = "adjust" }
+            Section("每天 " + r.daily + " 分钟", "重排时间") {
+                focus.clearFocus()
+                panel = "adjust"
+            }
             androidx.compose.foundation.lazy.LazyRow(
                 state = list,
                 horizontalArrangement = Arrangement.spacedBy(8.dp),

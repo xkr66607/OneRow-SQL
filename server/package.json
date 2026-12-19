@@ -1,6 +1,6 @@
 {
   "name": "shiwen-tutor-gateway",
-  "version": "1.0.0-beta.4",
+  "version": "1.0.0-beta.4.1",
   "private": true,
   "description": "Consent-scoped tutoring gateway for the Shiwen Android and web clients",
   "type": "module",

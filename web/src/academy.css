@@ -966,6 +966,11 @@ h1 {
   font-size: 15px;
   line-height: 1.7;
 }
+.notebook textarea[aria-label='本节笔记'] {
+  field-sizing: content;
+  min-height: calc(4lh + 22px);
+  max-height: max(4lh, min(55dvh, calc(12lh + 22px)));
+}
 .notebook details p {
   font-size: 14px;
   margin-top: 10px;
@@ -1429,5 +1434,113 @@ h1 {
     height: 1px;
     clip-path: inset(50%);
     white-space: nowrap;
+  }
+}
+
+/* The decryption preview changes the proposal only until the student confirms. */
+.carry-notes {
+  display: grid;
+  gap: 10px;
+  min-width: 0;
+}
+.carry-notes small {
+  display: block;
+  color: var(--mid);
+  line-height: 1.55;
+  font-weight: 400;
+}
+.carry-note {
+  min-width: 0;
+  border-block-start: 1px solid var(--line);
+}
+.carry-heading,
+.carry-choice {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-height: 48px;
+  padding: 10px 0;
+  width: 100%;
+  text-align: left;
+  color: var(--green);
+  font-weight: 600;
+  line-height: 1.5;
+}
+.carry-heading {
+  justify-content: space-between;
+  background: transparent;
+}
+.carry-heading[aria-expanded='true'] svg {
+  transform: rotate(180deg);
+}
+.carry-content {
+  display: grid;
+  min-width: 0;
+  gap: 9px;
+}
+.carry-columns {
+  display: grid;
+  gap: 6px;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 235px), 1fr));
+}
+.carry-columns > div,
+.carry-extra {
+  padding: 10px 14px;
+  border-radius: 10px;
+  background: var(--bg);
+  min-width: 0;
+}
+.carry-columns > div:last-child {
+  background: var(--warm);
+}
+.carry-extra {
+  background: var(--sage);
+}
+.carry-notes p {
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  line-height: 1.6;
+  margin: 4px 0 0;
+  color: var(--ink);
+}
+.carry-choice {
+  cursor: pointer;
+  padding: 4px 0;
+}
+.carry-choice input {
+  flex: none;
+  width: 21px;
+  height: 21px;
+  accent-color: var(--green);
+}
+
+.carry-actions {
+  position: sticky;
+  bottom: 0;
+  z-index: 2;
+  background: var(--paper);
+  border-top: 1px solid var(--line);
+  padding: 12px 0;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto auto;
+  align-items: center;
+  gap: 8px;
+}
+.carry-actions small {
+  color: var(--green);
+  line-height: 1.5;
+}
+dialog:has(.carry-actions) {
+  scroll-padding-block: 88px 104px;
+}
+@media (max-width: 410px) {
+  .carry-actions button {
+    padding-inline: 10px;
+    font-size: 14px;
+  }
+}
+@media (max-height: 440px) {
+  .carry-actions {
+    position: static;
   }
 }

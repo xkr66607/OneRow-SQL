@@ -232,4 +232,70 @@ class CampusTest {
         assertFalse(listOf("原件摘记", "原件批注", "上游 A", "另一原句", e.id).any { it in report })
         assertTrue("推翻" in report && "仅摘要" in report)
     }
+
+    @Test
+    fun simultaneousAnswersAndNotesRoundTripWithoutExtraReminders() {
+        val book = catalog.book("linear")!!
+        fun own(text: String) = answer(catalog.update(Campus(), topic) { it.copy(note = text) })
+        fun merge(local: Campus, other: Campus) =
+            CourseFiles.merge(
+                catalog,
+                book,
+                local,
+                CourseFiles.select(catalog, book, other, true),
+                selected = setOf(topic.id),
+            )
+        val a = own("分母先确定\n\n写出样本量")
+        val b = own("分母先确定\n\n检查抽样范围")
+        assertEquals(a.records.single().question, b.records.single().question)
+        assertNotEquals(a.records.single().batch, b.records.single().batch)
+        val x = merge(a, b)
+        assertEquals("检查抽样范围", x.differences.single().addition)
+        val y = merge(b, x.next)
+        assertEquals("写出样本量", y.differences.single().addition)
+        for (r in listOf(merge(x.next, y.next), merge(y.next, x.next))) {
+            assertEquals(0, r.attempts)
+            assertEquals(2, r.skipped)
+            assertEquals(0, r.joined)
+            assertEquals(0, r.conflicts)
+            assertEquals(2, r.next.records.size)
+            assertEquals(
+                listOf("分母先确定", "写出样本量", "检查抽样范围").sorted(),
+                r.next.journals.single().note.split("\n\n").sorted(),
+            )
+            assertEquals(listOf(topic), catalog.due(r.next, day(instant(1))))
+            assertNull(catalog.independent(r.next, topic))
+        }
+    }
+
+    @Test
+    fun noteReviewPreservesBoundariesAndSpacingAndIsOptInPerLesson() {
+        val book = catalog.book("linear")!!
+        val second = book.lessons[1]
+        fun make(a: String, b: String) =
+            catalog.update(catalog.update(Campus(), topic) { it.copy(note = a) }, second) {
+                it.copy(note = b)
+            }
+        val local = make("mW\n\nMW 不能和 mW 混写", "先圈题面")
+        val incoming = make("mW\r\n\r\nMW\r\n\r\n第三行\n第三行", "先看题意")
+        val doc = CourseFiles.select(catalog, book, incoming, true)
+        val plan = CourseFiles.merge(catalog, book, local, doc, selected = setOf(topic.id))
+        assertEquals(1, plan.joined)
+        assertEquals(1, plan.conflicts)
+        val original = catalog.journal(plan.next, topic).note
+        assertEquals("mW\n\nMW 不能和 mW 混写\n\nMW\n\n第三行\n第三行", original)
+        assertEquals("先圈题面", catalog.journal(plan.next, second).note)
+        assertEquals(1, CourseFiles.merge(catalog, book, plan.next, doc, true).joined)
+        val third = catalog.update(plan.next, topic) { it.copy(note = original + "\n\n第三台的补充") }
+        assertEquals(
+            0,
+            CourseFiles.merge(catalog, book, third, doc, selected = setOf(topic.id)).joined,
+        )
+        val long = "学".repeat(1795)
+        assertTrue(NoteDifference.compare(topic.id, long, long + "\n\n123", true).selected)
+        assertFalse(NoteDifference.compare(topic.id, long, "1234", true).fits)
+        assertEquals("a\n\na", NoteDifference.compare(topic.id, "其他", "a\n\na", true).addition)
+        val hidden = CourseFiles.select(catalog, book, incoming, false)
+        assertTrue(CourseFiles.merge(catalog, book, local, hidden, true).differences.isEmpty())
+    }
 }

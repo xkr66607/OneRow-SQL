@@ -1,11 +1,12 @@
 # 拾问路线图
 
-当前为 **1.0.0 Beta 4 内部试用版**。面向普通学生先保住三条任务。没有材料也能开一课，带着新讲义能完成提问与复测，引文补学后能接着做研究。[打开网页版](https://xkr66607.github.io/OneRow-SQL/) · [下载与录屏](https://github.com/xkr66607/OneRow-SQL/releases/tag/shiwen-v1.0.0-beta.4)
+当前为 **1.0.0 Beta 4.1 内部试用版**。面向普通学生先保住三条任务。没有材料也能开一课，带着新讲义能完成提问与复测，引文补学后能接着做研究。[打开网页版](https://xkr66607.github.io/OneRow-SQL/) · [下载与录屏](https://github.com/xkr66607/OneRow-SQL/releases/tag/shiwen-v1.0.0-beta.4.1)
 
 | 要核对的内容 | 当前依据 |
 | --- | --- |
 | 16 个主模块和 20 项扩展 | [逐项对照应用入口、两端行为和缺口](beta4/coverage.md) |
 | 课程范围、练习与来源 | [逐章复习库](beta4/chapters.md) · [短课说明](beta3/review.md) |
+| 多端接续与笔记核对 | [两边分别答题，逐节核对笔记](beta4/notes.md) |
 | 交互改版、同题对照和辅导效果 | [四个实例与内部评分](beta4/review.md) |
 | 数据、网络安全和权限 | [D 与 S 对照](beta4/data.md) · [自建共读与文字稿接力](beta4/studio.md) |
 | 环境、复现、离线与跨模块测试 | [P、N 与 V 对照](beta4/validation.md) |

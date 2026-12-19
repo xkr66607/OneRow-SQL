@@ -3,6 +3,8 @@ package cn.shiwen.study
 import androidx.compose.animation.*
 import androidx.compose.foundation.*
 import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.relocation.BringIntoViewRequester
+import androidx.compose.foundation.relocation.bringIntoViewRequester
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardOptions
@@ -15,8 +17,10 @@ import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.*
+import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.graphics.*
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.*
 import androidx.compose.ui.semantics.*
 import androidx.compose.ui.text.*
@@ -374,6 +378,30 @@ fun Notice(
             Body(message, 14, Ink)
         }
     }
+}
+
+/** Reveal both the single-line editor and its action when the IME reduces the scroll area. */
+@Composable
+internal fun EditorAndAction(content: @Composable ColumnScope.() -> Unit) {
+    val reveal = remember { BringIntoViewRequester() }
+    var editing by remember { mutableStateOf(false) }
+    var height by remember { mutableIntStateOf(0) }
+    val keyboard = WindowInsets.ime.getBottom(LocalDensity.current)
+    LaunchedEffect(editing, keyboard, height) {
+        if (editing && height > 0) {
+            withFrameNanos {}
+            reveal.bringIntoView()
+        }
+    }
+    Column(
+        Modifier.fillMaxWidth()
+            .bringIntoViewRequester(reveal)
+            .onSizeChanged { height = it.height }
+            .onFocusChanged { editing = it.hasFocus }
+            .focusGroup(),
+        verticalArrangement = Arrangement.spacedBy(10.dp),
+        content = content,
+    )
 }
 
 @Composable

@@ -1,6 +1,6 @@
 # 拾问网页版
 
-[公开网页](https://xkr66607.github.io/OneRow-SQL/) · [预构建静态包](https://github.com/xkr66607/OneRow-SQL/releases/download/shiwen-v1.0.0-beta.4/Shiwen-Web-1.0.0-beta.4.zip) · [这版的验收记录](beta4/validation.md) · [网关接入](model-service.md)
+[公开网页](https://xkr66607.github.io/OneRow-SQL/) · [预构建静态包](https://github.com/xkr66607/OneRow-SQL/releases/download/shiwen-v1.0.0-beta.4.1/Shiwen-Web-1.0.0-beta.4.1.zip) · [这版的验收记录](beta4/validation.md) · [网关接入](model-service.md)
 
 ## 先按任务找入口
 
@@ -106,7 +106,7 @@ python -m venv work/web-qa
 
 ## 托管静态文件
 
-`npm --prefix web run build` 会校验 OCR 资源、准备字库与工作线程，生成 `web/dist`。也可以解压 [该版本静态包](https://github.com/xkr66607/OneRow-SQL/releases/download/shiwen-v1.0.0-beta.4/Shiwen-Web-1.0.0-beta.4.zip)，在解压目录运行 `python -m http.server 8080 --bind 127.0.0.1`，然后访问 [127.0.0.1 端口 8080](http://127.0.0.1:8080/)。不要用 `file://` 打开。
+`npm --prefix web run build` 会校验 OCR 资源、准备字库与工作线程，生成 `web/dist`。也可以解压 [该版本静态包](https://github.com/xkr66607/OneRow-SQL/releases/download/shiwen-v1.0.0-beta.4.1/Shiwen-Web-1.0.0-beta.4.1.zip)，在解压目录运行 `python -m http.server 8080 --bind 127.0.0.1`，然后访问 [127.0.0.1 端口 8080](http://127.0.0.1:8080/)。不要用 `file://` 打开。
 
 发布使用 HTTPS 静态站点。仅发布 `web/dist` 下的文件和目录，包含 `.nojekyll`、`sw.js`、`assets/`、`pack/` 和许可说明。确认 `.mjs` 以 JavaScript MIME 类型提供。仓库采用 [GitHub Pages 分支发布](https://docs.github.com/en/pages/getting-started-with-github-pages/configuring-a-publishing-source-for-your-github-pages-site)，源为 `gh-pages` 分支根目录。`main` 存放源码，推送 `main` 不会自动替换网页。静态站点不运行 Node 网关。
 

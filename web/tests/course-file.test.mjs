@@ -14,6 +14,7 @@ import {
   practice,
   revise,
   openSession,
+  recalls,
   independent,
 } from '../src/study.ts'
 import { fileLimit, selectCourse, mergeCourse, readCourse, sealCourse } from '../src/course-file.ts'
@@ -157,4 +158,85 @@ test('authenticated course envelope detects truncation, changed bytes, wrong cou
   await assert.rejects(readCourse(linear, enc.slice(0, -1), key))
   bytes[12] ^= 1
   await assert.rejects(readCourse(linear, new Blob([bytes]), key))
+})
+
+test('two offline answers to the same question survive two round trips and create one reminder', () => {
+  const attempt = (text, choice) => {
+    const s = touch(emptyStudy(), lesson, { note: text })
+    const a = practice(s, lesson)
+    const t = revise(attach(s, a), a, { answers: [choice], reasons: [text] })
+    return finish(t, a.id, day(), Date.now())
+  }
+  const left = attempt('分母先确定\n\n写出样本量', 0)
+  const right = attempt('分母先确定\n\n检查抽样范围', 1)
+  const exchange = (base, other) =>
+    mergeCourse(base, linear, selectCourse(other, linear, true), new Set([lesson.id]))
+  assert.equal(left.records[0].question, right.records[0].question)
+  assert.notEqual(left.records[0].batch, right.records[0].batch)
+  const x = exchange(left, right)
+  assert.equal(x.differences[0].addition, '检查抽样范围')
+  assert.equal(x.joined, 1)
+  const y = exchange(right, x.next)
+  assert.equal(y.differences[0].addition, '写出样本量')
+  for (const result of [exchange(x.next, y.next), exchange(y.next, x.next)]) {
+    assert.equal(result.attempts, 0)
+    assert.equal(result.skipped, 2)
+    assert.equal(result.joined, 0)
+    assert.equal(result.conflicts, 0)
+    assert.equal(result.next.records.length, 2)
+    assert.deepEqual(result.next.records.map((x) => x.chosen).sort(), [0, 1])
+    assert.deepEqual(
+      result.next.journals[0].note.split('\n\n').sort(),
+      ['分母先确定', '写出样本量', '检查抽样范围'].sort(),
+    )
+    assert.deepEqual(
+      recalls(result.next, day(Date.now() + 86400000)).map((t) => t.id),
+      [lesson.id],
+    )
+    assert.equal(independent(result.next, lesson.id), undefined)
+  }
+})
+
+test('note review is opt-in per lesson and keeps complete paragraphs, spacing, case and limits', () => {
+  const [, second] = linear.lessons
+  const make = (a, b) => touch(touch(emptyStudy(), lesson, { note: a }), second, { note: b })
+  const local = make('mW\n\nMW 不能和 mW 混写', '先圈题面')
+  const imported = selectCourse(
+    make('mW\r\n\r\nMW\r\n\r\n第三行\n第三行', '先看题意'),
+    linear,
+    true,
+  )
+  const plan = mergeCourse(local, linear, imported, new Set([lesson.id]))
+  const note = (m, t) => m.next.journals.find((j) => j.topic === t.id).note
+  assert.equal(plan.joined, 1)
+  assert.equal(plan.conflicts, 1)
+  assert.equal(note(plan, lesson), 'mW\n\nMW 不能和 mW 混写\n\nMW\n\n第三行\n第三行')
+  assert.equal(note(plan, second), '先圈题面')
+  assert.equal(mergeCourse(plan.next, linear, imported, true).joined, 1)
+  const third = touch(plan.next, lesson, { note: note(plan, lesson) + '\n\n第三台的补充' })
+  assert.equal(mergeCourse(third, linear, imported, new Set([lesson.id])).joined, 0)
+  assert.equal(
+    mergeCourse(local, linear, selectCourse(make('a\n\na', ''), linear, true), true).differences[0]
+      .addition,
+    'a\n\na',
+  )
+  const long = '学'.repeat(1795)
+  const fits = mergeCourse(
+    make(long, '播'),
+    linear,
+    selectCourse(make(long + '\n\n123', '播'), linear, true),
+    true,
+  )
+  assert.equal(note(fits, lesson).length, 1800)
+  const over = mergeCourse(
+    make(long, '播'),
+    linear,
+    selectCourse(make('1234', '播'), linear, true),
+    true,
+  )
+  assert.equal(note(over, lesson), long)
+  assert.equal(over.differences[0].fits, false)
+  assert.equal(over.joined, 0)
+  const hidden = mergeCourse(local, linear, selectCourse(make('隐私', '内容'), linear, false), true)
+  assert.equal(hidden.differences.length, 0)
 })

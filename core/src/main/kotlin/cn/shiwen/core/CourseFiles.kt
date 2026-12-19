@@ -24,6 +24,51 @@ data class CourseFile(
     val session: TestSheet?,
 )
 
+data class NoteDifference(
+    val topic: String,
+    val local: String,
+    val incoming: String,
+    val addition: String,
+    val fits: Boolean,
+    val selected: Boolean,
+) {
+    companion object {
+        private val separator = Regex("\\n{2,}")
+
+        private fun parts(text: String) =
+            text.replace("\r\n", "\n").replace('\r', '\n').split(separator).filter { block ->
+                block.any { it != ' ' && it != '\t' }
+            }
+
+        /**
+         * Only entire paragraphs match. Never edit the local note or deduplicate new text within
+         * the file.
+         */
+        fun compare(
+            topic: String,
+            local: String,
+            incoming: String,
+            choose: Boolean,
+        ): NoteDifference {
+            val present = parts(local).toSet()
+            val paragraphs = parts(incoming)
+            val missing = paragraphs.filterNot { it in present }
+            val addition =
+                if (missing.isNotEmpty() && missing.size == paragraphs.size) incoming
+                else missing.joinToString("\n\n")
+            val fits = local.length + addition.length + 2 <= 1800
+            return NoteDifference(
+                topic,
+                local,
+                incoming,
+                addition,
+                fits,
+                addition.isNotEmpty() && fits && choose,
+            )
+        }
+    }
+}
+
 data class CourseMerge(
     val next: Campus,
     val added: Int,
@@ -33,6 +78,7 @@ data class CourseMerge(
     val skipped: Int,
     val ignoredNotes: Int,
     val resume: Boolean,
+    val differences: List<NoteDifference>,
 )
 
 object CourseFiles {
@@ -189,6 +235,7 @@ object CourseFiles {
         current: Campus,
         payload: CourseFile,
         append: Boolean = false,
+        selected: Set<String> = emptySet(),
     ): CourseMerge {
         val doc = validate(index, b, payload)
         val occupied = current.removed.toMutableSet()
@@ -205,6 +252,7 @@ object CourseFiles {
                         current.flags.none { it.question == f.question && it.edition == f.edition }
                 }
         val notes = current.journals.associateBy { it.topic }.toMutableMap()
+        val differences = mutableListOf<NoteDifference>()
         var conflicts = 0
         var joined = 0
         var skipped = 0
@@ -219,16 +267,14 @@ object CourseFiles {
                 continue
             }
             var text = old.note.ifEmpty { j.note }
-            if (
-                old.note.isNotEmpty() &&
-                    j.note.isNotEmpty() &&
-                    j.note != old.note &&
-                    !old.note.endsWith("\n\n" + j.note)
-            ) {
-                if (append && old.note.length + j.note.length + 2 <= 1800) {
-                    text = old.note + "\n\n" + j.note
+            if (old.note.isNotEmpty() && j.note.isNotEmpty() && j.note != old.note) {
+                val diff =
+                    NoteDifference.compare(j.topic, old.note, j.note, append || j.topic in selected)
+                differences.add(diff)
+                if (diff.selected) {
+                    text = old.note + "\n\n" + diff.addition
                     joined++
-                } else conflicts++
+                } else if (diff.addition.isNotEmpty()) conflicts++
             }
             notes[j.topic] = (if (old.updated >= j.updated) old else j).copy(note = text)
         }
@@ -262,6 +308,7 @@ object CourseFiles {
             doc.records.size - added.size,
             skipped,
             resume != null,
+            differences.sortedBy { d -> b.lessons.indexOfFirst { it.id == d.topic } },
         )
     }
 

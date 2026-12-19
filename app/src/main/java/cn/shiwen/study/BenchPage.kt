@@ -311,14 +311,18 @@ private fun RunTrace(vm: StudyModel, id: String, stored: Loop) {
     }
     if (next != null)
         key(w.index) {
-            ProjectText(w.prediction, "预测累计值", "第 ${next.number} 轮之后 total 是多少？", max = 48) { v ->
-                change { it.copy(prediction = v) }
-            }
-            Action("验证并前进", Modifier.fillMaxWidth(), enabled = Loop.valid(w.prediction)) {
-                change {
-                    if (it.index == w.index && Loop.valid(it.prediction))
-                        it.at(it.index + 1, it.prediction)
-                    else it
+            EditorAndAction {
+                ProjectText(w.prediction, "预测累计值", "第 ${next.number} 轮之后 total 是多少？", max = 48) { v
+                    ->
+                    change { it.copy(prediction = v) }
+                }
+                Action("验证并前进", Modifier.fillMaxWidth(), enabled = Loop.valid(w.prediction)) {
+                    focus.clearFocus()
+                    change {
+                        if (it.index == w.index && Loop.valid(it.prediction))
+                            it.at(it.index + 1, it.prediction)
+                        else it
+                    }
                 }
             }
         }

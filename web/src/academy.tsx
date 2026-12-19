@@ -319,7 +319,7 @@ function Notebook({ t }: { t: Topic }) {
       </div>
       {open && <p>请用两份公报写一段话。哪些结论能下，哪些需要额外材料？</p>}
       <textarea
-        rows={4}
+        rows={Math.min(10, Math.max(4, text.split(/\r\n?|\n/).length + 1))}
         aria-label="本节笔记"
         maxLength={1800}
         placeholder={open ? '判断、证据、反例、仍需的资料…' : '先写下预测，或者记一个疑问…'}

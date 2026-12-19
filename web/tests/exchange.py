@@ -2,56 +2,15 @@
 Set SHIWEN_TEST_EMULATOR=emulator-5584 for the cross-platform step. No personal data.
 """
 
-import base64
 import os
-import re
-import subprocess
 from urllib.parse import urlparse
 
+from course_fixture import android
 from playwright.sync_api import expect
 from web_harness import checkpoint, scenario
 
 password = "两个设备·Study42"
 device = os.environ.get("SHIWEN_TEST_EMULATOR", "")
-
-
-def android(data):
-    assert re.fullmatch(r"emulator-\d{4,5}", device)
-    assert len(data) < 4000
-    case = (
-        "cn.shiwen.study.CampusFlows#handoffResumesAWebDraftAndReturnsTwoVerifiedRows"
-    )
-    run = subprocess.run(
-        [
-            "adb",
-            "-s",
-            device,
-            "shell",
-            "am",
-            "instrument",
-            "-w",
-            "-r",
-            "-e",
-            "class",
-            case,
-            "-e",
-            "courseFixture",
-            base64.b64encode(data).decode("ascii"),
-            "cn.shiwen.study.debug.test/androidx.test.runner.AndroidJUnitRunner",
-        ],
-        capture_output=True,
-        check=True,
-        timeout=180,
-    )
-    log = run.stdout.decode("utf-8", errors="replace")
-    assert "OK (1 test)" in log and "INSTRUMENTATION_STATUS_CODE: -" not in log, (
-        "\n".join(
-            l[:200] for l in log.splitlines() if "stack=" in l or "CampusFlows.kt:" in l
-        )[:800]
-    )
-    found = re.search(r"courseReply=([A-Za-z0-9+/=]+)", log)
-    assert found
-    return base64.b64decode(found[1], validate=True)
 
 
 with scenario("exchange") as app:
@@ -112,7 +71,7 @@ with scenario("exchange") as app:
     if device:
         # Only locally built test assets may feed the device test.
         assert urlparse(app.base).hostname in ("127.0.0.1", "localhost")
-        payload = android(payload)
+        payload = android(payload, device)
         checkpoint(
             "web file loaded by Android, previous help retained, pending answer submitted through Compose and re-exported"
         )

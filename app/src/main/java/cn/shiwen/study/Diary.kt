@@ -593,19 +593,26 @@ private fun TaskView(vm: StudyModel, s: Shelf, x: Todo) {
         }
     }
     if (x.parts.size < 60) {
-        Field(next, { next = it }, "下一小步", max = 140)
-        LightAction("添加", enabled = !adding && next.isNotBlank()) {
-            adding = true
-            val title = next.trim()
-            vm.job {
-                try {
-                    agenda { term ->
-                        val old = term.tasks.first { it.id == x.id }
-                        term.set(old.copy(parts = old.parts + SmallStep(title), updated = now()))
+        val inputFocus = LocalFocusManager.current
+        EditorAndAction {
+            Field(next, { next = it }, "下一小步", max = 140)
+            LightAction("添加", enabled = !adding && next.isNotBlank()) {
+                if (adding || next.isBlank()) return@LightAction
+                inputFocus.clearFocus()
+                adding = true
+                val title = next.trim()
+                vm.job {
+                    try {
+                        agenda { term ->
+                            val old = term.tasks.first { it.id == x.id }
+                            term.set(
+                                old.copy(parts = old.parts + SmallStep(title), updated = now()),
+                            )
+                        }
+                        if (next.trim() == title) next = ""
+                    } finally {
+                        adding = false
                     }
-                    next = ""
-                } finally {
-                    adding = false
                 }
             }
         }

@@ -1,8 +1,19 @@
-# Beta 4 验证记录与复现方法
+# Beta 4 与 4.1 验证记录
 
-日期为 2026-12-19。验证人是开发侧，均使用虚构、自编或合成的测试材料。浏览器数据目录和测试账号独立。没有访问学号、真实访谈或班级资料。[可用范围](coverage.md) · [内部评分和模型误差](review.md) · [数据与权限](data.md) · [安装包和视频](https://github.com/xkr66607/OneRow-SQL/releases/tag/shiwen-v1.0.0-beta.4)
+日期为 2026-12-19。验证人是开发侧，均使用虚构、自编或合成的测试材料。浏览器数据目录和测试账号独立。没有访问学号、真实访谈或班级资料。[可用范围](coverage.md) · [内部评分和模型误差](review.md) · [数据与权限](data.md) · [安装包和视频](https://github.com/xkr66607/OneRow-SQL/releases/tag/shiwen-v1.0.0-beta.4.1)
 
-## 环境与结果
+## 4.1 补测
+
+网页规则 111 项、Kotlin 规则 101 项、服务端 21 项通过。下方 Beta 4 表格保留首次发布时的数字和环境，避免把两轮执行重复计数。公开站与安装包的实测结果另见[补丁发布记录](https://github.com/xkr66607/OneRow-SQL/releases/tag/shiwen-v1.0.0-beta.4.1)。
+
+- [两端都改过笔记](notes.md)。旧版单次追加能防止末尾再次重复，双向传回时仍会把本机的那一份再加一次。新旧端文件互通按导入方向实测了 Beta 4 → 4.1。新版读入后可以按节核对并撤销选择。双向往返与重复导入采用两个新版端验证。新增[双窗口连续实录](https://github.com/xkr66607/OneRow-SQL/releases/download/shiwen-v1.0.0-beta.4.1/Shiwen-Notes-1.0.0-beta.4.1.mp4)长 47.72 秒，1664 × 936、H.264、25 fps。两个独立站点的移动网页均用 Chrome，脚本传递同一份本机文件，没有登录或蓝牙传输。编码后完整解码通过。
+- [按课离线学习](../../web/tests/offline_study.py)。在公开 Beta 4 网页用 Chrome 与 Edge 先打开「分层、合并与辛普森悖论」，选五章期中卷，保留自制短片和 SRT。断网关页重开后在讲义批注、循环回听 7.2 至 10.2 秒、留下插题错答，做五题并在第三题关页再开。四题数值正确。入口流量那题填 3.875，回看解析应把 50 人次除以 10 分钟。由题回到原批注。先取消移除再确认，IndexedDB 媒体副本数从 1 保持 1，再降为 0。再开页面仍有五条作答、章节批注、时间点、五句字幕和插题错答。全过程未观察到上传请求。
+- [安卓交互测试](../../app/src/androidTest/java/cn/shiwen/study/AppliedFlows.kt)。中途一轮 53 项测试有 3 项未通过按钮可见性断言，涉及个人路线、循环预测和日程拆步。这三项在当时安装的相同 APK 单独重跑均通过，首次失败未能稳定复现。改为等到重排已落盘且对话框消失，核对调整历史仅增加一次。两处输入框和下一步操作一起滚入视野。加入软键盘可见性检查，禁止测试在填完后替用户额外滚动寻找这两个按钮。三项带 `imeFixture` 单独复测通过。仍需不同厂商输入法和真人真机测试。
+- 合并三段短笔记的试验发现，固定四行高的网页输入框会把最后一段放到内部滚动区域。增加随内容增长的高度，长笔记仍在输入框内滚动。复测额外比较 `scrollHeight` 和 `clientHeight`，防止文字仍在但不可见。
+
+<p align="center"><img src="offline-notes.png" width="260" alt="移除视频副本后，短片字幕、笔记、时间和此前插题作答仍能查看"></p>
+
+## Beta 4 环境与结果
 
 | 项目 | 环境 | 本次实际结果 |
 | --- | --- | --- |
@@ -43,20 +54,22 @@ python -m venv work/web-qa
 $python = ".\work\web-qa\Scripts\python.exe"
 & $python -m pip install playwright==1.66.0 pillow
 .\tools\test-video.ps1
-$flows = "applied resources workshop academy browser devices bridge guided consent films voice agenda pathway degree studio pad_sync sync_delay volumes research ink classroom tools recall locker counts sources rewrite".Split(" ")
+$flows = "applied resources workshop academy browser devices bridge guided consent films voice agenda pathway degree studio pad_sync sync_delay volumes research ink classroom tools recall locker counts sources rewrite offline_study compare_notes".Split(" ")
 foreach ($browser in "chrome","msedge") {
     foreach ($flow in $flows) {
         & $python -X utf8 "web/tests/$flow.py" --channel $browser
         if ($LASTEXITCODE) { throw "$browser $flow failed" }
     }
-    & $python -X utf8 web/tests/upgrade.py --channel $browser --prior outputs/Shiwen-Web-1.0.0-beta.3.zip
+    & $python -X utf8 web/tests/upgrade.py --channel $browser --prior outputs/Shiwen-Web-1.0.0-beta.4.zip
     if ($LASTEXITCODE) { throw "$browser upgrade failed" }
 }
 ```
 
-从[上版发布](https://github.com/xkr66607/OneRow-SQL/releases/tag/shiwen-v1.0.0-beta.3)取得受信任的上版网页包放在命令所示路径，或省略 `--prior` 仅模拟升级。不要用来源不明的 ZIP 启动网页。测试中的权限拒绝、403 和错误口令属于预期分支，以断言结果为准。
+从[上版发布](https://github.com/xkr66607/OneRow-SQL/releases/tag/shiwen-v1.0.0-beta.4)取得受信任的上版网页包放在命令所示路径，或省略 `--prior` 仅模拟升级。不要用来源不明的 ZIP 启动网页。测试中的权限拒绝、403 和错误口令属于预期分支，以断言结果为准。
 
-安卓仅用**专用空模拟器**，禁止对本人有学习资料的设备运行。启动时关闭麦克风输入，确认序列号。手动生成的自动化测试账号为合成数据。请串行执行同一模拟器的设备脚本，以免相互中断。
+旧版文件兼容测试可选。把上版静态包解到独立目录，只绑定本机回环地址另起预览。在执行 `compare_notes.py` 前把环境变量 `SHIWEN_PRIOR_PREVIEW` 设成该地址，例如 `http://127.0.0.1:4184/`。它会先用旧版网页生成一份课程文件，确认新版能解密并取消预览。测试后清除该环境变量。
+
+安卓仅用**专用空模拟器**，禁止对本人有学习资料的设备运行。启动时关闭麦克风输入，确认序列号。手动生成的自动化测试账号为合成数据。请串行执行同一模拟器的设备脚本，以免相互中断。模拟器上先开启「使用实体键盘时显示屏幕键盘」，再使用 `imeFixture` 强制检查软键盘。
 
 ```powershell
 $avd = "emulator-5584"
@@ -64,9 +77,10 @@ adb -s $avd install -r -t app/build/outputs/apk/debug/app-debug.apk
 adb -s $avd install -r -t app/build/outputs/apk/androidTest/debug/app-debug-androidTest.apk
 .\tools\test-speech.ps1 -Device $avd -PrepareOnly
 .\tools\test-film-device.ps1 -Serial $avd
-adb -s $avd shell am instrument -w -r -e voiceFixture true -e clipFixture true -e silentMic true cn.shiwen.study.debug.test/androidx.test.runner.AndroidJUnitRunner
+adb -s $avd shell am instrument -w -r -e voiceFixture true -e clipFixture true -e silentMic true -e imeFixture true cn.shiwen.study.debug.test/androidx.test.runner.AndroidJUnitRunner
 $env:SHIWEN_TEST_EMULATOR = $avd
 & $python -X utf8 web/tests/exchange.py --channel msedge
+& $python -X utf8 web/tests/compare_notes.py --channel chrome
 & $python -X utf8 web/tests/paired_studio.py --channel chrome
 & $python -X utf8 web/tests/paired_studio.py --channel msedge
 Remove-Item Env:SHIWEN_TEST_EMULATOR
@@ -75,7 +89,7 @@ Remove-Item Env:SHIWEN_TEST_EMULATOR
 另用一台名为 `ShiwenFresh4` 的可丢弃 API 35 模拟器，首次启动完成后打开飞行模式并关闭 Wi-Fi、移动数据，确认无默认网络。使用 [首次离线测试](../../tools/test-cold-study.py)，会检查专用 AVD、已有应用和网络状态。只对尚未安装的包执行安装，保留合成数据。临时切换模拟器时区以跨越当地日期，结束再还原，不更改电脑时钟。序列号按实际替换。
 
 ```powershell
-python -X utf8 tools/test-cold-study.py --serial emulator-5586 --apk outputs/Shiwen-1.0.0-beta.4.apk
+python -X utf8 tools/test-cold-study.py --serial emulator-5586 --apk outputs/Shiwen-1.0.0-beta.4.1.apk
 ```
 
 真实模型验证可选。下列三个脚本要求已经在自己的可信电脑安装并启动 Ollama，已下载指定模型，使用合成问答，无需第三方 API Key。
@@ -112,7 +126,7 @@ node tools/test-local.mjs emulator-5584 qwen2.5-coder:14b --pair
 | N05 | 练习、实践、研究与成果可本地处理。共读需在线，私人接力稿重连后核对，学校任务不自动变成已提交 |
 | N06 | [扩展功能表](coverage.md)所列本机实验不依赖在线服务。F07 的课程文件可离线，F08 的房间码、外部来源更新与跨端稿件发布需要网络 |
 | N07 | 临时断开服务、撤权、延迟响应、重复导入、离线后重连均有测试。真实移动网络多次切换、断电、大附件传输和服务异常计费未执行 |
-| N08 | 断网首装，功率单位 `mW` 与 `MW` 分开判定，重写不顶替独立作答。第一次断网使用、旧缓存损坏、重复合并、撤销与设备冲突分开检查。未完成单次贯穿五题、长视频、删除副本、组课授权过期的组合验收。设备间同一道题两次离线真实作答和同时编辑同一卡片尚无完整云端方案 |
+| N08 | 断网首装，功率单位 `mW` 与 `MW` 分开判定，重写不顶替独立作答。第一次断网使用、旧缓存损坏、重复合并、撤销与设备冲突分开检查。网页已贯穿选章五题、短视频和删除副本。单课文件可保留两台设备对同题的两次作答并核对两份章节笔记。未完成长视频和缺解析题的联合验证、小组授权离线到期、同时改个人卡片的自动同步 |
 
 ## V01–V02 还需要实地验证的剧本
 
