@@ -14,6 +14,7 @@ import {
 } from 'lucide-react'
 import { Title, Modal, useApp, download, Banner } from './ui.tsx'
 import { day, initial, stamp } from './model.ts'
+import { ResourceSearch } from './bookmarks.tsx'
 import { Reminder, CourseRow, Pending, SearchCourses, useStudy } from './campus.tsx'
 import {
   catalog,
@@ -69,7 +70,10 @@ function Books() {
             />
           </label>
           {q.trim() ? (
-            <SearchCourses value={q} />
+            <>
+              <SearchCourses value={q} />
+              <ResourceSearch value={q} close={() => filter('')} />
+            </>
           ) : (
             <>
               <div className="seg">
@@ -97,17 +101,21 @@ function Books() {
           )}
         </div>
         <aside className="sidecol">
-          <section className="sheet stack">
-            <h2>从哪儿开始？</h2>
-            <p>新生可以从线性代数的七个主题开始。其他四门各有两节入门课，随时可以换课。</p>
-            <button className="soft" onClick={() => go('course/linear')}>
-              看线代目录 <ArrowRight />
-            </button>
-            <button className="outline" onClick={() => go('history')}>
-              我的答卷与错题
-            </button>
-          </section>
-          <ProjectLink />
+          {!q.trim() && (
+            <>
+              <section className="sheet stack">
+                <h2>从哪儿开始？</h2>
+                <p>新生可以从线性代数的七个主题开始。其他四门各有两节入门课，随时可以换课。</p>
+                <button className="soft" onClick={() => go('course/linear')}>
+                  看线代目录 <ArrowRight />
+                </button>
+                <button className="outline" onClick={() => go('history')}>
+                  我的答卷与错题
+                </button>
+              </section>
+              <ProjectLink />
+            </>
+          )}
           <section className="sheet stack">
             <h2>自己的课件</h2>
             <p>课堂笔记、照片与录音只进个人资料库。公开课程不会收录这些内容。</p>

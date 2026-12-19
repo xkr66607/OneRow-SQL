@@ -354,6 +354,10 @@ class Catalogue(val books: List<Book>) {
     private fun matches(query: String): List<Pair<Topic, Int>> {
         val key = norm(query)
         if (key.isEmpty()) return emptyList()
+        val areaOutsideLinear =
+            Regex("积分|曲面|横轴|几何面积|函数图").containsMatchIn(key) && !Regex("行列式|矩阵").containsMatchIn(key)
+        val courseQuery =
+            key.replace(Regex("^(?:我想学|想学|学习|复习|搜索|查找)|(?:期中|期末|考试|练习|课程|讲义|题库|模拟卷|复习)+$"), "")
         return lessons
             .map { t ->
                 val b = owner(t.id)
@@ -361,14 +365,14 @@ class Catalogue(val books: List<Book>) {
                 val course =
                     if (
                         words.any {
-                            it.isNotBlank() && (norm(it).contains(key) || key.contains(norm(it)))
+                            it.isNotBlank() && (norm(it).contains(key) || courseQuery == norm(it))
                         }
                     )
                         1
                     else 0
                 val score =
                     (listOf(t.title) + t.aliases)
-                        .filterNot { it in words }
+                        .filterNot { it in words || (areaOutsideLinear && it == "面积") }
                         .maxOfOrNull {
                             val w = norm(it)
                             when {

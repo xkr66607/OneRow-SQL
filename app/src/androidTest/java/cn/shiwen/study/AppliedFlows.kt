@@ -337,6 +337,144 @@ class AppliedFlows {
     }
 
     @Test
+    fun sharedExampleCanResumeAndCheckBothNumbersOffline() {
+        Assume.assumeTrue(!latest.profile.enabled && latest.real.isEmpty())
+        val initial = latest.real.map { it.id }.toSet()
+        try {
+            hit("用例题试试")
+            see("分开负半轴和正半轴")
+            hit("从这一步开始")
+            see("S1 y=x")
+            val trial = "我把两个三角形直接相加。"
+            field("我试到哪一步", trial)
+            hit("只给一步提示")
+            see("给下方的那一块")
+            until { latest.real.firstOrNull()?.guidance?.firstOrNull()?.step == 1 }
+            app.runOnIdle { vm.home() }
+            hit("继续分步辅导")
+            see(trial)
+            hit("换个情境试试")
+            see("本机出题 · 未调用模型")
+            hit("留到明天")
+            see("已留到")
+            val waiting = checkNotNull(StepChecks.next(db(), day() + 1)).second
+            assertFalse(waiting.viaGateway)
+            assertNull(StepChecks.next(db(), day()))
+            val calc = requireNotNull(waiting.probe?.calculation)
+            hit("现在试一道")
+            see("机器人沿直线")
+            app.onAllNodes(hasText("向左的一段取负", true)).assertCountEquals(0)
+            hit("回到今日")
+            hit("回到题目")
+            field("位移（米）", (calc.a - calc.b).toString())
+            field("路程（米）", (calc.a + calc.b).toString())
+            field("这一次我会怎么做", "位移看方向，路程要相加。")
+            hit("我用过帮助")
+            hit("提交再看参考")
+            see("位移（米） · 数值相符")
+            see("路程（米） · 数值相符")
+            see("本人报告用过帮助")
+            see("当日已看题")
+            hit("关闭")
+            assertNull(StepChecks.next(db(), day() + 2))
+        } finally {
+            created.addAll(
+                latest.real
+                    .filter {
+                        it.id !in initial &&
+                            it.question == "为什么这个定积分是零，面积却不为零？" &&
+                            it.source == vm.handbook.chapters["rcal7"]?.example
+                    }
+                    .map { it.id },
+            )
+        }
+    }
+
+    @Test
+    fun onePrivateAttemptWithLocalGateway() {
+        val args = InstrumentationRegistry.getArguments()
+        val code = args.getString("stepCode").orEmpty()
+        val port = args.getString("stepPort")?.toIntOrNull() ?: 0
+        Assume.assumeTrue(
+            "Use web/tests/step_device.py",
+            code.matches(Regex("[0-9]{8}")) && port in 1024..65535,
+        )
+        val original = latest.profile
+        Assume.assumeTrue(
+            "Use a blank model profile",
+            !original.enabled && original.token.isBlank(),
+        )
+        val entry =
+            Entry(
+                question = "为什么这个定积分是零，面积却不为零？",
+                source = "y=x 在 [−1,1] 的定积分为 0。分开负半轴和正半轴，两块直角三角形面积各为 1/2，总面积 1。",
+            )
+        val work = "我把两个三角形的面积直接相加，得到 1。"
+        created.add(entry.id)
+        try {
+            runBlocking { store.insert(entry) }
+            app.runOnIdle { vm.item(entry.id) }
+            hit("分步辅导")
+            field("我试到哪一步", work)
+            hit("让 AI 看这一步")
+            node(hasContentDescription("允许按次使用模型") and hasClickAction()).performClick()
+            field("你的拾问服务地址", "http://127.0.0.1:$port")
+            field("拾问访问口令", code)
+            hit("核对网关")
+            see("网关模型 · ")
+            hit("保存设置")
+            until { latest.profile.enabled }
+            hit("让 AI 看这一步")
+            see(work)
+            hit("预览发送范围")
+            see("我的尝试 · $work")
+            hit("取消")
+            assertTrue(db().entry(entry.id)!!.chat.isEmpty())
+            hit("预览发送范围")
+            hit("发送一次")
+            app.waitUntil(100000) { latest.entry(entry.id)?.chat?.lastOrNull()?.probe != null }
+            see("还有一道新题")
+            app.onAllNodes(hasText("机器人沿直线", true)).assertCountEquals(0)
+            hit("留到明天")
+            see("已留到")
+            val before = checkNotNull(db().entry(entry.id))
+            assertEquals(day() + 1, before.chat.last().probe?.due)
+            val selected = Tutor.lines(entry).take(2)
+            assertEquals(listOf("S1", "S2"), selected.map { it.id })
+            val cited = before.chat.last().quotes
+            assertTrue(cited.isNotEmpty())
+            assertEquals(cited.size, cited.distinctBy { it.id }.size)
+            assertTrue(cited.all { it in selected })
+            if (args.getString("liveStep") != "true") assertEquals(selected, cited)
+            val calc = requireNotNull(before.chat.last().probe?.calculation)
+            assertEquals("motion", calc.kind)
+            hit("现在试一道")
+            see("机器人沿直线")
+            app.onAllNodes(hasText("向左的一段取负", true)).assertCountEquals(0)
+            app.runOnIdle { vm.home() }
+            hit("回到题目")
+            field("位移（米）", (calc.a - calc.b).toString())
+            field("路程（米）", (calc.a + calc.b + 1).toString())
+            field("这一次我会怎么做", "方向相反，位移要相减。")
+            see("提交再看参考").assertIsNotEnabled()
+            hit("我没用帮助")
+            hit("提交再看参考")
+            see("位移（米） · 数值相符")
+            see("路程（米） · 再核对")
+            see("向左的一段取负")
+            hit("关闭")
+            val done = checkNotNull(db().entry(entry.id))
+            val p = checkNotNull(done.chat.last().probe)
+            assertNotNull(p.submitted)
+            assertFalse(p.usedHelp)
+            assertEquals(before.attempts, done.attempts)
+            assertNull(StepChecks.next(Shelf(listOf(done), profile = latest.profile), day() + 2))
+        } finally {
+            runBlocking { store.settings { original } }
+        }
+    }
+
+    @Test
     fun noGatewayGuideOnMyOwnNewSourceChecksEvidenceAndTemporaryMode() {
         val original =
             Entry(question = "能证明讨论室导致出勤率提高吗？", source = "排课保持不变。出勤由51人升至59人。同期增加了晚班车。班次正在核对。")

@@ -1,0 +1,132 @@
+.study-actions {
+  display: grid;
+  gap: 14px;
+  container-type: inline-size;
+}
+.study-actions.isdrag {
+  outline: 3px dashed var(--green);
+  outline-offset: 4px;
+  border-radius: 18px;
+}
+.study-start {
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+  color: #fffef7;
+  padding: clamp(19px, 5.7cqi, 36px);
+  background:
+    radial-gradient(ellipse at 87% 30%, #1c7158, transparent 56%),
+    linear-gradient(128deg, #09564a, #0b3f33);
+  border-radius: 23px;
+  box-shadow: 0 5px 13px rgba(9, 64, 55, 0.09);
+}
+.study-start img {
+  position: absolute;
+  z-index: -1;
+  top: 4.5%;
+  right: 0.6%;
+  width: 39%;
+  max-height: 90%;
+  object-fit: contain;
+  object-position: right;
+  height: auto;
+}
+.study-start h2 {
+  font-size: clamp(23px, 6.6cqi, 34px);
+  color: inherit;
+  font-family: var(--serif);
+  font-weight: 700;
+  line-height: 1.45;
+}
+.study-start p {
+  margin: 8px 0 18px;
+  font-size: clamp(13px, 3.8cqi, 17px);
+  line-height: 1.75;
+  color: #e6f4eb;
+}
+.study-start-actions {
+  display: flex;
+  align-items: center;
+  gap: clamp(11px, 4cqi, 24px);
+  flex-wrap: wrap;
+}
+.study-start-actions .link {
+  color: #f1fbe8;
+  font-size: 14px;
+  gap: 2px;
+  padding-inline: 0;
+}
+.study-start-actions .link svg {
+  width: 16px;
+  height: 16px;
+}
+.study-start-actions .primary {
+  padding: 0 17px;
+  min-height: 47px;
+  font-weight: 650;
+}
+.last-course {
+  display: flex;
+  align-items: center;
+  background: #f0f4e8;
+  border: 1px solid #dce7d4;
+  padding: 15px;
+  gap: 12px;
+  border-radius: 16px;
+}
+.last-course > div {
+  display: grid;
+  gap: 5px;
+  flex: 1;
+  min-width: 0;
+}
+.last-course .glyph {
+  flex-shrink: 0;
+  width: 44px;
+  height: 44px;
+}
+.last-course .soft {
+  flex-shrink: 0;
+  color: var(--green);
+  background: #ffffffd6;
+  font-size: 14px;
+}
+.last-course .soft svg {
+  width: 16px;
+  height: 16px;
+}
+.last-course small {
+  font-size: 12px;
+  color: #526557;
+}
+.last-course strong {
+  font-size: 16px;
+}
+@container (min-width:500px) {
+  .study-start img {
+    right: 3%;
+    top: 4%;
+  }
+}
+@container (max-width:325px) {
+  .study-start img {
+    width: 35%;
+    top: 13%;
+    right: 1%;
+  }
+  .study-start-actions .primary {
+    padding: 0 12px;
+  }
+  .study-start-actions {
+    gap: 8px;
+  }
+}
+@media (max-width: 405px) {
+  .last-course {
+    padding: 12px;
+    gap: 8px;
+  }
+  .last-course .glyph {
+    display: none;
+  }
+}

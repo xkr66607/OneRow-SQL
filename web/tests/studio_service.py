@@ -5,7 +5,7 @@ import re
 import os
 from contextlib import contextmanager
 from pathlib import Path
-from subprocess import Popen, PIPE
+from subprocess import Popen, PIPE, TimeoutExpired
 from urllib.parse import urlsplit
 
 
@@ -19,7 +19,8 @@ def studio(url, port=0):
     const srv=createStudio({webOrigin:process.env.TEST_WEB_ORIGIN,enroll:process.env.TEST_ENROLL,maxAccounts:12})
     srv.listen(Number(process.env.TEST_PORT),'127.0.0.1',()=>console.log(srv.address().port))
     process.stdin.resume()
-    process.stdin.on('end',()=>srv.close())
+    // A browser may leave a speculative connection open without sending an HTTP request.
+    process.stdin.on('end',()=>{srv.close();srv.closeAllConnections()})
     """
     env = {
         **os.environ,
@@ -40,7 +41,12 @@ def studio(url, port=0):
             yield "http://127.0.0.1:" + str(value), enroll
         finally:
             server.stdin.close()
-            server.wait(timeout=15)
+            try:
+                server.wait(timeout=15)
+            except TimeoutExpired:
+                server.terminate()
+                server.wait(timeout=5)
+                raise
 
 
 class StudioUser:

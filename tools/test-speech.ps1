@@ -1,4 +1,4 @@
-param([string]$Device = 'emulator-5582',[switch]$PrepareOnly)
+﻿param([string]$Device = 'emulator-5582',[switch]$PrepareOnly)
 $ErrorActionPreference = 'Stop'
 if ($Device -notmatch '^emulator-\d+$') { throw 'Use an isolated test emulator' }
 Add-Type -AssemblyName System.Speech

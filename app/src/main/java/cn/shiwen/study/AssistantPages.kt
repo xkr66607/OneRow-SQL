@@ -30,29 +30,88 @@ fun Settings(vm: StudyModel, p: Profile) {
     var token by remember { mutableStateOf(p.token) }
     var on by remember { mutableStateOf(p.enabled) }
     var message by remember { mutableStateOf("") }
+    var target by remember { mutableStateOf(p.modelTarget) }
+    var checking by remember { mutableStateOf(false) }
+    val settingsScope = rememberCoroutineScope()
+    fun checkGateway(saveAfter: Boolean = false) {
+        val address = endpoint.trim()
+        val secret = token.trim()
+        if (checking || !on) return
+        if (!Tutor.validToken(secret) && !secret.matches(Regex("[0-9]{8}"))) {
+            message = "请使用启动窗口的 8 位码或独立网关口令，不要填模型密钥。"
+            return
+        }
+        checking = true
+        settingsScope.launch {
+            try {
+                val result = Gateway.connect(address, secret)
+                if (on && endpoint.trim() == address && token.trim() == secret) {
+                    token = result.token
+                    target = result.label
+                    val left = result.remaining?.let { "本次启动还可请求 $it 次。" }.orEmpty()
+                    message = "已核对网关 · $target。$left" + "尚未调用模型。请保存设置。"
+                    if (saveAfter) {
+                        vm.job {
+                            settings {
+                                it.copy(
+                                    enabled = true,
+                                    gateway = Tutor.endpoint(address),
+                                    token = result.token,
+                                    modelTarget = result.label,
+                                )
+                            }
+                            vm.notice("已连接 ${result.label}，每次发送仍需确认")
+                            vm.back()
+                        }
+                    }
+                }
+            } catch (ex: CancellationException) {
+                throw ex
+            } catch (ex: GatewayError) {
+                message = ex.messageForUser
+            } catch (_: Exception) {
+                message = "连接失败，请检查本机启动窗口、端口转发或 HTTPS 网关。"
+            } finally {
+                checking = false
+            }
+        }
+    }
     FlowPage(
         vm,
         "模型服务",
         footer = {
             Foot {
-                Action("保存设置", Modifier.fillMaxWidth()) {
+                Action("保存设置", Modifier.fillMaxWidth(), enabled = !checking) {
                     val address = runCatching { Tutor.endpoint(endpoint) }.getOrNull()
                     when {
                         !on ->
                             vm.job {
-                                settings { it.copy(enabled = false, gateway = "", token = "") }
+                                settings {
+                                    it.copy(
+                                        enabled = false,
+                                        gateway = "",
+                                        token = "",
+                                        modelTarget = "",
+                                    )
+                                }
                                 vm.notice("服务已关闭，口令已移除")
                                 vm.back()
                             }
                         address == null -> message = "请填写 HTTPS 服务根地址。本机调试可用 http://127.0.0.1:8787。"
+                        token.trim().matches(Regex("[0-9]{8}")) -> checkGateway(saveAfter = true)
                         token.trim().length !in 24..256 ||
                             token.trim().any { it.code !in 33..126 } ->
                             message = "需要中转服务生成的 24 位以上访问口令，请勿在此填写模型 API Key。"
-                        token.trim().startsWith("sk-") -> message = "检测到疑似模型密钥。请只在服务端配置该密钥。"
+                        token.trim().startsWith("sk-", true) -> message = "检测到疑似模型密钥。请只在服务端配置该密钥。"
                         else ->
                             vm.job {
                                 settings {
-                                    it.copy(enabled = true, gateway = address, token = token.trim())
+                                    it.copy(
+                                        enabled = true,
+                                        gateway = address,
+                                        token = token.trim(),
+                                        modelTarget = target,
+                                    )
                                 }
                                 vm.notice("已保存，每次发送仍需确认")
                                 vm.back()
@@ -68,12 +127,43 @@ fun Settings(vm: StudyModel, p: Profile) {
             if (on) {
                 Field(
                     endpoint,
-                    { endpoint = it },
+                    {
+                        if (!checking) {
+                            endpoint = it
+                            target = ""
+                            message = ""
+                            token = ""
+                        }
+                    },
                     "你的拾问服务地址",
                     "https://study.example.org",
                     max = 240,
                 )
-                Field(token, { token = it }, "拾问访问口令", "由服务管理员提供", password = true, max = 256)
+                Field(
+                    token,
+                    {
+                        if (!checking) {
+                            token = it
+                            target = ""
+                            message = ""
+                        }
+                    },
+                    "拾问访问口令",
+                    "8 位连接码或独立网关口令",
+                    password = true,
+                    max = 256,
+                )
+                Action(
+                    if (checking) "正在核对…" else "核对网关",
+                    enabled = !checking && token.isNotBlank(),
+                ) {
+                    checkGateway()
+                }
+                if (target.isNotEmpty()) Label("网关模型 · $target", 15, Pine)
+                Caption("仅核对电脑上的设置，不会发送资料或调用模型。请勿在这里填写 DeepSeek 密钥。")
+                Caption(
+                    "使用 USB 时在电脑执行 adb reverse tcp:8787 tcp:8787，运行拾问后输入 8 位码。连接码只用一次，按回车换码。重启服务后需要重新连接。",
+                )
             }
         }
         if (message.isNotBlank()) Notice(message, tone = Sand)
@@ -84,7 +174,9 @@ fun Settings(vm: StudyModel, p: Profile) {
             Icons.Outlined.OfflineBolt,
         )
         Label("服务如何使用资料")
-        Body("可以连接你们自己部署的 DeepSeek 或 Ollama 服务。联网模式只能发送你在预览页确认的问题和文字片段，不会上传整本 PDF、原图、音频或其他课程的记录。")
+        Body(
+            "可以连接你们自己部署的 DeepSeek 或 Ollama 服务。联网模式只能发送你在预览页确认的问题、所选原句和主动提供的尝试，不会上传整本 PDF、原图、音频或其他课程的记录。",
+        )
         Body("材料会先进入你设置的服务器，再由配置的模型处理。请向服务提供者核实用途、计费和保留政策后再使用。发出后不能撤回，断线不会自动重发。")
         Caption("本地开发可执行 adb reverse tcp:8787 tcp:8787。配置方式和口令生成步骤见项目 README。")
     }
@@ -93,13 +185,20 @@ fun Settings(vm: StudyModel, p: Profile) {
 @Composable
 fun Conversation(vm: StudyModel, s: Shelf, e: Entry) {
     val p = s.profile
+    val fromGuide =
+        e.guidance.find {
+            vm.route.opt == "step-" + it.id && it.current(e) && !e.protected && !e.waitingForCheck
+        }
     var mode by rememberSaveable {
-        mutableStateOf(Teaching.entries.firstOrNull { it.code == vm.route.opt } ?: Teaching.LEAD)
+        mutableStateOf(
+            if (fromGuide != null) Teaching.STEP
+            else Teaching.entries.firstOrNull { it.code == vm.route.opt } ?: Teaching.LEAD,
+        )
     }
-    var external by rememberSaveable { mutableStateOf(false) }
-    var query by rememberSaveable { mutableStateOf(e.question.take(400)) }
-    var pending by
-        remember(e, p.gateway, p.token, p.enabled, query, mode) { mutableStateOf<Request?>(null) }
+    var external by rememberSaveable { mutableStateOf(fromGuide != null && p.enabled) }
+    var query by rememberSaveable { mutableStateOf(fromGuide?.question ?: e.question.take(600)) }
+    var attempt by remember { mutableStateOf(fromGuide?.tried.orEmpty()) }
+    var pending by remember(e, p, query, mode, attempt, external) { mutableStateOf<Request?>(null) }
     var error by remember { mutableStateOf("") }
     var sending by remember { mutableStateOf(false) }
     var confirmClear by remember { mutableStateOf(false) }
@@ -109,9 +208,12 @@ fun Conversation(vm: StudyModel, s: Shelf, e: Entry) {
     val cloudAvailable = !e.hidden && Dialogue.permitted(e, p.enabled)
     val history = remember(e, p.enabled) { Dialogue.history(e, p.enabled) }
     val cloud = external && cloudAvailable
+    val step = cloud && mode == Teaching.STEP
+    val selected = fromGuide?.takeIf { it.checked }?.segment
     LaunchedEffect(cloudAvailable) {
         if (!cloudAvailable) {
             external = false
+            if (mode == Teaching.STEP) mode = Teaching.LEAD
             pending = null
         }
     }
@@ -126,6 +228,7 @@ fun Conversation(vm: StudyModel, s: Shelf, e: Entry) {
             }
         else emptyList()
     fun send(request: Request?) {
+        if (sending || (mode == Teaching.STEP && request == null)) return
         val q = query.trim()
         val picked = mode
         val version = e.version
@@ -147,7 +250,8 @@ fun Conversation(vm: StudyModel, s: Shelf, e: Entry) {
                                 fresh.version == version &&
                                 fresh.source == courseText &&
                                 current.profile.gateway == consent.gateway &&
-                                current.profile.token == consent.token,
+                                current.profile.token == consent.token &&
+                                current.profile.modelTarget == consent.modelTarget,
                         )
                         val note =
                             SendNote(
@@ -173,6 +277,10 @@ fun Conversation(vm: StudyModel, s: Shelf, e: Entry) {
                             next = result.next,
                             reference = result.reference,
                             mode = picked.code,
+                            probe =
+                                if (picked == Teaching.STEP && result.next.isNotBlank())
+                                    StepProbe(e.privacyEpoch, calculation = result.calculation)
+                                else null,
                         )
                     } else
                         withContext(Dispatchers.Default) { Tutor.offline(e, q, picked, vm.catalog) }
@@ -186,11 +294,14 @@ fun Conversation(vm: StudyModel, s: Shelf, e: Entry) {
                                     old.privacyEpoch == e.privacyEpoch &&
                                     Dialogue.permitted(old, vm.store.shelf.value.profile.enabled) &&
                                     vm.store.shelf.value.profile.gateway == consent.gateway &&
-                                    vm.store.shelf.value.profile.token == consent.token)),
+                                    vm.store.shelf.value.profile.token == consent.token &&
+                                    vm.store.shelf.value.profile.modelTarget ==
+                                        consent.modelTarget)),
                     )
                     val help =
                         when (picked) {
-                            Teaching.LEAD -> Aid.HINT
+                            Teaching.LEAD,
+                            Teaching.STEP -> Aid.HINT
                             Teaching.EXPLAIN -> Aid.EXAMPLE
                             else -> Aid.NONE
                         }
@@ -213,6 +324,7 @@ fun Conversation(vm: StudyModel, s: Shelf, e: Entry) {
                     )
                 }
                 query = ""
+                attempt = ""
             } catch (ex: CancellationException) {
                 outcome = "本机已停止 · 可能已送达"
                 throw ex
@@ -242,12 +354,17 @@ fun Conversation(vm: StudyModel, s: Shelf, e: Entry) {
         else if (p.enabled) {
             Row(horizontalArrangement = Arrangement.spacedBy(9.dp)) {
                 Choose("本机引导", !external, Modifier.weight(1f)) {
-                    external = false
-                    error = ""
+                    if (!sending) {
+                        external = false
+                        if (mode == Teaching.STEP) mode = Teaching.LEAD
+                        error = ""
+                    }
                 }
                 Choose("模型问答", external, Modifier.weight(1f)) {
-                    external = true
-                    error = ""
+                    if (!sending) {
+                        external = true
+                        error = ""
+                    }
                 }
             }
         } else {
@@ -260,7 +377,11 @@ fun Conversation(vm: StudyModel, s: Shelf, e: Entry) {
             Modifier.horizontalScroll(rememberScrollState()),
             horizontalArrangement = Arrangement.spacedBy(7.dp),
         ) {
-            Teaching.entries.forEach { m -> Choose(m.label, mode == m) { if (!sending) mode = m } }
+            val types =
+                if (cloud)
+                    listOf(Teaching.STEP) + Teaching.entries.filterNot { it == Teaching.STEP }
+                else Teaching.entries.filterNot { it == Teaching.STEP }
+            types.forEach { m -> Choose(m.label, mode == m) { if (!sending) mode = m } }
         }
         if (!external && !e.isDemo && !e.reviewSource) CourseMatch(vm, e, query)
         if (memories.isNotEmpty()) {
@@ -271,17 +392,28 @@ fun Conversation(vm: StudyModel, s: Shelf, e: Entry) {
             }
         }
         Field(query, { if (!sending) query = it }, "想问什么？", "可以先说说已经试到了哪一步", lines = 3, max = 600)
-        if (cloud) Caption("只选择这条疑问的相关文字片段。提交前可以删减，保密材料不参与。")
-        if (error.isNotBlank()) Notice(error, tone = Sand)
+        if (step) {
+            Field(attempt, { if (!sending) attempt = it }, "我刚才试了这一步", "写下你的判断、算式或疑点", 2, max = 900)
+            Caption("给一条提示和一道新题。可留到明天，作答后再看模型参考。")
+        }
+        if (cloud) Caption("先选原句，确认后才发送。保密材料不参与。")
+        if (error.isNotBlank()) {
+            Notice(error, tone = Sand)
+            if (fromGuide != null) Link("回到本机提示") { vm.back() }
+        }
         Action(
             if (sending) "正在处理…" else if (cloud) "预览发送范围" else "获取本机引导",
             Modifier.fillMaxWidth(),
             Icons.AutoMirrored.Outlined.Send,
-            enabled = query.isNotBlank() && !sending && e.accessible,
+            enabled =
+                query.isNotBlank() &&
+                    !sending &&
+                    e.accessible &&
+                    (!step || (attempt.isNotBlank() && !e.waitingForCheck)),
         ) {
             if (cloud) {
                 pending =
-                    runCatching { Tutor.request(e, query.trim(), mode) }
+                    runCatching { Tutor.request(e, query.trim(), mode, attempt, selected) }
                         .getOrElse {
                             error = "缺少可引用的材料文字。先在疑问详情补充原文或识别选区。"
                             null
@@ -314,6 +446,8 @@ fun Conversation(vm: StudyModel, s: Shelf, e: Entry) {
                         }
                         if (a.pendingReview) {
                             Caption("待核实 · 暂停采用这条回答，个人复习安排不变。", color = Ochre)
+                        } else if (a.mode == Teaching.STEP.code) {
+                            if (a.probe != null) StepCheck(vm, e, a, p.enabled)
                         } else if (a.next.isNotBlank()) {
                             Label("换一个问题")
                             Body(a.next)
@@ -345,6 +479,8 @@ fun Conversation(vm: StudyModel, s: Shelf, e: Entry) {
                 ) {
                     Caption("发送到 ${p.gateway}，由该服务配置的模型处理。")
                     Label("${mode.label} · ${req.question}", 15)
+                    req.attempt?.let { Body("我的尝试 · $it") }
+                    Caption(p.modelTarget.ifBlank { "模型未核对" } + " · 可能转交外部模型并计费。")
                     req.sources.forEach { row ->
                         val on = ids.contains(row.id)
                         Row(

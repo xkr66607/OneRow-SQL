@@ -13,6 +13,16 @@ class ResourceTest {
     private val book = Handbook(Json.decodeFromString<List<Subject>>(file.readText()))
 
     @Test
+    fun definiteAndIndefiniteIntegralsHaveDifferentLandingPages() {
+        for (q in listOf("定积分", "微积分基本公式")) assertEquals(
+            "rcal7",
+            book.matching(q).first().second.first().id,
+        )
+        assertEquals("rcal6", book.matching("不定积分").first().second.first().id)
+        assertTrue(book.matching("曲面积分").isEmpty())
+    }
+
+    @Test
     fun directoryIsSearchableAndOffline() {
         val index = ResourceIndex()
         val items = index.find(book, emptyList(), "")

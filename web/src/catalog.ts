@@ -29,13 +29,19 @@ const norm = (s: string) =>
 export function searchLessons(value: string) {
   const key = norm(value)
   if (!key) return []
+  const areaOutsideLinear = /积分|曲面|横轴|几何面积|函数图/.test(key) && !/行列式|矩阵/.test(key)
+  const courseQuery = key.replace(
+    /^(?:我想学|想学|学习|复习|搜索|查找)|(?:期中|期末|考试|练习|课程|讲义|题库|模拟卷|复习)+$/gu,
+    '',
+  )
   const rank = topics.map((t) => {
     const c = ownerOf(t.id)
     const terms = [t.title, ...t.aliases]
       .filter((s) => s !== c.name && !shorthand[c.id].split(' ').includes(s))
       .map(norm)
+      .filter((s) => !(s === '面积' && areaOutsideLinear))
     const courseMatch = [c.name, ...shorthand[c.id].split(' ')].some(
-      (s) => norm(s).includes(key) || key.includes(norm(s)),
+      (s) => norm(s).includes(key) || courseQuery === norm(s),
     )
     const score = Math.max(
       courseMatch ? 1 : 0,

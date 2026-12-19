@@ -22,6 +22,9 @@ import {
   basic,
   type Session,
 } from './guide.ts'
+import { localPractice, makePractice, localProvider, examples } from './step-check.ts'
+import { StepCheck } from './step-try.tsx'
+import { Coach } from './coach.tsx'
 import { scopeQuestion } from './catalog.ts'
 import { probe } from './probe.ts'
 import { units } from './hand.ts'
@@ -112,7 +115,7 @@ function Evidence({
 }
 
 export default function Guided({ entry: e }: { entry: Entry }) {
-  const { go, save } = useApp()
+  const { go, save, edit } = useApp()
   const prior = e.guidance ?? []
   const [s, set] = useState(() => prior.find((v) => currentGuide(e, v)) ?? startGuide(e))
   const latest = useRef(s),
@@ -126,6 +129,7 @@ export default function Guided({ entry: e }: { entry: Entry }) {
   const [showMath, toggleMath] = useState(s.verify)
   const [evidence, open] = useState(false)
   const [explain, toggle] = useState(false)
+  const [stepCoach, openCoach] = useState<Session>()
   const source = useMemo(() => sentences(e.text), [e.text])
   const line = s.checked ? source[s.segment] : undefined
   const scope = scopeQuestion(s.question)
@@ -133,10 +137,24 @@ export default function Guided({ entry: e }: { entry: Entry }) {
     () => (scope ? [] : suggested(s.question, s.tried, line?.text ?? '')),
     [scope, s.question, s.tried, line],
   )
-  const uncertain = !s.pick && askDirection(ranked)
-  const m =
-    methods.find((v) => v.unit === s.pick) ??
-    (uncertain || s.pick === basic.unit + '-default' ? basic : (ranked[0]?.m ?? basic))
+  const practice = scope || (s.pick && s.pick !== 'topic') ? undefined : localPractice(e, s, source)
+  const [review, showReview] = useState(false)
+  const [making, setMaking] = useState(false)
+  const previous = e.chat.find((c) => c.probe?.guide === s.id && c.provider === localProvider)
+  async function exercise() {
+    if (!practice || making || brief || !valid || failed.current || e.local) return
+    setMaking(true)
+    try {
+      if (previous || (await edit(e, (x) => makePractice(x, s, source)))) showReview(true)
+    } finally {
+      setMaking(false)
+    }
+  }
+  const uncertain = !practice && !s.pick && askDirection(ranked)
+  const m = practice
+    ? { ...basic, ...examples[practice.topic] }
+    : (methods.find((v) => v.unit === s.pick) ??
+      (uncertain || s.pick === basic.unit + '-default' ? basic : (ranked[0]?.m ?? basic)))
   const valid = currentGuide(e, s) && !e.attempts.at(-1)?.dispute
   const maths = s.verify ? probe(s.test) : null
   const has = prior.some((v) => v.id === s.id)
@@ -195,8 +213,8 @@ export default function Guided({ entry: e }: { entry: Entry }) {
     choose(false)
     void change({ pick: key, step: 0, contrast: false, compare: false, shared: false, done: false })
   }
-  const pin = s.pick || (m === basic ? basic.unit + '-default' : m.unit)
-  const hints = [m.first, m.second, m.method]
+  const pin = practice ? 'topic' : s.pick || (m === basic ? basic.unit + '-default' : m.unit)
+  const hints = practice ? practice.guidance.slice(1) : [m.first, m.second, m.method]
   const label = ['只给一步提示', '再给一个线索', '展开完整思路']
   const jump = () => {
     if (!brief) go('item/' + e.id)
@@ -346,6 +364,12 @@ export default function Guided({ entry: e }: { entry: Entry }) {
                   </button>
                 )}
               </div>
+              {!line && practice && (
+                <div className="step-excerpts">
+                  <small>本机提示依据 · {source.length > 2 ? '先取前两句，可换选' : '原句'}</small>
+                  <p>{practice.source}</p>
+                </div>
+              )}
               {line && (
                 <div className="guide-original">
                   <button className="cite-line" aria-pressed onClick={() => open(!evidence)}>
@@ -379,23 +403,39 @@ export default function Guided({ entry: e }: { entry: Entry }) {
                   onChange={(x) => void change({ tried: x.target.value })}
                 />
               </label>
+              {!brief &&
+                !e.local &&
+                valid &&
+                s.tried.trim() &&
+                s.question.trim() &&
+                source.length > 0 && (
+                  <button
+                    className="outline step-action"
+                    disabled={status === '保存中…' || failed.current}
+                    onClick={() => openCoach(s)}
+                  >
+                    让 AI 看这一步 <ArrowRight size={16} />
+                  </button>
+                )}
             </div>
             <div className="guide-blackboard">
               <div className="spread">
                 <small>
-                  {s.pick
-                    ? '当前思路'
-                    : uncertain
-                      ? '先核对方向'
-                      : ranked.length
-                        ? '本机推荐'
-                        : '暂未匹配到专项方法'}
+                  {practice
+                    ? '根据原句 · 本机引导'
+                    : s.pick
+                      ? '当前思路'
+                      : uncertain
+                        ? '先核对方向'
+                        : ranked.length
+                          ? '本机推荐'
+                          : '暂未匹配到专项方法'}
                 </small>
                 <button className="link" onClick={() => choose(!picker)}>
                   换个思路 <ChevronDown />
                 </button>
               </div>
-              <h2>{m.label}</h2>
+              <h2>{practice ? practice.guidance[0] : m.label}</h2>
               {picker && (
                 <div className="toolstrip">
                   {[...methods, basic].map((o) => (
@@ -421,7 +461,7 @@ export default function Guided({ entry: e }: { entry: Entry }) {
                   </div>
                 </>
               )}
-              {!s.pick && !uncertain && ranked[0] && (
+              {!practice && !s.pick && !uncertain && ranked[0] && (
                 <small>识别到 {ranked[0].cues.join('、')}，可以手动改。</small>
               )}
               {!s.tried.trim() && s.step === 0 && <p>先写一步。我会留住后面的线索。</p>}
@@ -431,6 +471,15 @@ export default function Guided({ entry: e }: { entry: Entry }) {
                   <p>{v}</p>
                 </div>
               ))}
+              {practice && s.step > 0 && !!s.tried.trim() && !brief && !e.local && valid && has && (
+                <button
+                  className="outline"
+                  disabled={making || status === '保存中…' || failed.current}
+                  onClick={() => void exercise()}
+                >
+                  {previous ? '查看这道换题' : '换个情境试试'} <ArrowRight size={16} />
+                </button>
+              )}
               {s.step < 3 && (
                 <button
                   className="primary"
@@ -589,9 +638,34 @@ export default function Guided({ entry: e }: { entry: Entry }) {
           {explain && (
             <p>
               结合学科术语和 216 条自编问法做邻近匹配，在 12
-              种学习方法里推荐一种。只检查提到的词与有限数值，不会验证整段推理。需要生成式对话，可在原题点「问
-              AI」另行确认发送。
+              种学习方法里推荐一种。只检查提到的词与有限数值，不会验证整段推理。想用模型时，写下你的尝试，点「让
+              AI 看这一步」，先核对内容再发送。
             </p>
+          )}
+          {review && previous && !e.local && valid && !brief && (
+            <Modal
+              title="本机换题"
+              onClose={() => {
+                cursor.current = e.updated
+                showReview(false)
+              }}
+            >
+              <small>{localProvider}</small>
+              <StepCheck entry={e} chat={previous} />
+              <button className="link" onClick={() => go('today')}>
+                回到今日
+              </button>
+            </Modal>
+          )}
+          {stepCoach && !brief && valid && !e.local && (
+            <Coach
+              entry={e}
+              step={stepCoach}
+              close={() => {
+                cursor.current = e.updated
+                openCoach(undefined)
+              }}
+            />
           )}
           {library && (
             <Evidence

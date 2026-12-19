@@ -86,6 +86,13 @@ export const permit = z.object({
 })
 export type Permission = z.infer<typeof permit>
 
+export const calculation = z
+  .object({
+    kind: z.enum(['motion', 'area', 'share']),
+    a: z.number().int().min(1).max(100),
+    b: z.number().int().min(1).max(200),
+  })
+  .strict()
 export const recordSchema = z.object({
   permit: permit.optional(),
   ink: ink.optional(),
@@ -153,6 +160,21 @@ export const recordSchema = z.object({
         version: z.number().int().positive().optional(),
         pending: z.boolean().optional(),
         comment: z.string().max(500).optional(),
+        probe: z
+          .object({
+            prompt: z.string().min(1).max(1000),
+            reference: z.string().min(1).max(1000),
+            revision: z.int().positive(),
+            guide: key.optional(),
+            opened: millis.optional(),
+            due: date.optional(),
+            response: line.optional(),
+            submitted: millis.optional(),
+            usedHelp: z.boolean().optional(),
+            calculation: calculation.optional(),
+            values: z.tuple([z.string().max(20), z.string().max(20)]).optional(),
+          })
+          .optional(),
       }),
     )
     .max(500),
@@ -165,7 +187,7 @@ export type Mark = z.infer<typeof mark>
 export type Plans = z.infer<typeof plans>
 export type Aid = z.infer<typeof aid>
 export type Kind = z.infer<typeof kind>
-export type Mode = 'explain' | 'hint' | 'transfer' | 'card'
+export type Mode = 'diagnose' | 'explain' | 'hint' | 'transfer' | 'card'
 export const stateSchema = z
   .object({
     format: z.literal(1),
@@ -188,7 +210,7 @@ export const stateSchema = z
           version: z.number().int().positive(),
           dest: z.string().max(260),
           refs: z.array(z.string().regex(/^S\d+$/)).max(24),
-          mode: z.enum(['hint', 'explain', 'card', 'transfer']),
+          mode: z.enum(['hint', 'explain', 'card', 'transfer', 'diagnose']),
           state: z.enum(['started', 'ok', 'lost', 'cancelled']),
         }),
       )

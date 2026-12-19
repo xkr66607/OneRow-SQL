@@ -133,6 +133,7 @@ data class Turn(
     val viaGateway: Boolean = false,
     val pendingReview: Boolean = false,
     val reviewNote: String = "",
+    val probe: StepProbe? = null,
 )
 
 @Serializable
@@ -350,6 +351,7 @@ data class Profile(
     val recent: String = "",
     val toolPins: List<String> = emptyList(),
     val resourceIndex: ResourceIndex = ResourceIndex(),
+    val modelTarget: String = "",
 )
 
 data class Shelf(

@@ -62,6 +62,7 @@ fun Today(vm: StudyModel, shelf: Shelf) {
                 else Image(painterResource(R.drawable.badge), "我的拾问", Modifier.size(40.dp))
             }
         }
+        StepDue(vm, shelf)
         TermBanner(vm, shelf.term)
         PinnedTools(vm, shelf.profile)
         val study = shelf.campus
@@ -69,12 +70,35 @@ fun Today(vm: StudyModel, shelf: Shelf) {
         val due = vm.catalog.due(study, vm.today)
         if (study.session != null) PendingSheet(vm, study)
         if (due.isNotEmpty()) ReviewStrip(vm, study, due)
-        if (!taskFirst && due.isEmpty() && study.session == null) CourseHero(vm, study)
-        if (current != null) {
+        val scheduled = remember(shelf, vm.today) { StepChecks.next(shelf, vm.today) }
+        val free = due.isEmpty() && study.session == null && scheduled == null
+        val first =
+            free &&
+                current == null &&
+                study.joined.isEmpty() &&
+                study.journals.isEmpty() &&
+                shelf.booklets.isEmpty() &&
+                shelf.notes.isEmpty() &&
+                shelf.labs.isEmpty() &&
+                shelf.films.isEmpty() &&
+                shelf.volumes.isEmpty()
+        val showLesson = free && (first || study.joined.isNotEmpty() || study.journals.isNotEmpty())
+        if (first) StartWithQuestion(vm)
+        if (!first && !taskFirst && showLesson) CourseHero(vm, study)
+        if (current != null && current.id != scheduled?.first?.id) {
             val resume = current.draft != null && !current.waitingForCheck
+            val currentGuide = current.guidance.firstOrNull { it.current(current) }
+            val guiding =
+                currentGuide != null &&
+                    !currentGuide.done &&
+                    currentGuide.tried.isNotBlank() &&
+                    !current.waitingForCheck &&
+                    current.draft?.copy(help = Aid.NONE).let { it == null || it == Work() } &&
+                    current.draftVariant == 0
             val go =
                 when {
                     current.waitingForCheck -> "复核材料"
+                    guiding -> "继续分步辅导"
                     resume -> "继续作答"
                     else -> "继续学习"
                 }
@@ -113,25 +137,13 @@ fun Today(vm: StudyModel, shelf: Shelf) {
                     fg = Night,
                     icon = Icons.AutoMirrored.Outlined.ArrowForward,
                 ) {
-                    if (resume) vm.startTest(current) else vm.item(current.id)
+                    if (guiding) vm.go(Place.GUIDE, current.id)
+                    else if (resume) vm.startTest(current) else vm.item(current.id)
                 }
             }
         }
-        HomeActions(vm)
-        StudyDoors(vm, shelf)
-        LineItem("学习路线", Icons.Outlined.Route, "从目标出发，分步实践与调整时间", Celery to Pine) {
-            vm.go(Place.PATHS)
-        }
-        LineItem("成长档案", Icons.Outlined.School, "按学期查看贡献、核对证明", Sky to Ocean) {
-            vm.go(Place.PORTFOLIO)
-        }
-        LineItem("学习日程", Icons.Outlined.Event, "拆通知、调时间、专注计时", Celery to Pine) {
-            vm.go(Place.AGENDA)
-        }
-        LineItem("网课与作品", Icons.Outlined.Movie, "转写、精听、插题和两次作品对照", Sky to Ocean) {
-            vm.go(Place.FILMS)
-        }
-        if (taskFirst && due.isEmpty() && study.session == null) CourseHero(vm, study)
+        HomeActions(vm, first)
+        if (first || taskFirst && showLesson) CourseHero(vm, study)
         if (ready.isNotEmpty()) {
             Section("今日复习", "查看全部 · ${ready.size}") { vm.home(Place.REVIEW) }
             Column {
@@ -176,6 +188,19 @@ fun Today(vm: StudyModel, shelf: Shelf) {
                     vm.item(mark.id)
                 }
             }
+        }
+        StudyDoors(vm, shelf)
+        LineItem("学习路线", Icons.Outlined.Route, "从目标出发，分步实践与调整时间", Celery to Pine) {
+            vm.go(Place.PATHS)
+        }
+        LineItem("成长档案", Icons.Outlined.School, "按学期查看贡献、核对证明", Sky to Ocean) {
+            vm.go(Place.PORTFOLIO)
+        }
+        LineItem("学习日程", Icons.Outlined.Event, "拆通知、调时间、专注计时", Celery to Pine) {
+            vm.go(Place.AGENDA)
+        }
+        LineItem("网课与作品", Icons.Outlined.Movie, "转写、精听、插题和两次作品对照", Sky to Ocean) {
+            vm.go(Place.FILMS)
         }
         ProjectLink(vm, shelf)
         Panel(pad = 12, gap = 1) {

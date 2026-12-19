@@ -1,22 +1,37 @@
 # 拾问 · Shiwen
 
-**从一条没听懂的原句出发，记下怎么弄懂它，再换一道题试试。**
+**课堂上没听懂的一句话，今天找一步提示，明天换道题自己做。**
 
-[打开网页版](https://xkr66607.github.io/OneRow-SQL/)　·　[安装 Android Beta 4.1](https://github.com/xkr66607/OneRow-SQL/releases/download/shiwen-v1.0.0-beta.4.1/Shiwen-1.0.0-beta.4.1.apk)　·　[下载静态网页包](https://github.com/xkr66607/OneRow-SQL/releases/download/shiwen-v1.0.0-beta.4.1/Shiwen-Web-1.0.0-beta.4.1.zip)　·　[发布文件与校验值](https://github.com/xkr66607/OneRow-SQL/releases/tag/shiwen-v1.0.0-beta.4.1)
+[打开网页版](https://xkr66607.github.io/OneRow-SQL/)　·　[安装 Android Beta 4.2](https://github.com/xkr66607/OneRow-SQL/releases/download/shiwen-v1.0.0-beta.4.2/Shiwen-1.0.0-beta.4.2.apk)　·　[下载静态网页包](https://github.com/xkr66607/OneRow-SQL/releases/download/shiwen-v1.0.0-beta.4.2/Shiwen-Web-1.0.0-beta.4.2.zip)　·　[下载试用与教师复核包](https://github.com/xkr66607/OneRow-SQL/releases/download/shiwen-v1.0.0-beta.4.2/Shiwen-Pilot-1.0.0-beta.4.2.zip)　·　[校验值与发布说明](https://github.com/xkr66607/OneRow-SQL/releases/tag/shiwen-v1.0.0-beta.4.2)
 
-拾问面向大学生。没有材料，可以直接选课。带着讲义、课堂录音或自己的视频，可以圈定原句、找一步提示、交卷后核对依据。看过提示、本人自评、换题时独立答对分别记录。主要功能免登录，可离线使用。网页版第一次需要联网。
+[看 44 秒示例](https://github.com/xkr66607/OneRow-SQL/releases/download/shiwen-v1.0.0-beta.4.2/Shiwen-Step-1.0.0-beta.4.2.mp4)　用同一次真实本机 Qwen 请求和 8 张网页操作截图，演示学生把位移与路程都填 4 米时会发生什么。日期由脚本推进，错答是故意设置的。
+
+**第一次用，先试这一题。** 打开「今日 → 用例题试试 → 从这一步开始」。为什么图上两个三角形加起来面积是 1，定积分却是 0？
+
+1. 写下“我把两个三角形直接相加”，点「只给一步提示」。试着解释横轴下方那一块该用什么符号。换成“我先取绝对值再积分”，看看追问有何不同。
+2. 点「换个情境试试」。想明天检验自己就选「留到明天」，先别打开新题。想立即体验就选「现在试一道」。看过题后再回来会显示已打开。
+3. 换成机器人往返的问题，写位移、路程和理由，标明有没有借助帮助。交卷后分别核对两个数值。**程序不替你评判理由，也不会据此认定学会了。**
 
 <p align="center">
-  <img src="docs/beta4/lesson.png" width="29%" alt="改动常数后两条直线重合">
-  <img src="docs/beta4/quote.png" width="29%" alt="在本机提示里核对 S2 和前后两句话">
-  <img src="docs/beta4/return.png" width="29%" alt="补学回来保留选中引文、出处和还没写完的问题">
+  <img src="docs/beta42/start.png" width="30%" alt="今日首页从一句没听懂的话开始">
+  <img src="docs/beta42/guide.png" width="30%" alt="结合相加的尝试，追问下方区域的符号">
+  <img src="docs/beta42/check.png" width="30%" alt="换到直线往返，先答位移和路程再看参考">
 </p>
+
+这条路径免登录，第一次打开网页需要联网，准备离线包后可断网重试。本机规则只对三类问题出可复算的换题，涉及定积分与面积、位移与路程、人数与占比。拍自己的笔记也能用。先校对文字，在个人疑问里圈选依据，再写下已尝试的做法。
+
+**需要模型时**　公开站不提供共享额度。Windows 用户先下载源码，安装 Node.js 24，双击 [启动拾问.cmd](启动拾问.cmd)。仅在自己电脑的 `server/.env` 填 `DEEPSEEK_API_KEY`，再次启动后在本机网页选「让 AI 看这一步」，输入终端里的 8 位码，核对原句和尝试后再确认发送。调用 DeepSeek 可能计费。[接入步骤、安卓连接和本地 Ollama](docs/model-service.md)
+
+**准备试用**　[先读试用设计](docs/beta42/pilot.md) · [核对测试范围和未完成项](docs/beta42/validation.md)。试用包内的记录表为空白，教师复核页可离线填写和导出。请勿把学生的原始记录、身份或内部材料上传到此仓库。
+
+<details>
+<summary>展开更多学习场景、跨设备接续与早期演示</summary>
 
 ## 带着自己的记录换设备
 
 **Beta 4.1** 增加了[逐节核对笔记](docs/beta4/notes.md)。手机和电脑在同一节各写一段，换设备前可以先看两份原文、勾选要补的段落。重复导入会保留两次独立作答，同一节到期后只出现一个复测入口。[看断网交换实录](https://github.com/xkr66607/OneRow-SQL/releases/download/shiwen-v1.0.0-beta.4.1/Shiwen-Notes-1.0.0-beta.4.1.mp4)
 
-## 用三段实录了解主要功能
+## 早期版本的三段实录
 
 [从空白开始学线代](https://github.com/xkr66607/OneRow-SQL/releases/download/shiwen-v1.0.0-beta.4/Shiwen-Course-1.0.0-beta.4.mp4) · [新讲义提问、找原句、换题自测](https://github.com/xkr66607/OneRow-SQL/releases/download/shiwen-v1.0.0-beta.4/Shiwen-Tutor-1.0.0-beta.4.mp4) · [两篇报道对读、补学后继续写](https://github.com/xkr66607/OneRow-SQL/releases/download/shiwen-v1.0.0-beta.4/Shiwen-Research-1.0.0-beta.4.mp4)
 
@@ -37,7 +52,7 @@
 
 [复习库](https://xkr66607.github.io/OneRow-SQL/#/resources)有 12 个学科、76 章自编讲义、228 道练习和 26 个外部入口。期中期末练习按选章抽题，题数只统计一次。另有 5 科 15 节互动短课。学科与学期覆盖仍有限，课程与试题还需教师核对。[逐章查看内容与许可范围](docs/beta4/chapters.md) · [对照交接书和队友反馈](docs/beta4/coverage.md) · [已知限制](docs/roadmap.md)
 
-## 用三分钟试一次
+## 短课和延伸练习
 
 1. 打开[方程组何时无解](https://xkr66607.github.io/OneRow-SQL/#/learn/lin1)。先选「一定无解」，保持 `a = 1`，依次试 `b = 3` 和 `b = 2`。用两条直线的变化解释为什么第二种情况是反例。
 2. 点「看分步讲义 → 自己做一道 → 开始独立练习」。点一次提示再交卷。即使答对，也会留下「提示后答对」。换一天从首页「隔日复测」进入，先别看旧解析。不同题目、正确选项、正确依据和当天未用帮助都满足时，才记一次「隔日独立答对」。
@@ -62,11 +77,13 @@
 
 也可以用[环比辨析](https://xkr66607.github.io/OneRow-SQL/#/examples/ratio)比较基数，用[史料研读](https://xkr66607.github.io/OneRow-SQL/#/examples/history)核对两篇报道的出处，用[勘误实验](https://xkr66607.github.io/OneRow-SQL/#/examples/fix)查看一次更正对三个人的不同影响。示例和个人足迹分开。
 
+</details>
+
 ## 先选使用方式
 
 | | 网页 | Android |
 | --- | --- | --- |
-| 启动 | 打开[公开网页](https://xkr66607.github.io/OneRow-SQL/)，推荐近期 Chrome 或 Edge。第一次加载需要联网 | [安装 APK](https://github.com/xkr66607/OneRow-SQL/releases/download/shiwen-v1.0.0-beta.4.1/Shiwen-1.0.0-beta.4.1.apk)，Android 8.0 及以上，支持 arm64-v8a、armeabi-v7a 和 x86_64 |
+| 启动 | 打开[公开网页](https://xkr66607.github.io/OneRow-SQL/)，推荐近期 Chrome 或 Edge。第一次加载需要联网 | [安装 APK](https://github.com/xkr66607/OneRow-SQL/releases/download/shiwen-v1.0.0-beta.4.2/Shiwen-1.0.0-beta.4.2.apk)，Android 8.0 及以上，支持 arm64-v8a、armeabi-v7a 和 x86_64 |
 | 没有网络 | 第一次在线打开「设置与隐私 → 准备离线包」，等待完成。缓存可被系统清理 | 安装后可离线圈选、识字、录课、片段转写、练习与复习 |
 | 输入与检索 | 拖放、粘贴截图、手写、图片、PDF、文本、录音标记回听、普通话片段转写、日历、搜索 | 另有系统分享、手写或附图作答、多源对读 |
 | 数据 | 当前浏览器的 IndexedDB。可用密码导出 `.shiwen` 加密备份并在另一浏览器预览合并 | 应用私有空间的加密 SQLite。可导出非保密个人文字 JSON |
@@ -75,7 +92,7 @@
 
 **不需要注册或配置模型。** 在保存的疑问中打开「问 AI → 本机分步辅导」或安卓的「分步辅导」，先写自己的尝试。方法来自示例和术语匹配，线索较少时可以自己选方向。想要基于选定原句的生成式答疑或换题草稿，需要[连接自己的 Ollama 或 DeepSeek 网关](docs/model-service.md)。公开站点没有内置付费密钥或公共推理服务。每次先预览将要发送的问题与原句。请先取得录音、课件和他人信息的使用许可。
 
-**从 Beta 3 或 Beta 4 升级。** 建议先备份。安卓直接覆盖安装，保留本机资料。网页先保存手头内容，关闭本站所有标签页后联网重开，在「设置与隐私」底部确认版本。已缓存且内容一致的离线文件可继续用，缺少时点「准备离线包」。请勿通过清除站点数据来更新。
+**从 Beta 3、4 或 4.1 升级。** 建议先备份。安卓直接覆盖安装，保留本机资料。网页先保存手头内容，关闭本站所有标签页后联网重开，在「设置与隐私」底部确认版本。已缓存且内容一致的离线文件可继续用，缺少时点「准备离线包」。请勿通过清除站点数据来更新。
 
 ## 给队友的源码入口
 
@@ -105,7 +122,7 @@ npm --prefix web run build
 npm --prefix web run preview
 ```
 
-只想本机使用的同学也可以直接用 [Web 静态包](https://github.com/xkr66607/OneRow-SQL/releases/download/shiwen-v1.0.0-beta.4.1/Shiwen-Web-1.0.0-beta.4.1.zip)。解压后在含 `index.html` 的目录运行 `python -m http.server 8080 --bind 127.0.0.1`，访问 [本机网页](http://127.0.0.1:8080/)。不要双击 HTML。详见 [Web 使用、验证与发布](docs/web.md)。
+只想本机使用的同学也可以直接用 [Web 静态包](https://github.com/xkr66607/OneRow-SQL/releases/download/shiwen-v1.0.0-beta.4.2/Shiwen-Web-1.0.0-beta.4.2.zip)。解压后在含 `index.html` 的目录运行 `python -m http.server 8080 --bind 127.0.0.1`，访问 [本机网页](http://127.0.0.1:8080/)。不要双击 HTML。详见 [Web 使用、验证与发布](docs/web.md)。
 
 ### Android 开发
 
@@ -123,11 +140,16 @@ macOS / Linux 用 `./gradlew` 替换 `.\gradlew.bat`。第一次构建需要下�
 
 ### 可选的大模型网关
 
+在源码根目录按顺序运行。已有 `server/.env` 时初始化会保留它，切换供应商需检查 `STUDY_PROVIDER`。
+
 ```powershell
-npm --prefix server run setup
+npm --prefix server run setup:deepseek
+# 在 server/.env 填写 DEEPSEEK_API_KEY 并保存
+npm --prefix server run check
+npm --prefix server run local
 ```
 
-在新建的 `server/.env` 中设置本机 Ollama 的模型名，或者选择 DeepSeek 并**仅在服务器**填供应商密钥。使用本地开发网页时设置 `STUDY_WEB_ORIGIN=http://127.0.0.1:5173`，再运行 `npm --prefix server start`。在网页「设置与隐私 → 模型服务」或手机「我的 → 模型服务」中填写网关地址和单独的 `STUDY_TOKEN`。手机 USB 调试还需 `adb reverse tcp:8787 tcp:8787`。详见[连接和故障排查](docs/model-service.md)。
+在终端显示的地址打开网页，默认为 [http://127.0.0.1:8787/](http://127.0.0.1:8787/)。检查配置和连接均不会向模型发送资料。默认演示上限为本次启动合计 20 次上游请求，重启清零。按回车刷新配对码。密钥只写在网关，网页与手机只用连接码或独立网关口令。不同地址的网页资料独立。单独运行 `npm --prefix server start` 的高级配置和评测命令见[模型说明](docs/model-service.md)。
 
 ### 两个人一起试
 
@@ -142,17 +164,17 @@ npm --prefix server run setup
 | [web](web) | React、TypeScript、Vite、IndexedDB、识别与 PDF 工作线程、离线缓存和浏览器测试 |
 | [app](app) | Android 界面、资料采集、录音、加密存储、网关客户端和设备测试 |
 | [core](core) | Kotlin 学习规则、检索、修订、片段计算和单元测试 |
-| [server](server) | [共读和接力](server/studio)、Node 网关、DeepSeek / Ollama 适配、浏览器来源校验，含网页共用的[比较练习计算](server/learning/contrast.mjs) |
+| [server](server) | [共读和接力](server/studio)、Node 网关、DeepSeek / Ollama 适配、浏览器来源校验，含网页共用的[换题](server/learning/step.mjs)和[比较练习计算](server/learning/contrast.mjs) |
 | [resources](resources) | 讲义、练习、路线、术语、辅导示例和工具索引 |
 | [courses](courses) · [activities](activities) | 两端共用的课程、依据题、资料来源、版本与空间记忆示例 |
 | [tools](tools) | 语音与模型联调、签名、字体处理、离线资源检查 |
-| [docs](docs) | [改版评估](docs/beta4/review.md) · [交接书对照](docs/beta4/coverage.md) · [数据和安全](docs/beta4/data.md) · [复测](docs/beta4/validation.md) · [架构](docs/architecture.md) · [演示手册](docs/walkthrough.md) · [路线图](docs/roadmap.md) · [试用计划](docs/pilot.md) |
+| [docs](docs) | [改版评估](docs/beta4/review.md) · [交接书对照](docs/beta4/coverage.md) · [数据和安全](docs/beta4/data.md) · [当前复测](docs/beta42/validation.md) · [早期复测](docs/beta4/validation.md) · [架构](docs/architecture.md) · [演示手册](docs/walkthrough.md) · [路线图](docs/roadmap.md) · [试用计划](docs/pilot.md) |
 
 协作时从最新 `main` 新建功能分支，规则改动请补对应测试。切勿提交同学的学习记录、课程录音、内部课件、服务口令、签名私钥或 `.env`。
 
 ## 当前边界
 
-- 当前为 1.0.0 Beta 4.1，供个人与小组试用。尚未部署公共账号、托管模型和整库同步，尚无 iOS 原生包。课程文件支持双向接续。Android 个人文字转入网页是单向操作，不会带入照片、PDF 原件、录音、草稿和聊天。网页备份目前不能导回安卓。重要原件请另外保留。
+- 当前为 1.0.0 Beta 4.2，供个人与小组试用。尚未部署公共账号、托管模型和整库同步，尚无 iOS 原生包。课程文件支持双向接续。Android 个人文字转入网页是单向操作，不会带入照片、PDF 原件、录音、草稿和聊天。网页备份目前不能导回安卓。重要原件请另外保留。
 - 网页普通记录未单独加密。两端的「本机保密夹」另设口令，仅收独立文字卡，不参加检索、问答、备份与同步，忘记口令不能恢复。同一站点其他脚本或使用同一浏览器配置的人可能有权读取。不要在公共电脑或公开演示站保存敏感材料。卸载、清空站点数据、无痕窗口关闭或设备密钥失效都有丢失风险，先检查备份。详细边界见[技术说明](docs/architecture.md)。
 - 插图、课件、试题和录屏使用自编或项目授权素材。录屏用浏览器时钟模拟次日，录音测试用模拟音源。OCR、规则与 AI 都可能出错，真实课堂效果仍待学生试用。目前开放题、技能与研究材料以本人记录和复核为主。多校教务对接、教师发布、真机长时与无障碍验收仍未完成。
 - 原创代码采用 [MIT](LICENSE)。模型、字体与第三方组件遵循各自许可，见[第三方声明](THIRD_PARTY_NOTICES.md)和[插画记录](docs/illustration.md)。

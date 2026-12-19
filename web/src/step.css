@@ -1,0 +1,168 @@
+.step-excerpts {
+  background: #f5f6ed;
+  padding: 13px 15px;
+  border-left: 3px solid #94b493;
+  border-radius: 3px 12px 12px 3px;
+}
+.step-excerpts p {
+  margin: 5px 0 0;
+  line-height: 1.65;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  font-size: 15px;
+}
+.step-link,
+.step-try,
+.step-preview,
+.step-due {
+  padding: 16px;
+  border-radius: 16px;
+  display: grid;
+  gap: 11px;
+  min-width: 0;
+  overflow-wrap: anywhere;
+  background: #eff6f0;
+  line-height: 1.6;
+  color: var(--ink);
+}
+.step-link strong,
+.step-line,
+.step-help,
+.step-due span {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  color: var(--green);
+}
+.step-link strong {
+  font-size: 15px;
+  min-width: 0;
+}
+.step-link strong svg,
+.step-help input {
+  flex-shrink: 0;
+}
+.step-link p,
+.step-help {
+  font-size: 14px;
+}
+.step-link .spread {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+.step-link small,
+.step-try small {
+  color: var(--mid);
+}
+.step-line {
+  font-size: 17px;
+  font-weight: 650;
+}
+.step-try {
+  background: #f9f7eb;
+  border-left: 4px solid #dab361;
+  border-radius: 5px 14px 14px 5px;
+}
+.step-try .primary {
+  min-height: 46px;
+}
+.step-try .row {
+  gap: 9px;
+}
+.step-help {
+  cursor: pointer;
+  min-height: 44px;
+}
+.step-help {
+  flex-wrap: wrap;
+}
+.step-help button[aria-pressed='true'] {
+  color: white;
+  background: var(--green);
+}
+.step-values {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(130px, 100%), 1fr));
+  gap: 10px;
+}
+.step-values .field {
+  min-width: 0;
+}
+.step-values strong {
+  display: block;
+  font-size: 18px;
+}
+.step-pair {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: 9px;
+}
+.step-pair input {
+  width: 100%;
+  min-width: 0;
+  min-height: 44px;
+  border: 1px solid #b6cdbf;
+  border-radius: 10px;
+  padding: 9px 12px;
+  font-size: 16px;
+  background: white;
+  color: var(--ink);
+}
+.tabs.step-tabs {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(112px, 100%), 1fr));
+  gap: 4px;
+  overflow: visible;
+}
+.tabs.step-tabs button {
+  padding: 8px 4px;
+  min-height: 42px;
+  white-space: normal;
+  text-align: center;
+}
+.tabs.step-tabs button[aria-pressed='true'] {
+  background: var(--green);
+  color: white;
+}
+.step-action {
+  width: 100%;
+}
+.step-due {
+  background: #114d40;
+  color: white;
+  text-align: left;
+  width: 100%;
+  padding: 20px;
+  gap: 12px;
+}
+.step-due span {
+  color: #daf1da;
+  font-size: 14px;
+}
+.step-due strong {
+  font-family: var(--serif);
+  font-size: clamp(20px, 4vw, 26px);
+}
+.step-due span:last-child {
+  justify-self: start;
+  background: var(--lime);
+  color: #153928;
+  border-radius: 28px;
+  padding: 10px 16px;
+  font-weight: 600;
+}
+@media (max-width: 370px) {
+  .step-link,
+  .step-try {
+    padding: 12px;
+  }
+  .step-pair {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .step-try .row button {
+    flex: 1 1 100%;
+  }
+}

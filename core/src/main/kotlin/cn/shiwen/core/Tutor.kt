@@ -9,11 +9,39 @@ enum class Teaching(val label: String, val code: String) {
     EXPLAIN("对照原文", "explain"),
     TRANSFER("换个情境", "transfer"),
     CARD("出张卡片", "card"),
+    STEP("看我的思路", "diagnose"),
 }
 
 @Serializable data class Passage(val id: String, val text: String)
 
-@Serializable data class Request(val question: String, val mode: String, val sources: List<Passage>)
+@Serializable
+data class Request(
+    val question: String,
+    val mode: String,
+    val sources: List<Passage>,
+    val attempt: String? = null,
+    val target: String? = null,
+)
+
+@Serializable
+data class GatewayInfo(
+    val provider: String,
+    val model: String,
+    val capabilities: List<String>,
+    val remaining: Int? = null,
+    val token: String = "",
+) {
+    val label
+        get() = "$provider / $model"
+
+    fun verify(pairing: Boolean): GatewayInfo {
+        require(provider == "Ollama" || provider == "DeepSeek")
+        require(model.matches(Regex("[a-zA-Z0-9_:./-]{1,54}")) && !model.startsWith("sk-", true))
+        require(remaining == null || remaining >= 0)
+        if (pairing) require(Tutor.validToken(token))
+        return this
+    }
+}
 
 @Serializable
 data class Reply(
@@ -22,9 +50,15 @@ data class Reply(
     val provider: String = "",
     val next: String = "",
     val reference: String = "",
+    val calculation: Calculation? = null,
 )
 
 object Tutor {
+    fun validToken(token: String) =
+        token.length in 24..256 &&
+            token.all { it.code in 33..126 } &&
+            !token.startsWith("sk-", true)
+
     private val cut = Regex("""(?<=[。！？；\n])""")
     private val words = Regex("""[a-z0-9_.%]+|[\u3400-\u9fff]""")
     private val filler =
@@ -92,7 +126,7 @@ object Tutor {
     }
 
     fun offline(e: Entry, q: String, m: Teaching, catalog: Catalogue? = null): Turn {
-        require(e.accessible && q.isNotBlank())
+        require(e.accessible && q.isNotBlank() && m != Teaching.STEP)
         val found = find(e, q)
         val cited = found.take(2)
         val lesson =
@@ -114,6 +148,7 @@ object Tutor {
             if (local != null) "本机短课 · " + (lesson?.title ?: "范围核对") + "\n" + local
             else
                 when (m) {
+                    Teaching.STEP -> error("这一步需要连接模型并确认原句。")
                     Teaching.LEAD -> Lessons.hint(e, 0)
                     Teaching.EXPLAIN ->
                         when {
@@ -138,17 +173,47 @@ object Tutor {
         )
     }
 
-    fun request(e: Entry, q: String, mode: Teaching): Request {
+    fun request(
+        e: Entry,
+        q: String,
+        mode: Teaching,
+        attempt: String = "",
+        selected: Int? = null,
+    ): Request {
         require(
             e.accessible && !e.protected && !e.reviewSource && q.isNotBlank() && q.length <= 600,
         )
-        val refs = find(e, q).ifEmpty { lines(e).take(3) }
+        val step = mode == Teaching.STEP
+        if (step) require(attempt.isNotBlank() && attempt.length <= 900 && !e.waitingForCheck)
+        val pinned = selected?.takeIf { step }?.let { lines(e).getOrNull(it) }
+        val ranked = find(e, q).ifEmpty { lines(e).take(3) }
+        val refs = (listOfNotNull(pinned) + ranked).distinctBy { it.id }.take(4)
         require(refs.isNotEmpty()) { "请先补充可引用的文字" }
-        return Request(q, mode.code, refs)
+        return Request(q, mode.code, refs, if (step) attempt.trim() else null)
     }
 
     fun validate(request: Request, reply: Reply): Boolean {
         val ids = request.sources.map { it.id }.toSet()
+        if (
+            reply.calculation != null &&
+                (request.mode != Teaching.STEP.code ||
+                    reply.citations.isEmpty() ||
+                    !reply.calculation.valid())
+        )
+            return false
+        if (request.mode == Teaching.STEP.code) {
+            if (request.attempt.isNullOrBlank() || request.attempt.length > 900) return false
+            if (reply.citations.isEmpty()) {
+                if (reply.next.isNotEmpty() || reply.reference.isNotEmpty()) return false
+            } else if (
+                reply.next.isBlank() ||
+                    reply.reference.isBlank() ||
+                    reply.next.trim() == request.question.trim() ||
+                    reply.answer.contains(reply.reference) ||
+                    reply.next.contains(reply.reference)
+            )
+                return false
+        }
         return reply.answer.isNotBlank() &&
             reply.answer.length <= 1600 &&
             reply.next.length <= 500 &&

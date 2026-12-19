@@ -18,7 +18,7 @@ import cn.shiwen.core.*
 import kotlinx.coroutines.*
 
 @Composable
-fun GuidePage(vm: StudyModel, e: Entry) {
+fun GuidePage(vm: StudyModel, e: Entry, modelEnabled: Boolean) {
     val guide = vm.guide
     var s by
         remember(e.id) {
@@ -37,12 +37,18 @@ fun GuidePage(vm: StudyModel, e: Entry) {
     val lines = remember(e.source, e.accessible) { Tutor.lines(e) }
     val line = if (s.checked) lines.getOrNull(s.segment) else null
     val ranked = remember(s.question, s.tried, line) { guide.suggested(s, line) }
-    val uncertain = s.pick.isEmpty() && guide.askDirection(ranked)
+    val focus =
+        if (guide.scope(s.question) || s.pick !in setOf("", "topic")) null
+        else remember(e, s, lines) { LocalPractice.match(e, s, lines) }
+    var practice by remember(s.id) { mutableStateOf(false) }
+    val previous = e.chat.firstOrNull { it.probe?.guide == s.id }
+    val uncertain = focus == null && s.pick.isEmpty() && guide.askDirection(ranked)
     val m =
-        guide.methods.find { it.unit == s.pick }
+        focus?.example(guide.basic)
+            ?: guide.methods.find { it.unit == s.pick }
             ?: if (uncertain || s.pick == "basic") guide.basic
             else ranked.firstOrNull()?.method ?: guide.basic
-    val key = if (m == guide.basic) "basic" else m.unit
+    val key = if (focus != null) "topic" else if (m == guide.basic) "basic" else m.unit
     val saved = e.guidance.any { it.id == s.id }
     fun reset(fresh: Guidance, temp: Boolean = false) {
         s = fresh
@@ -81,6 +87,24 @@ fun GuidePage(vm: StudyModel, e: Entry) {
                 shared = false,
                 done = false,
             ),
+        )
+    }
+    if (practice && previous != null && !brief && !e.protected && s.current(e)) {
+        AlertDialog(
+            onDismissRequest = { practice = false },
+            containerColor = PaperWhite,
+            title = { Head("本机换题", 20) },
+            text = {
+                Column(
+                    Modifier.verticalScroll(rememberScrollState()),
+                    verticalArrangement = Arrangement.spacedBy(10.dp),
+                ) {
+                    Caption("本机出题 · 未调用模型")
+                    StepCheck(vm, e, previous, modelEnabled)
+                }
+            },
+            confirmButton = { Link("关闭") { practice = false } },
+            dismissButton = { Link("回到今日") { vm.home() } },
         )
     }
     if (modal && s.current(e))
@@ -156,6 +180,12 @@ fun GuidePage(vm: StudyModel, e: Entry) {
                     modal = true
                 }
             else if (!brief) Link("回去补充原文") { vm.item(e.id) }
+            if (line == null && focus != null) {
+                Panel(bg = Celery, pad = 12, gap = 4) {
+                    Caption("本机提示依据 · " + if (lines.size > 2) "先取前两句，可换选" else "原句")
+                    focus.quotes.forEach { ref -> Body(ref.id + " " + ref.text, 15) }
+                }
+            }
             if (line != null) {
                 Column(Modifier.fillMaxWidth().background(Color(0xfffff1c6), Mini).padding(12.dp)) {
                     Label("本人选取 · " + line.id, 14, Ochre)
@@ -171,12 +201,30 @@ fun GuidePage(vm: StudyModel, e: Entry) {
                 }
             }
             Field(s.tried, { change(s.copy(tried = it)) }, "我试到哪一步", "写下判断或卡住的地方", 2, max = 900)
+            if (
+                !brief &&
+                    !failed &&
+                    !e.protected &&
+                    !e.waitingForCheck &&
+                    s.question.isNotBlank() &&
+                    s.tried.isNotBlank() &&
+                    lines.isNotEmpty() &&
+                    saved &&
+                    pending == 0
+            ) {
+                Link("让 AI 看这一步") {
+                    if (vm.store.shelf.value.profile.enabled)
+                        vm.go(Place.TALK, e.id, "step-" + s.id)
+                    else vm.go(Place.AI_SETTINGS)
+                }
+            }
             Column(
                 Modifier.fillMaxWidth().background(Night, Rounded).padding(16.dp),
                 verticalArrangement = Arrangement.spacedBy(11.dp),
             ) {
                 Caption(
                     when {
+                        focus != null -> "根据原句 · 本机引导"
                         s.pick != "" -> "当前思路"
                         uncertain -> "先核对方向"
                         ranked.isNotEmpty() -> "本机推荐"
@@ -184,12 +232,12 @@ fun GuidePage(vm: StudyModel, e: Entry) {
                     },
                     color = Bud,
                 )
-                Head(m.label, 21, color = PaperWhite)
+                Head(focus?.steps?.first() ?: m.label, 21, color = PaperWhite)
                 if (uncertain && !choices) {
                     Caption("现在线索还不够。可选一个方向，或先用下面的通用提示。", color = Bud)
                     ranked.forEach { r -> LightAction("试试" + r.method.label) { select(r.method) } }
                 }
-                if (s.pick.isEmpty() && !uncertain && ranked.isNotEmpty())
+                if (focus == null && s.pick.isEmpty() && !uncertain && ranked.isNotEmpty())
                     Caption("识别到 " + ranked.first().cues.joinToString("、") + "，可以手动改。", color = Bud)
                 LightAction(if (choices) "收起思路" else "换个思路") { choices = !choices }
                 if (choices)
@@ -206,11 +254,39 @@ fun GuidePage(vm: StudyModel, e: Entry) {
                         }
                     }
                 if (s.tried.isBlank() && s.step == 0) Body("先写一步。我会留住后面的线索。", color = PaperWhite)
-                listOf(m.first, m.second, m.method).take(s.step).forEachIndexed { i, x ->
-                    HorizontalDivider(color = Color(0xff44685d))
-                    Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                        Caption("0" + (i + 1), color = Lime)
-                        Body(x, color = PaperWhite)
+                (focus?.steps?.drop(1) ?: listOf(m.first, m.second, m.method))
+                    .take(s.step)
+                    .forEachIndexed { i, x ->
+                        HorizontalDivider(color = Color(0xff44685d))
+                        Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                            Caption("0" + (i + 1), color = Lime)
+                            Body(x, color = PaperWhite)
+                        }
+                    }
+                if (
+                    focus != null &&
+                        s.step > 0 &&
+                        s.tried.isNotBlank() &&
+                        !brief &&
+                        !failed &&
+                        !e.protected &&
+                        saved &&
+                        pending == 0
+                ) {
+                    LightAction(if (previous != null) "查看这道换题" else "换个情境试试") {
+                        if (previous != null) practice = true
+                        else {
+                            val savedSession = s
+                            pending++
+                            vm.job {
+                                try {
+                                    edit(e.id) { LocalPractice.create(it, savedSession) }
+                                    practice = true
+                                } finally {
+                                    pending--
+                                }
+                            }
+                        }
                     }
                 }
                 if (s.step < 3)

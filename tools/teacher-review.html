@@ -1,0 +1,170 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; base-uri 'none'; form-action 'none'">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>拾问 · 线性代数内容复核</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;background:#f6f7f1;color:#183f35;font:16px/1.72 "Microsoft YaHei",sans-serif}
+header{background:#114d40;color:#fffdf4}
+.wrap{width:min(930px,95vw);margin:auto;padding:24px 14px}
+h1,h2,h3,p{margin:0 0 10px} h1,h2{font-family:"Songti SC",SimSun,serif}
+h1{font-size:clamp(24px,4vw,34px)}
+h2{font-size:24px}
+h3{font-size:17px}
+header p{max-width:52em;color:#ebf8df}
+nav{background:#fffdf8;border-bottom:1px solid #d5e0cf}
+nav .wrap,.actions{display:flex;align-items:center;gap:9px;flex-wrap:wrap;padding-block:14px}
+label{display:grid;gap:5px;font-size:14px;font-weight:650}
+textarea,button,select,input{font:inherit;border:1px solid #bbcbbd;border-radius:10px;padding:9px;color:inherit;background:white;max-width:100%;min-height:44px}
+button,summary,select{cursor:pointer}
+button{padding-inline:15px;color:#fff;background:#155845;border:none}
+button.alt{background:#e1ecde;color:#144639}
+output{font-size:14px}.status{color:#984212}
+.card{background:#fff;border:1px solid #dfe6dc;border-radius:16px;padding:clamp(15px,3vw,25px);margin:0 0 20px;break-inside:avoid;overflow-wrap:anywhere}
+.controls{display:grid;align-items:start;grid-template-columns:160px 1fr;gap:14px;margin-top:15px}
+textarea{width:100%;font-weight:400;resize:vertical;min-height:84px}
+summary{font-weight:600;padding:8px 0}
+details{background:#eef5ed;border-radius:11px;padding:3px 16px}
+ol{margin-top:7px}
+.given{margin:8px 0;border-left:4px solid #dbb266;padding:6px 13px;background:#fbf8e9}
+.note{font-size:14px;color:#426f64}
+footer{text-align:center}
+@media(max-width:590px){.controls{grid-template-columns:1fr}.wrap{padding:14px 8px}}
+@media print{button,nav,footer{display:none} body{color:#000;background:white} .card{break-inside:avoid}}
+</style>
+</head>
+<body>
+<header><div class="wrap">
+<div>拾问　·　线性代数　·　__VERSION__</div>
+<h1>请帮我们核对题目与讲解</h1>
+<p>7 节讲义，77 道题，其中 14 道另有依据选择。建议先独立作答，再展开当前答案。若题意有歧义、提示泄题或依据推不出结论，请标出修改点。</p>
+<p>此页离线工作，不会自动保存。换章节保留已填内容，关闭前请导出。无需姓名、学校或联系方式。</p>
+</div></header>
+<nav><div class="wrap">
+<select aria-label="选择章节" id="chapter"></select>
+<button id="download">导出复核记录</button>
+<button class="alt" id="load">载入上次记录</button>
+<input id="file" type="file" accept=".json,application/json" hidden>
+<output id="progress"></output>
+<output id="message" class="status" aria-live="polite"></output>
+</div></nav>
+<main class="wrap" id="cards"></main>
+<footer class="wrap"><div class="actions"><button class="alt" id="up">回到章节选择</button><button id="next">下一节</button></div></footer>
+<script type="application/json" id="data">__DATA__</script>
+<script>
+'use strict'
+const content = JSON.parse(document.getElementById('data').textContent)
+const el=id=>document.getElementById(id)
+const chapters=content.lessons
+const ids=chapters.flatMap(c=>[c.id,...c.questions.map(q=>q.id)])
+const choices=['未复核','可用','建议修改','需要讨论']
+const feedback=new Map(ids.map(id=>[id,{result:choices[0],note:''}]))
+let dirty=false
+function node(tag,text='',cls=''){
+  const n=document.createElement(tag)
+  if(cls)n.className=cls
+  n.textContent=text
+  return n
+}
+function list(choices,ordered=false){
+  const group=node('ol')
+  if(ordered)group.type='A'
+  for(const s of choices) group.append(node('li',s))
+  return group
+}
+function report(){
+  const n=ids.filter(i=>feedback.get(i).result!==choices[0]).length
+  const m=ids.filter(i=>feedback.get(i).result===choices[2]).length
+  el('progress').textContent='已标状态 '+n+' / '+ids.length+' 项，建议修改 '+m+' 项'
+}
+function controls(id){
+  const current=feedback.get(id)
+  const row=node('div','','controls')
+  const label=node('label','复核意见')
+  const select=node('select')
+  for(const s of choices)select.add(new Option(s,s))
+  select.value=current.result
+  label.append(select)
+  const comment=node('label','备注或建议改法')
+  const note=node('textarea')
+  note.maxLength=1800
+  note.value=current.note
+  note.placeholder='涉及依据选择时，请注明是题干、选项还是解析。'
+  comment.append(note)
+  row.append(label,comment)
+  function update(){
+    feedback.set(id,{result:select.value,note:note.value})
+    dirty=true
+    el('message').textContent='有尚未导出的修改'
+    report()
+  }
+  select.addEventListener('change',update)
+  note.addEventListener('input',update)
+  return row
+}
+function answer(q){
+  return node('p','当前答案 '+String.fromCharCode(65+q.answer)+'　'+q.why,'given')
+}
+function render(){
+  const c=chapters[el('chapter').selectedIndex]
+  const cards=el('cards')
+  cards.replaceChildren()
+  const lesson=node('section','','card')
+  lesson.append(node('h2',c.title),node('p',c.objective),node('p',c.guide,'given'),
+    node('h3','讲解'),list(c.steps),node('h3','例子'),list(c.examples),node('p','易错点　'+c.trap),controls(c.id))
+  cards.append(lesson)
+  for(const q of c.questions){
+    const item=node('section','','card')
+    const type={basic:'基础',mixed:'综合',transfer:'换题'}[q.type]
+    item.append(node('p',q.id+'　'+type,'note'),node('h3',q.prompt),list(q.options,true))
+    if(q.basis) item.append(node('h3',q.basis.prompt),list(q.basis.options,true))
+    const d=node('details')
+    d.append(node('summary','核对提示、答案与解析'),node('p','提示　'+q.hint),answer(q))
+    if(q.basis)d.append(node('strong','依据选择'),answer(q.basis))
+    item.append(d,controls(q.id))
+    cards.append(item)
+  }
+  el('next').hidden=el('chapter').selectedIndex===chapters.length-1
+  report()
+}
+chapters.forEach((c,i)=>el('chapter').add(new Option((i+1)+'　'+c.title,c.id)))
+el('chapter').onchange=render
+el('next').onclick=()=>{el('chapter').selectedIndex++;render();window.scrollTo(0,0)}
+el('up').onclick=()=>window.scrollTo(0,0)
+el('download').onclick=()=>{
+  const records=ids.map(id=>({id,...feedback.get(id)}))
+  const obj={revision:content.revision,records}
+  const url=URL.createObjectURL(new Blob([JSON.stringify(obj,null,2)],{type:'application/json'}))
+  const link=node('a')
+  link.href=url
+  link.download='linear-review-'+Date.now()+'.json'
+  link.click()
+  setTimeout(()=>URL.revokeObjectURL(url),10000)
+  dirty=false
+  el('message').textContent='已请求下载，请检查文件。'
+}
+el('load').onclick=()=>el('file').click()
+el('file').onchange=async event=>{
+  const file=event.target.files[0]
+  event.target.value=''
+  if(!file)return
+  try{
+    if(file.size>2000000)throw Error()
+    const {revision,records}=JSON.parse(await file.text())
+    if(revision!==content.revision||!Array.isArray(records)||records.length!==ids.length||
+      !records.every((x,i)=>x.id===ids[i]&&choices.includes(x.result)&&typeof x.note==='string'&&x.note.length<=1800))throw Error()
+    if(dirty&&!confirm('有未导出的内容。确定用文件中的内容替换本页记录吗？'))return
+    for(const x of records)feedback.set(x.id,{result:x.result,note:x.note})
+    dirty=false
+    render()
+    el('message').textContent='已载入同一版题库的复核记录。'
+  }catch{el('message').textContent='文件无效或题库版本不同。保留本页内容。'}
+}
+window.addEventListener('beforeunload',e=>{if(dirty){e.preventDefault();e.returnValue=true}})
+render()
+</script>
+</body>
+</html>

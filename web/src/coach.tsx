@@ -3,7 +3,11 @@ import { authorise, settle, type Receipt } from './privacy.ts'
 import { nearby, drillFrom } from './catalog.ts'
 import { Match } from './campus.tsx'
 import { Send } from 'lucide-react'
-import { ask, modes, type ResponseData } from './service.ts'
+import { ModelLink } from './model-link.tsx'
+import { localProvider } from './step-check.ts'
+import { StepCheck } from './step-try.tsx'
+import type { Session } from './guide.ts'
+import { ask, modes, targetName, type ResponseData } from './service.ts'
 import { matchingBases, localContrast } from './comparison.ts'
 import {
   sentences,
@@ -187,7 +191,13 @@ export function ChatReview({
     <>
       <div className={response ? 'evidence-split' : 'stack'}>
         <div>
-          <h3>{c.provider === '网关规则换题' ? '换题检查' : '模型回答'}</h3>
+          <h3>
+            {c.provider === localProvider
+              ? '本机提示'
+              : c.provider === '网关规则换题'
+                ? '换题检查'
+                : '模型回答'}
+          </h3>
           <p className="prose">{c.answer}</p>
         </div>
         <div>
@@ -205,6 +215,7 @@ export function ChatReview({
           : '请核对回答是否能从原句推出，特别是数字、条件和因果关系。'}
       </small>
       {c.pending && <Banner tone="warn">这条回答待核实。保留原始记录，复习安排不变。</Banner>}
+      {c.probe && <StepCheck entry={e} chat={c} />}
       {!editing && c.comment && <p className="prose">核对备注 · {c.comment}</p>}
       {editing ? (
         <>
@@ -249,12 +260,26 @@ export function ChatReview({
   )
 }
 
-export function Coach({ entry: e, close }: { entry: Entry; close: () => void }) {
+export function Coach({
+  entry: e,
+  close,
+  step,
+}: {
+  entry: Entry
+  close: () => void
+  step?: Session
+}) {
   const { server, go, edit, save } = useApp()
   const source = sentences(e.text)
-  const [picked, set] = useState<string[]>(source[0] ? [source[0].id] : []),
-    [mode, select] = useState<Mode>('hint')
-  const [q, question] = useState(e.prompt.slice(0, 600)),
+  const [picked, set] = useState<string[]>(() =>
+      step?.checked && source[step.segment]
+        ? [source[step.segment].id]
+        : source.slice(0, step ? 2 : 1).map((s) => s.id),
+    ),
+    [mode, select] = useState<Mode>(step ? 'diagnose' : 'hint')
+  const [attempt, tryStep] = useState(step?.tried ?? '')
+  const check = mode === 'diagnose'
+  const [q, question] = useState(step?.question ?? e.prompt.slice(0, 600)),
     [confirm, review] = useState(false)
   const [answer, result] = useState<ResponseData & { at: number }>(),
     [error, fail] = useState(''),
@@ -269,7 +294,17 @@ export function Coach({ entry: e, close }: { entry: Entry; close: () => void }) 
   }
   useEffect(() => () => ctrl.current?.abort(), [])
   async function send() {
-    if (!server || e.local || !confirm || busy || ctrl.current) return
+    if (
+      !server ||
+      e.local ||
+      e.verify ||
+      e.archived ||
+      !confirm ||
+      busy ||
+      ctrl.current ||
+      (check && !attempt.trim())
+    )
+      return
     wait(true)
     fail('')
     const ac = new AbortController()
@@ -290,7 +325,7 @@ export function Coach({ entry: e, close }: { entry: Entry; close: () => void }) 
       if (!(await save((d) => authorise(d, e, ticket))))
         throw Error('发送前复核失败，没有发出请求。请重新选择。')
       if (ac.signal.aborted) return
-      const response = await ask(server, mode, q, selected, ac.signal)
+      const response = await ask(server, mode, q, selected, ac.signal, check ? attempt : undefined)
       if (ac.signal.aborted) return
       final = 'ok'
       const chat = {
@@ -303,6 +338,16 @@ export function Coach({ entry: e, close }: { entry: Entry; close: () => void }) 
           .map((s) => s.id + ' ' + s.text)
           .join('\n'),
         provider: response.provider,
+        ...(check && response.next && response.reference && response.citations.length
+          ? {
+              probe: {
+                prompt: response.next,
+                reference: response.reference,
+                calculation: response.calculation,
+                revision: e.sourceRevision ?? 1,
+              },
+            }
+          : {}),
       }
       if (
         !(await edit(e, (x) => ({
@@ -311,7 +356,7 @@ export function Coach({ entry: e, close }: { entry: Entry; close: () => void }) 
           draft:
             mode === 'transfer'
               ? x.draft
-              : withHelp(x.draft ?? begin(x, false), mode === 'hint' ? 'hint' : 'read'),
+              : withHelp(x.draft ?? begin(x, false), mode === 'hint' || check ? 'hint' : 'read'),
         })))
       )
         throw Error('资料有变化。请核对当前版本后再试。')
@@ -333,8 +378,8 @@ export function Coach({ entry: e, close }: { entry: Entry; close: () => void }) 
   }
   if (proposal) return <TransferForm entry={e} close={close} proposed={proposal} />
   return (
-    <Modal title="结合原文问 AI" onClose={cancel} wide>
-      {!busy && !e.verify && !e.archived && (
+    <Modal title={step ? '让 AI 看这一步' : '结合原文问 AI'} onClose={cancel} wide>
+      {!step && !busy && !e.verify && !e.archived && !answer && !confirm && (
         <button
           className="primary"
           onClick={() => {
@@ -345,7 +390,8 @@ export function Coach({ entry: e, close }: { entry: Entry; close: () => void }) 
           本机分步辅导 · 不用配置
         </button>
       )}
-      {(!server || !source.length || e.local || error) &&
+      {!step &&
+        (!server || !source.length || e.local || error) &&
         !e.draft?.variation &&
         e.kind !== 'cover' &&
         e.kind !== 'cloze' && (
@@ -362,6 +408,12 @@ export function Coach({ entry: e, close }: { entry: Entry; close: () => void }) 
       ) : !server ? (
         <>
           <Banner>还没有连接模型。疑问已在本地保存，可先用本机提示和内置短课。</Banner>
+          <ModelLink compact />
+          {step && (
+            <button className="primary" onClick={cancel}>
+              回到本机提示
+            </button>
+          )}
           <button className="outline" onClick={() => go('settings/' + e.id)}>
             查看模型设置
           </button>
@@ -376,7 +428,7 @@ export function Coach({ entry: e, close }: { entry: Entry; close: () => void }) 
               : '模型生成 · ' + answer.provider}
           </span>
           <ChatReview entry={e} chat={current} response />
-          {!current.pending && current.source && answer.next && answer.reference && (
+          {!check && !current.pending && current.source && answer.next && answer.reference && (
             <>
               <h3>待核对的练习草稿</h3>
               <p>{answer.next}</p>
@@ -397,21 +449,37 @@ export function Coach({ entry: e, close }: { entry: Entry; close: () => void }) 
             </>
           )}
           <button className="outline" onClick={close}>
-            回到疑问
+            {step ? '回到分步辅导' : '回到疑问'}
           </button>
         </>
       ) : (
         <>
           {!confirm ? (
             <>
-              <div className="tabs">
-                {(['hint', 'explain', 'transfer'] as Mode[]).map((t) => (
+              <ModelLink compact />
+              <div className="tabs step-tabs">
+                {(['diagnose', 'hint', 'explain', 'transfer'] as Mode[]).map((t) => (
                   <button aria-pressed={mode === t} key={t} onClick={() => select(t)}>
                     {modes[t]}
                   </button>
                 ))}
               </div>
               <Input label="要问的问题" multi={2} value={q} set={question} max={600} />
+              {check && (
+                <>
+                  <Input
+                    label="我刚才试了这一步"
+                    multi={2}
+                    max={900}
+                    value={attempt}
+                    set={tryStep}
+                    placeholder="把你的判断、算式或疑点写在这里"
+                  />
+                  <small>
+                    只看这一步和你选的原文，给一条提示和一道新题。可以先不看题，明天再做。
+                  </small>
+                </>
+              )}
               <strong>选择 1 至 4 句材料</strong>
               <div className="quotes">
                 {source.map((s) => (
@@ -433,7 +501,7 @@ export function Coach({ entry: e, close }: { entry: Entry; close: () => void }) 
               </div>
               <button
                 className="primary"
-                disabled={!q.trim() || !picked.length}
+                disabled={!q.trim() || !picked.length || (check && !attempt.trim())}
                 onClick={() => review(true)}
               >
                 预览发送范围
@@ -443,14 +511,27 @@ export function Coach({ entry: e, close }: { entry: Entry; close: () => void }) 
             <>
               <span className="pill">{modes[mode]}</span>
               <strong>{q}</strong>
+              {check && (
+                <div className="step-preview">
+                  <small>我的尝试 · 本次将发送</small>
+                  <p className="prose">{attempt.trim()}</p>
+                </div>
+              )}
               {selected.map((s) => (
                 <blockquote key={s.id}>
                   {s.id} {s.text}
                 </blockquote>
               ))}
               <Banner>
-                仅把上面的问题、原句和请求类型发往 {server.url}
-                。网关可能转交给模型服务商。收到回答后会留下帮助记录，不会改写成绩。
+                {targetName(server.info) || '自建网关 · 模型未核对'} · {server.url}
+                {'\n'}
+                仅发送本次问题、{check ? '尝试、' : ''}所选原句和请求类型。
+                {server.info?.provider === 'DeepSeek'
+                  ? '文字将发往 DeepSeek，可能产生费用。'
+                  : server.info?.provider === 'Ollama'
+                    ? '由网关的 Ollama 处理。'
+                    : '网关可能转交给模型服务商并计费。'}
+                收到回答后会留下帮助记录，不会改写成绩。
               </Banner>
               {error && <Banner tone="bad">{error}</Banner>}
               <div className="row wrap">
@@ -458,11 +539,18 @@ export function Coach({ entry: e, close }: { entry: Entry; close: () => void }) 
                   {busy ? <Spinner /> : <Send />}
                   {busy ? '等待模型…' : '确认本次发送'}
                 </button>
-                <button className="outline" disabled={busy} onClick={() => review(false)}>
+                <button
+                  className="outline"
+                  disabled={busy}
+                  onClick={() => {
+                    fail('')
+                    review(false)
+                  }}
+                >
                   修改范围
                 </button>
                 <button className="textbutton" onClick={cancel}>
-                  {busy ? '停止请求' : '先不用'}
+                  {busy ? '停止请求' : step && error ? '回到本机提示' : '先不用'}
                 </button>
               </div>
             </>

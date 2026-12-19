@@ -795,6 +795,7 @@ class Store private constructor(ctx: Context) {
             check(
                 before.profile.gateway == consent.gateway &&
                     before.profile.token == consent.token &&
+                    before.profile.modelTarget == consent.modelTarget &&
                     note.target == Tutor.endpoint(consent.gateway),
             )
             check(

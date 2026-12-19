@@ -4,7 +4,6 @@ import {
   ArrowUpRight,
   ChevronRight,
   Clock3,
-  BookOpen,
   Timer,
   Check,
   RotateCcw,
@@ -25,8 +24,8 @@ import {
   type Course,
   type Topic,
 } from './catalog.ts'
-import { Plot, Glyph } from './visuals.tsx'
-import { normalize, observe } from './experiment.ts'
+import { matching } from './hand.ts'
+import { Glyph } from './visuals.tsx'
 import {
   reminder,
   touch,
@@ -151,7 +150,11 @@ export function SearchCourses({ value, close }: { value: string; close?: () => v
         </button>
       ))}
       {!!value.trim() && !results.length && !exams && (
-        <p>内置课程里还没找到。可以试试“导数”“方程组”或“线程”。</p>
+        <p>
+          {matching(value).length
+            ? '没有匹配的互动短课，可以直接阅读下方讲义。'
+            : '没有匹配的短课或讲义。可以换个关键词，或导入自己的资料。'}
+        </p>
       )}
     </section>
   )
@@ -251,109 +254,35 @@ export function CourseRow({ c, detail = false }: { c: Course; detail?: boolean }
     </button>
   )
 }
-export function CoursePanel() {
-  const { go, s } = useStudy()
-  return (
-    <section className="sheet catalog-panel">
-      <div className="sectionhead">
-        <h2>公共课程</h2>
-        <button className="link" onClick={() => go('courses')}>
-          全部 <ChevronRight />
-        </button>
-      </div>
-      {catalog
-        .slice()
-        .sort((a, b) => Number(s.joined.includes(b.id)) - Number(s.joined.includes(a.id)))
-        .map((c) => (
-          <CourseRow key={c.id} c={c} />
-        ))}
-    </section>
-  )
-}
+// A single optional sample or the most recent lesson. Never compete with an open test.
 export function Feature() {
   const { s, enter, today } = useStudy()
   const old = previous(s)
-  const first = topicBy(old?.topic || '') ?? catalog[0].lessons[0]
-  const [selected, pick] = useState(first.id)
-  const t = topicBy(selected) ?? first,
-    c = ownerOf(t.id)
+  const t =
+    topicBy(old?.topic || '') ?? bookBy(s.joined[0] || '')?.lessons[0] ?? catalog[0].lessons[0]
+  const c = ownerOf(t.id)
   const j = journalOf(s, t)
-  const [v, update] = useState(() => normalize(t.id, j.values))
-  const initial = useRef(v)
-  function switchBook(id: string) {
-    const book = bookBy(id)!
-    const topic =
-      book.lessons.find(
-        (u) => u.id === s.journals.find((j) => book.lessons.some((x) => x.id === j.topic))?.topic,
-      ) ?? book.lessons[0]
-    pick(topic.id)
-    initial.current = normalize(topic.id, journalOf(s, topic).values)
-    update(initial.current)
-  }
-  const linear = t.id === 'lin1'
-  const avoidSpoiler = recalls(s, today).length > 0 || s.session?.mode === 'recall'
-  const demo = observe(t.id, v)
-  if (avoidSpoiler)
-    return (
-      <div className="feature">
-        <CourseReview full />
-      </div>
-    )
+  if (s.session || recalls(s, today).length) return null
   return (
-    <div className="feature">
-      <div className="switchbook" aria-label="选择课程">
-        {catalog.map((book) => (
-          <button key={book.id} aria-pressed={c.id === book.id} onClick={() => switchBook(book.id)}>
-            {book.name}
-          </button>
-        ))}
+    <section className="last-course">
+      <Glyph id={c.id} />
+      <div>
+        <small>
+          {j.updated ? '上次的短课' : s.joined.includes(c.id) ? '已加入' : '体验短课'} · {c.name} ·{' '}
+          {t.minutes} 分钟
+        </small>
+        <strong>
+          {t.title}
+          {/[吗解]$/.test(t.title) ? '？' : ''}
+        </strong>
       </div>
-      <section className="chalk spotlight">
-        <div className="questioncopy">
-          <span className="eyeline">
-            <BookOpen /> {c.name} · {orderIn(c, t)} <i /> {t.minutes} 分钟
-          </span>
-          <h2>
-            {t.title}
-            {/[吗解]$/.test(t.title) ? '？' : ''}
-          </h2>
-          <p>{linear ? '换个条件，交点还在吗？' : t.objective}</p>
-          <button
-            className="primary lime"
-            onClick={() => enter(t, v, initial.current !== v ? 0 : undefined)}
-          >
-            {j.updated ? '继续学习' : '开始这一课'} <ArrowRight />
-          </button>
-        </div>
-        <div className="previewlab">
-          <Plot id={t.id} values={v} front />
-          {linear ? (
-            <div className="preset" aria-label="改变第二个方程">
-              {[
-                [2, 3],
-                [1, 3],
-                [1, 2],
-              ].map(([a, b], i) => (
-                <button
-                  key={i}
-                  aria-pressed={v[0] === a && v[1] === b}
-                  onClick={() => update([a, b])}
-                >
-                  {['相交', '平行', '重合'][i]}
-                </button>
-              ))}
-            </div>
-          ) : (
-            <strong>{demo.headline}</strong>
-          )}
-          <span className="sr-course" aria-live="polite">
-            {demo.text}
-          </span>
-        </div>
-      </section>
-    </div>
+      <button className="soft" onClick={() => enter(t)}>
+        {j.updated ? '继续学习' : '开始这一课'} <ArrowRight />
+      </button>
+    </section>
   )
 }
+
 export function Pending() {
   const { s, go } = useStudy()
   if (!s.session) return null

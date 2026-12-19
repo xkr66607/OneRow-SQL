@@ -5,6 +5,7 @@ import { day } from './model.ts'
 import { Trust } from './trust.tsx'
 import { PhoneImport } from './phone-import.tsx'
 import { pack, unpack, mergeArchive, type Archive } from './backup.ts'
+import { ModelLink } from './model-link.tsx'
 import { validateServer } from './service.ts'
 function Offline() {
   const [msg, text] = useState(''),
@@ -325,8 +326,9 @@ export default function Settings() {
             </div>
             <p>
               连接自建 DeepSeek 或 Ollama
-              网关。每次仅发送你确认的问题和原句。文件、录音、历史对话不会随请求发送。
+              网关。可核对问题、原句和你选择提交的那一步。文件、录音、历史对话不会随请求发送。
             </p>
+            <ModelLink />
             <Input label="网关地址" value={url} set={address} max={300} />
             <Input
               label="网关口令"
@@ -380,12 +382,12 @@ export default function Settings() {
           <PhoneImport />
           <section className="sheet stack">
             <h2>关于拾问</h2>
-            <small>Web · 1.0.0 Beta 4.1</small>
+            <small>Web · 1.0.0 Beta 4.2</small>
             <a href="https://github.com/xkr66607/OneRow-SQL" target="_blank" rel="noreferrer">
               源代码与反馈
             </a>
             <a
-              href="https://github.com/xkr66607/OneRow-SQL/releases/tag/shiwen-v1.0.0-beta.4.1"
+              href="https://github.com/xkr66607/OneRow-SQL/releases/tag/shiwen-v1.0.0-beta.4.2"
               target="_blank"
               rel="noreferrer"
             >

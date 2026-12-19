@@ -144,8 +144,14 @@ const normalize = (s: string) =>
     .normalize('NFKC')
     .toLowerCase()
     .replace(/[\s、:：·，,。]/gu, '')
+function rankTopic(topic: string, q: string) {
+  const name = normalize(topic)
+  return name === q ? 3 : name.startsWith(q) ? 2 : name.includes(q) ? 1 : 0
+}
+
 export function matching(query: string, selected = '') {
   let q = normalize(query)
+  if (/^(微积分基本公式|牛顿[-—]?莱布尼茨公式?)$/.test(q)) q = '定积分'
   const hasAll = q.includes('期末') || q.includes('模拟卷') || q.includes('期中')
   if (hasAll || q.length > 1)
     q = q.replace(
@@ -160,9 +166,11 @@ export function matching(query: string, selected = '') {
         (c) =>
           common ||
           [c.topic, c.idea, c.rule, c.example, c.trap, ...c.questions.map((q) => q.prompt)].some(
-            (x) => normalize(x).includes(q),
+            (x) =>
+              (q === '定积分' ? normalize(x).replaceAll('不定积分', '') : normalize(x)).includes(q),
           ),
       )
+      if (q) chapters.sort((a, b) => rankTopic(b.topic, q) - rankTopic(a.topic, q))
       return { b, chapters }
     })
     .filter((g) => g.chapters.length)

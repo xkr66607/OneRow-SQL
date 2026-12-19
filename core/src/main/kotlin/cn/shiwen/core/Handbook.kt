@@ -168,8 +168,10 @@ class Handbook(val subjects: List<Subject>) {
     fun parent(id: String) = subjects.find { b -> b.chapters.any { it.id == id } }
 
     fun matching(text: String, subject: String = ""): List<Pair<Subject, List<ReviewChapter>>> {
+        val word = clean(text)
         val q =
-            clean(text).replace(Regex("期中|期末|模拟|试卷|公式表|公式与方法|公式|讲义|提纲|复习|解析|习题|资料|练习|考试|题库|卷"), "")
+            if (word.matches(Regex("微积分基本公式|牛顿[-—]?莱布尼茨公式?"))) "定积分"
+            else word.replace(Regex("期中|期末|模拟|试卷|公式表|公式与方法|公式|讲义|提纲|复习|解析|习题|资料|练习|考试|题库|卷"), "")
         return subjects
             .filter { subject.isEmpty() || it.id == subject }
             .mapNotNull { b ->
@@ -178,10 +180,21 @@ class Handbook(val subjects: List<Subject>) {
                     b.chapters.filter { c ->
                         common ||
                             (c.lines() + c.topic + c.questions.map { it.prompt }).any {
-                                q in clean(it)
+                                q in (if (q == "定积分") clean(it).replace("不定积分", "") else clean(it))
                             }
                     }
-                if (found.isEmpty()) null else b to found
+                if (found.isEmpty()) null
+                else
+                    b to
+                        found.sortedByDescending {
+                            val title = clean(it.topic)
+                            when {
+                                title == q -> 3
+                                title.startsWith(q) -> 2
+                                q in title -> 1
+                                else -> 0
+                            }
+                        }
             }
     }
 

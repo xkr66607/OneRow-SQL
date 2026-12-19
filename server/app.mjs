@@ -19,9 +19,20 @@ const invalid = () => {
   throw new GatewayIssue(400, 'bad_request')
 }
 function validate(body) {
-  if (!body || Object.keys(body).some((k) => !['question', 'mode', 'sources'].includes(k)))
+  if (
+    !body ||
+    Object.keys(body).some((k) => !['question', 'mode', 'sources', 'attempt', 'target'].includes(k))
+  )
     invalid()
-  const { question, mode, sources } = body
+  const { question, mode, sources, attempt } = body
+  if (mode === 'diagnose') {
+    if (typeof attempt !== 'string' || !attempt.trim() || attempt.length > 900) invalid()
+  } else if (attempt !== undefined) invalid()
+  if (
+    body.target !== undefined &&
+    (typeof body.target !== 'string' || !body.target || body.target.length > 80)
+  )
+    invalid()
   if (
     typeof question !== 'string' ||
     !question.trim() ||
@@ -46,7 +57,12 @@ function validate(body) {
       invalid()
     ids.add(s.id)
   }
-  return { question: question.trim(), mode, sources }
+  return {
+    question: question.trim(),
+    mode,
+    sources,
+    ...(attempt ? { attempt: attempt.trim() } : {}),
+  }
 }
 
 export function createGateway({
@@ -57,6 +73,9 @@ export function createGateway({
   timeout = 85000,
   clock = Date.now,
   webOrigin = '',
+  metadata,
+  local,
+  limit = Infinity,
 }) {
   if (!/^[!-~]{24,256}$/.test(token || '') || token.startsWith('sk-'))
     throw Error('Set a separate random STUDY_TOKEN (24–256 ASCII characters)')
@@ -67,7 +86,18 @@ export function createGateway({
     if (u.origin !== webOrigin || u.hostname.includes('*') || (!local && u.protocol !== 'https:'))
       throw Error('STUDY_WEB_ORIGIN must be one exact HTTPS origin or a local development origin')
   }
+  if (local && (!metadata || !/^http:\/\/127\.0\.0\.1:\d+$/.test(webOrigin)))
+    throw Error('The demo must use a loopback origin')
+  if (limit !== Infinity && (!Number.isSafeInteger(limit) || limit < 1))
+    throw Error('Invalid request limit')
   const expected = digest('Bearer ' + token)
+  let used = 0
+  const info = () => ({
+    provider: metadata.provider,
+    model: metadata.model,
+    capabilities: [...allowedModes],
+    remaining: limit === Infinity ? null : limit - used,
+  })
   let busy = 0,
     count = 0,
     window = clock()
@@ -75,9 +105,17 @@ export function createGateway({
   return createServer(
     { maxHeaderSize: 8192, requestTimeout: 15000, headersTimeout: 10000 },
     async (req, res) => {
+      if (local) {
+        if (req.headers.host !== webOrigin.slice(7))
+          return respond(res, 403, { error: 'host_denied' })
+        if (local.web(req, res)) return
+      }
       if (req.url === '/healthz' && req.method === 'GET') return respond(res, 200, { ready: true })
       const origin = req.headers.origin
-      if (req.url === '/v1/help' && origin !== undefined) {
+      const pair = req.url === '/v1/pair' && !!local
+      const status = req.url === '/v1/status' && !!metadata
+      const known = req.url === '/v1/help' || pair || status
+      if (known && origin !== undefined) {
         res.setHeader('vary', 'Origin')
         if (!webOrigin || origin !== webOrigin) return respond(res, 403, { error: 'origin_denied' })
         res.setHeader('access-control-allow-origin', webOrigin)
@@ -102,9 +140,14 @@ export function createGateway({
           return
         }
       }
-      if (req.url !== '/v1/help' || req.method !== 'POST')
-        return respond(res, 404, { error: 'not_found' })
-      if (!timingSafeEqual(digest(req.headers.authorization || ''), expected))
+      if (!known || req.method !== 'POST') return respond(res, 404, { error: 'not_found' })
+      if (pair && req.headers['sec-fetch-site'] && req.headers['sec-fetch-site'] !== 'same-origin')
+        return respond(res, 403, { error: 'origin_denied' })
+      if (
+        !pair &&
+        !timingSafeEqual(digest(req.headers.authorization || ''), expected) &&
+        !local?.pairing.accepts(req.headers.authorization)
+      )
         return respond(res, 401, { error: 'unauthorized' })
       if (!/^application\/json(?:\s*;|$)/i.test(req.headers['content-type'] || ''))
         return respond(res, 415, { error: 'json_required' })
@@ -128,13 +171,31 @@ export function createGateway({
         } catch {
           invalid()
         }
+        if (pair || status) {
+          if (!parsed || Array.isArray(parsed) || typeof parsed !== 'object') invalid()
+          if (pair) {
+            if (Object.keys(parsed).join(',') !== 'code') invalid()
+            const token = local.pairing.redeem(parsed.code)
+            if (!token) return respond(res, 401, { error: 'code_invalid' })
+            return respond(res, 200, { ...info(), token })
+          }
+          if (Object.keys(parsed).length) invalid()
+          return respond(res, 200, info())
+        }
         const task = validate(parsed)
+        if (
+          parsed.target !== undefined &&
+          (!metadata || parsed.target !== metadata.provider + ' / ' + metadata.model)
+        )
+          return respond(res, 409, { error: 'model_changed' })
+        if (used >= limit) return respond(res, 429, { error: 'session_limit' })
         if (clock() - window >= 60000) {
           count = 0
           window = clock()
         }
         if (busy >= parallel || count >= quota) return respond(res, 429, { error: 'try_later' })
         busy++
+        used++
         count++
         acquired = true
         res.once('close', abort)

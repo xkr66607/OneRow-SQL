@@ -469,7 +469,7 @@ private fun PageContent(r: Route, shelf: Shelf, vm: StudyModel) {
                     Place.INK -> InkPage(vm, e)
                     Place.TEST -> Exam(vm, e, r.n)
                     Place.RESULT -> Results(vm, e, r.opt)
-                    Place.GUIDE -> GuidePage(vm, e)
+                    Place.GUIDE -> GuidePage(vm, e, shelf.profile.enabled)
                     Place.TALK -> Conversation(vm, shelf, e)
                     Place.REVISE -> Revise(vm, e)
                     Place.SOURCE -> SourcePage(vm, shelf, e)

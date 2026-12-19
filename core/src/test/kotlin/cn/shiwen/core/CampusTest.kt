@@ -22,6 +22,15 @@ class CampusTest {
         json.decodeFromString<Map<String, RoomPack>>(File(root, "activities/paths.json").readText())
     private val topic = catalog.topic("lin1")!!
 
+    @Test
+    fun noEmbeddedAreaOrCourseHomographs() {
+        for (q in listOf("曲面积分", "微积分基本公式", "定积分与面积", "不定积分")) assertTrue(
+            catalog.search(q).isEmpty(),
+        )
+        assertEquals("lin3", catalog.search("行列式的面积").first().id)
+        assertEquals(7, catalog.search("线代期末").size)
+    }
+
     private fun instant(days: Long) =
         LocalDate.of(2026, 12, 18)
             .plusDays(days)

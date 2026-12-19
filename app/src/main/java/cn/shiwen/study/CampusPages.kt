@@ -7,7 +7,6 @@ import androidx.compose.foundation.*
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.outlined.Assignment
 import androidx.compose.material.icons.automirrored.outlined.MenuBook
@@ -137,110 +136,127 @@ fun ReviewStrip(vm: StudyModel, s: Campus, due: List<Topic>, full: Boolean = fal
 }
 
 @Composable
-fun CourseHero(vm: StudyModel, s: Campus) {
-    val books = vm.catalog.books
-    val here =
-        s.journals.firstNotNullOfOrNull { vm.catalog.topic(it.topic) }
-            ?: books.first().lessons.first()
-    var id by rememberSaveable { mutableStateOf(here.id) }
-    val t = vm.catalog.topic(id) ?: here
-    val b = vm.catalog.owner(t.id)
-    val j = vm.catalog.journal(s, t)
-    var preset by rememberSaveable(t.id) { mutableIntStateOf(-1) }
-    val v =
-        if (preset >= 0) listOf(listOf(2.0, 3.0), listOf(1.0, 3.0), listOf(1.0, 2.0))[preset]
-        else Experiments.values(t.id, j.values)
-    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-        Row(
-            Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()),
-            horizontalArrangement = Arrangement.spacedBy(16.dp),
-        ) {
-            books.forEach { book ->
-                val active = book.id == b.id
-                Column(
-                    Modifier.clip(Mini)
-                        .clickable(role = androidx.compose.ui.semantics.Role.Tab) {
-                            id =
-                                book.lessons.let { list ->
-                                    s.journals
-                                        .firstOrNull { r -> list.any { it.id == r.topic } }
-                                        ?.topic ?: list.first().id
-                                }
-                        }
-                        .heightIn(min = 45.dp)
-                        .padding(top = 8.dp),
-                    verticalArrangement = Arrangement.spacedBy(6.dp),
-                ) {
-                    Label(book.name, 14, if (active) Pine else Sub)
-                    if (active)
-                        Box(
-                            Modifier.size(30.dp, 3.dp)
-                                .clip(CircleShape)
-                                .background(Pine)
-                                .align(Alignment.CenterHorizontally),
-                        )
+fun StartWithQuestion(vm: StudyModel) {
+    val unit = vm.handbook.chapters["rcal7"]
+    var preview by rememberSaveable { mutableStateOf(false) }
+    var busy by remember { mutableStateOf(false) }
+    Box(
+        Modifier.fillMaxWidth().clip(Rounded).background(Brush.linearGradient(listOf(Pine, Night))),
+    ) {
+        Image(
+            androidx.compose.ui.res.painterResource(R.drawable.study_step),
+            null,
+            Modifier.align(Alignment.TopEnd).fillMaxWidth(.39f).padding(top = 10.dp, end = 5.dp),
+        )
+        Column(Modifier.padding(19.dp), verticalArrangement = Arrangement.spacedBy(9.dp)) {
+            Head("哪一步没听懂？", 23, color = PaperWhite)
+            Body("圈出原句，先看一步提示。\n明天换道题，自己试一次。", 14, Bud)
+            Row(
+                horizontalArrangement = Arrangement.spacedBy(9.dp),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                Action("拍照提问", tint = Lime, fg = Night, icon = Icons.Outlined.PhotoCamera) {
+                    vm.go(Place.CAPTURE)
                 }
+                if (unit != null) Link("用例题试试", color = PaperWhite) { preview = true }
             }
         }
-        Panel(bg = Night, pad = 17, gap = 8) {
-            Caption(
-                "${b.name}   ·   第 ${b.number(t)} 节   ·   ${t.minutes} 分钟",
-                color = Color(0xffc6ead9),
-            )
-            Head(t.title + (if (t.id == "lin1") "？" else ""), 22, color = PaperWhite)
-            Row(
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(7.dp),
-            ) {
-                Column(Modifier.weight(1.06f), verticalArrangement = Arrangement.spacedBy(9.dp)) {
-                    Body(if (t.id == "lin1") "换个条件，交点还在吗？" else t.objective, 14, Bud, lines = 4)
-                    Action(if (j.updated == 0L) "开始这一课" else "继续这节课", tint = Lime, fg = Night) {
-                        vm.lesson(t, if (preset >= 0) 0 else null, v)
+    }
+    if (preview && unit != null) {
+        val prompt = "为什么这个定积分是零，面积却不为零？"
+        AlertDialog(
+            onDismissRequest = { if (!busy) preview = false },
+            containerColor = PaperWhite,
+            title = { Head("用讲义试一次", 20) },
+            text = {
+                Column(
+                    Modifier.verticalScroll(rememberScrollState()),
+                    verticalArrangement = Arrangement.spacedBy(12.dp),
+                ) {
+                    Caption("高等数学 · ${unit.topic} · 自编讲义")
+                    Body(unit.example)
+                    Label(prompt, 17, Pine)
+                    Caption("先写自己的想法，再看提示。只把这段原文和问题存到本机。你可以在下一步修改问题。")
+                    Link("先看整章讲义") {
+                        preview = false
+                        vm.go(Place.READING, unit.id)
                     }
                 }
-                Diagram(t, v, Modifier.weight(1f), true)
-            }
-            if (t.id == "lin1")
-                Row(Modifier.fillMaxWidth().clip(Mini).background(Color.White.copy(alpha = .10f))) {
-                    listOf("相交", "平行", "重合").forEachIndexed { i, name ->
-                        val on =
-                            when (i) {
-                                0 -> v[0] != 1.0
-                                1 -> v[0] == 1.0 && v[1] != 2.0
-                                else -> v[0] == 1.0 && v[1] == 2.0
-                            }
-                        Box(
-                            Modifier.weight(1f)
-                                .heightIn(min = 46.dp)
-                                .background(
-                                    if (on) Color.White.copy(alpha = .16f) else Color.Transparent,
-                                )
-                                .semantics { selected = on }
-                                .clickable(role = androidx.compose.ui.semantics.Role.Button) {
-                                    preset = i
-                                },
-                            contentAlignment = Alignment.Center,
-                        ) {
-                            Label(name, 14, if (on) Lime else PaperWhite)
+            },
+            confirmButton = {
+                Action("从这一步开始", enabled = !busy) {
+                    busy = true
+                    val item =
+                        Entry(
+                            question = prompt,
+                            source = unit.example,
+                            course = "高等数学",
+                            anchor =
+                                Anchor(
+                                    fileLabel = "拾问 · ${Handbook.edition} / ${unit.topic} / 例题推演",
+                                ),
+                        )
+                    vm.job {
+                        try {
+                            val prior =
+                                shelf.value.real.find {
+                                    !it.protected &&
+                                        !it.hidden &&
+                                        !it.waitingForCheck &&
+                                        it.source == item.source &&
+                                        it.question == item.question &&
+                                        it.course == item.course
+                                }
+                            if (prior == null) insert(item)
+                            preview = false
+                            vm.go(Place.GUIDE, prior?.id ?: item.id)
+                        } finally {
+                            busy = false
                         }
                     }
                 }
+            },
+            dismissButton = { Link("取消") { preview = false } },
+        )
+    }
+}
+
+@Composable
+fun CourseHero(vm: StudyModel, s: Campus) {
+    val books = vm.catalog.books
+    val t =
+        s.journals.firstNotNullOfOrNull { vm.catalog.topic(it.topic) }
+            ?: (books.firstOrNull { it.id in s.joined } ?: books.first()).lessons.first()
+    val b = vm.catalog.owner(t.id)
+    val j = vm.catalog.journal(s, t)
+    val active = j.updated != 0L
+    val type = if (active) "上次的短课" else if (b.id in s.joined) "已加入" else "体验短课"
+    Panel(bg = Celery, pad = 13, gap = 6) {
+        Row(
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(7.dp),
+        ) {
+            Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(3.dp)) {
+                Caption("$type · ${b.name} · ${t.minutes} 分钟")
+                Label(t.title + if (t.id == "lin1") "？" else "", 16)
+            }
+            LightAction(if (active) "继续这节课" else "开始这一课") { vm.lesson(t) }
         }
     }
 }
 
 @Composable
-fun HomeActions(vm: StudyModel) {
+fun HomeActions(vm: StudyModel, first: Boolean) {
     val icons =
         listOf(
             Icons.Outlined.AutoStories,
-            Icons.Outlined.PhotoCamera,
+            if (first) Icons.Outlined.MicNone else Icons.Outlined.PhotoCamera,
             Icons.AutoMirrored.Outlined.Assignment,
         )
     val tones = listOf(Bud to Pine, Sand to Ochre, Lilac to Purple)
     Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(9.dp)) {
-            listOf("找课程学", "拍照提问", "考前练习").forEachIndexed { i, name ->
+            listOf("找课程学", if (first) "录课堂" else "拍照提问", "考前练习").forEachIndexed { i, name ->
                 Column(
                     Modifier.weight(1f)
                         .clip(Rounded)
@@ -249,7 +265,7 @@ fun HomeActions(vm: StudyModel) {
                         .clickable(role = androidx.compose.ui.semantics.Role.Button) {
                             when (i) {
                                 0 -> vm.home(Place.COURSES)
-                                1 -> vm.go(Place.CAPTURE)
+                                1 -> vm.go(if (first) Place.LIVE else Place.CAPTURE)
                                 else -> vm.go(Place.PAPER, "linear")
                             }
                         }
@@ -266,7 +282,14 @@ fun HomeActions(vm: StudyModel) {
             LightAction("全部工具", Modifier.weight(1f), Icons.Outlined.GridView) {
                 vm.go(Place.TOOLS)
             }
-            LightAction("录课堂", Modifier.weight(1f), Icons.Outlined.MicNone) { vm.go(Place.LIVE) }
+            if (first)
+                LightAction("导入讲义", Modifier.weight(1f), Icons.Outlined.NoteAdd) {
+                    vm.go(Place.CAPTURE)
+                }
+            else
+                LightAction("录课堂", Modifier.weight(1f), Icons.Outlined.MicNone) {
+                    vm.go(Place.LIVE)
+                }
         }
     }
 }
@@ -322,7 +345,23 @@ fun BooksPage(vm: StudyModel, shelf: Shelf) {
                     vm.lesson(t)
                 }
             }
-            if (result.isEmpty()) item { Caption("内置课程中未找到。可以试试“线程栈”或“导数”。") }
+            val readings = vm.handbook.matching(q).flatMap { it.second }
+            if (readings.isNotEmpty()) {
+                item {
+                    Section("公共资料 · ${readings.size} 章", "更多") {
+                        vm.go(Place.RESOURCES, opt = q.take(80))
+                    }
+                }
+                items(readings.take(3), key = { "reading-" + it.id }) { c ->
+                    LineItem(
+                        c.topic,
+                        Icons.AutoMirrored.Outlined.MenuBook,
+                        "自编讲义 · " + vm.handbook.parent(c.id)!!.name,
+                    ) {
+                        vm.go(Place.READING, c.id)
+                    }
+                }
+            } else if (result.isEmpty()) item { Caption("没有找到相关短课或讲义，可以换个关键词。") }
         }
         item { ProjectLink(vm, shelf) }
         item { Caption("拾问自编试学内容，待学科复核。公共课程与个人资料分开。") }
