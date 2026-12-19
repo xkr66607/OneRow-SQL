@@ -29,3 +29,10 @@ Node 网关使用内置模块。仓库不包含 DeepSeek 或 Ollama 的模型权
 - [React 与 React DOM](https://github.com/facebook/react) 和 [Zod](https://github.com/colinhacks/zod) 使用 MIT 许可。图标来自 [Lucide](https://github.com/lucide-icons/lucide)，采用 ISC 许可，部分图标保留 Feather 的 MIT 声明。
 - [PDF.js](https://github.com/mozilla/pdf.js)、[Tesseract.js 及其内核](https://github.com/naptha/tesseract.js) 使用 Apache-2.0 许可。PDF 字体、颜色配置及解码器随原目录保留各自的声明。浏览器本机识别使用上面列出的两份 traineddata。
 - 依赖版本见 [Web 锁文件](web/package-lock.json)。生产构建在“设置与隐私 → 关于拾问”提供第三方许可与资源声明。模型服务口令及厂商密钥均不包含在静态包内。
+
+### Beta 4 本机视频和转写
+
+- 普通话离线转写使用 [vosk-browser 0.0.8](https://github.com/ccoreilly/vosk-browser)（Ciaran O'Reilly，Apache-2.0）发布包中的 WebAssembly 与脚本，原文件复制到 `pack/vosk.js`。模型取自上表同一份 Vosk 中文模型，构建时转为浏览器需要的 tar.gz 目录结构，保留模型参数。相关说明和 `pack/Apache-2.0.txt` 随离线包保留。
+- 视频解封装使用 [Mediabunny 1.66.8](https://github.com/Vanilagy/mediabunny/tree/v1.66.8)，采用 MPL-2.0。上游源码可从[对应版本发布包](https://registry.npmjs.org/mediabunny/-/mediabunny-1.66.8.tgz)取得。没有改写上游源码文件。构建产物中相应代码继续遵循 MPL-2.0，全文见 `pack/mediabunny-MPL-2.0.txt`。浏览器自身提供媒体解码能力。
+- [fflate](https://github.com/101arrowz/fflate) 与 [uuid](https://github.com/uuidjs/uuid) 采用 MIT 许可，版本由 Web 锁文件固定。随站提供的组件许可汇总见 `vendor-licenses.txt`。FFmpeg 和语音合成引擎仅用于制作本机测试样本或演示，不随应用复制。
+- [自编讲义与链接目录](resources/handbook.json)中外部条目只记录标题、访问条件、查验信息和链接。链接目标的内容与商标归各权利人所有，未纳入本项目的开源许可。
