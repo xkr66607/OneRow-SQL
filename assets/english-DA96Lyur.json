@@ -1,0 +1,1602 @@
+{
+  "id": "english",
+  "title": "大学英语",
+  "aliases": [
+    "大学英语Ⅰ",
+    "大学英语一",
+    "College English I",
+    "大学英语读写",
+    "大学英语视听说"
+  ],
+  "group": "语言与学术",
+  "scope": "参照上海杉达学院《大学英语综合英语》第一学期 A 班周次，涵盖导论、七个单元和总复习。B 班对应第 1 至 5、7 单元。听说、读写、互译练习自编，不含整套词表和教材全文。",
+  "version": "sandau-i-20261222-r3",
+  "sources": [
+    {
+      "id": "schedule",
+      "title": "上海杉达学院 · 大学英语综合英语教学大纲",
+      "url": "https://jwc.sandau.edu.cn/_upload/article/files/d3/6b/b686d2ad434fb3a8e28fc6a379ad/68ec8829-116e-42eb-b45b-d151d82dfa01.pdf#page=53",
+      "proof": "PDF 第 51、53、55、57 页。第一学期 A 班第 1 至 7 单元，B 班第 1 至 5 和第 7 单元。第 16 周复习。按教学主题编写，具体学年和个人班级需另核。",
+      "rights": "仅供核对目录或教学事实，可跳转原站阅读。未获全文分发授权，不随应用提供第三方原件。",
+      "checked": "2026-12-22"
+    },
+    {
+      "id": "s1",
+      "title": "防灾科技学院大学英语Ⅰ教学大纲",
+      "url": "https://wyxy.cidp.edu.cn/info/1058/2346.htm",
+      "proof": "早期范围参考。公开索引显示 2018 年课程 150595 设六个单元。2026 年 12 月 22 日原地址返回 404，不用于当前学期覆盖计数。",
+      "rights": "仅供核对目录或教学事实，可跳转原站阅读。未获全文分发授权，不随应用提供第三方原件。",
+      "checked": "2026-12-22"
+    },
+    {
+      "id": "s2",
+      "title": "湖南工商大学《大学英语》（一）教学大纲",
+      "url": "https://en.hutb.edu.cn/bkjy/ggyyx/content_48533",
+      "proof": "对照大学英语第一学期的听读理解、日常口语及双向翻译目标。两校语速和词汇目标不同。",
+      "rights": "仅供核对目录或教学事实，可跳转原站阅读。未获全文分发授权，不随应用提供第三方原件。",
+      "checked": "2026-12-21"
+    },
+    {
+      "id": "s3",
+      "title": "Cambridge Dictionary · now (that)",
+      "url": "https://dictionary.cambridge.org/dictionary/english/now-that",
+      "proof": "交叉核对该词组在解释新情况时的用法。原大纲第二单元的从句分类不直接用作判分依据。",
+      "rights": "仅供核对目录或教学事实，可跳转原站阅读。未获全文分发授权，不随应用提供第三方原件。",
+      "checked": "2026-12-21"
+    }
+  ],
+  "books": [
+    {
+      "id": "integrated",
+      "title": "21世纪大学英语读写教程 · 第 1 册",
+      "authors": "翟象俊",
+      "publisher": "复旦大学出版社",
+      "edition": "第三版 · 2014 年 · 学生用书",
+      "isbn": "",
+      "source": "schedule"
+    },
+    {
+      "id": "main",
+      "title": "大学英语Ⅰ课程教学大纲",
+      "authors": "防灾科技学院外语系",
+      "publisher": "防灾科技学院",
+      "edition": "课程 150595 · 2017 年 3 月修订",
+      "isbn": "",
+      "source": "s1"
+    }
+  ],
+  "hours": 64,
+  "objectives": "听懂含数字与更正的短通知，用英语澄清、转述和举例。读懂短文的主题与支撑句，能写连贯段落和完成短篇互译。",
+  "prerequisite": "高中英语基础。听力需设备有可用英语语音，无语音时可看原文练阅读。",
+  "chapters": [
+    {
+      "id": "0",
+      "title": "导论 · 先测听懂了多少",
+      "summary": "用一次校园改课通知分清听辨、理解和表达，留下能复查的起点。",
+      "book": "integrated",
+      "lessons": [
+        {
+          "id": "0.1",
+          "title": "听、记、复述与自查",
+          "elective": false,
+          "prereq": [],
+          "question": "一听见第一个时间就确定答案，会漏掉什么？",
+          "concept": "听通知时先开三栏记录时间、地点和行动。遇到 but、instead 或 actually 标出更正。听后用自己的话复述最后有效的信息。",
+          "conditions": "只听到一半时先保留空白，第二遍专听漏项。主动展开原文后应当作阅读练习，不能据此认定裸听表现。",
+          "example": "The talk was set for noon, but it will start at two. 先记 noon，再因 but 和将来时改为 2 p.m.，最后说 The talk starts at two this afternoon.",
+          "trap": "把 was set for 当作实际发生会误读计划。找出后文是否出现改动，区分过去安排和当前安排。",
+          "training": {
+            "question": "Listen. What should the group do before the tour?",
+            "listen": "We first asked everyone to wait outside the hall. There is a change. Please get a badge at the front desk before you join the tour at the main gate.",
+            "correct": 0,
+            "options": [
+              "Pick up a badge at the desk.",
+              "Wait outside the hall together before going in.",
+              "Take the bus straight to the main gate."
+            ],
+            "feedback": [
+              "通知最后要求先在服务台领证，再前往大门。",
+              "礼堂门口是原计划。",
+              "没有要求乘车。"
+            ],
+            "explain": "通知最后要求先在服务台领证，再前往大门。"
+          },
+          "transfer": {
+            "question": "用两句英文把“今天不交纸质版，今晚八点前上传”转告同组同学。",
+            "speak": true,
+            "explain": "We do not need to hand in a paper copy today. Please upload the file by eight this evening.",
+            "rubric": [
+              "说明取消纸质版",
+              "准确保留截止时间和动作"
+            ]
+          }
+        }
+      ],
+      "challenge": {
+        "question": "给刚进群的同学用英语转告日期从周一改到周三、房间仍为 305，最后请他确认。",
+        "speak": true,
+        "explain": "Our meeting has moved from Monday to Wednesday. We are still in Room three oh five. Could you confirm that you can make it?",
+        "rubric": [
+          "区分改动项和保留项",
+          "向听者提出明确确认请求"
+        ]
+      }
+    },
+    {
+      "id": "1",
+      "title": "学得好的同学怎样安排校园生活",
+      "summary": "从社团通知中提取人数，读懂学习方法，写一个用实例支持观点的段落。",
+      "book": "integrated",
+      "lessons": [
+        {
+          "id": "1.1",
+          "title": "听辨人数与社团报名",
+          "elective": false,
+          "prereq": [],
+          "question": "fifteen 和 fifty 都听见了，哪个才是剩余名额？",
+          "concept": "基数词回答 how many。-teen 末尾常能听见鼻音，-ty 往往较短。把数字和 seats、members 等名词配成一组，再判断是总数还是余量。",
+          "conditions": "语流中的重音会变化，不能只凭重音。听不清可用 Do you mean fifteen, one five? 逐位澄清。",
+          "example": "We have fifty seats. Thirty-five are taken. 先记总数 50，再扣 35，剩 15。向同学复述为 Fifteen places are still open.",
+          "trap": "只写 fifty 会误把容量当作剩余量。留意 already、left 和 still available 对应的状态。",
+          "training": {
+            "question": "How many students can still join the photo walk?",
+            "listen": "Our photo walk can take forty-three students. Thirteen people have already signed up. Everyone else can register after lunch.",
+            "correct": 0,
+            "options": [
+              "30",
+              "13",
+              "43"
+            ],
+            "feedback": [
+              "43 个位置减去 13 个已报名，尚有 30 个。",
+              "13 是已经报名的人数。",
+              "43 是容量。"
+            ],
+            "explain": "43 个位置减去 13 个已报名，尚有 30 个。"
+          },
+          "transfer": {
+            "question": "询问英语社是否还有 14 个名额，再用逐位读数确认 14。",
+            "speak": true,
+            "explain": "Are there fourteen places left in the English club? I mean one four, not forty. 也可问“Do you still have fourteen spots available?”，但仍需逐位确认，避免把 fourteen 听成 forty。",
+            "rubric": [
+              "问清英语社剩余名额能否容纳 14 人，places left 或 spots available 等表达均可",
+              "先说 fourteen，再逐位说 one four。听者应能把 14 和 40 分开"
+            ]
+          },
+          "tasks": [
+            {
+              "question": "听第二条短讯，写下新生实际要带的两样东西。",
+              "listen": "Welcome to the drama club. We have notebooks for everyone, but you need to bring your student card and a pen for registration.",
+              "explain": "A student card and a pen. The club will provide notebooks.",
+              "rubric": [
+                "区分本人携带和现场提供",
+                "写全两件物品"
+              ]
+            }
+          ]
+        },
+        {
+          "id": "1.2",
+          "title": "略读、构词和漏掉的线索",
+          "elective": false,
+          "prereq": [
+            "1.1"
+          ],
+          "question": "Many errors went unnoticed. 谁漏看了错误？",
+          "concept": "go 与部分过去分词连用表示进入或保持某状态。went unnoticed 意为未被注意，并未指明观察者。improve 加 -ment 得 improvement，organize 可变为 organization。",
+          "conditions": "略读先找反复出现的概念和转折，再查构词是否与句法位置匹配。while doing 省略主语时，动作主体通常与主句一致。",
+          "example": "While checking her work, Ada found three errors. Two others went unnoticed. 核对动作由 Ada 完成。后句提醒检查还不充分，全文核心是检查的局限。",
+          "trap": "While checking the list, two errors went unnoticed. 字面主语像是错误在检查。可改为 While I was checking the list, I missed two errors.",
+          "training": {
+            "question": "A student added a checklist, thus reducing the number of missed tasks. What does thus reducing express?",
+            "correct": 2,
+            "options": [
+              "An unrelated contrast.",
+              "An earlier habit.",
+              "A result of the change."
+            ],
+            "feedback": [
+              "没有转折标记。",
+              "结果发生在加入清单之后。",
+              "thus 引出使用清单后的结果。"
+            ],
+            "explain": "thus 引出使用清单后的结果。"
+          },
+          "transfer": {
+            "question": "翻译“开会时，有两个问题没人回答”，使用 go 的过去式。",
+            "explain": "Two questions went unanswered during the meeting. 这里 unanswered 描述没有得到回答的状态。",
+            "rubric": [
+              "主语与数量正确",
+              "went unanswered 搭配自然"
+            ]
+          }
+        },
+        {
+          "id": "1.3",
+          "title": "写清主题句与支持例子",
+          "elective": false,
+          "prereq": [
+            "1.2"
+          ],
+          "question": "同一段里列出食堂、闹钟和图书馆，读者能猜到主题吗？",
+          "concept": "主题句要说明对象和要说的那一点。支持句提供动作、具体情境或可观察的结果。so that 后接从句，可以表达目的。",
+          "conditions": "先确定中心，再为每一句问“这怎样支持主题”。具体细节应给读者信息，不能靠重复主题凑长度。",
+          "example": "A short plan keeps me focused. I list two questions before class so that I can listen for the answers. 第一层给观点，第二层给操作和目的。",
+          "trap": "The library is big. I like apples. 两句各自成立，合在一起没有清楚的论证关系。补上与学习计划有关的行动。",
+          "training": {
+            "question": "Choose a supporting detail for “An early start saves me time.”",
+            "correct": 2,
+            "options": [
+              "The sky is often blue when I leave the dormitory.",
+              "My roommate keeps a bicycle near the front door.",
+              "I catch the first bus and avoid the long queue."
+            ],
+            "feedback": [
+              "天气没有指向节省时间。",
+              "缺少自行车与通勤的关联。",
+              "首班车和避开队伍具体解释了怎样节省时间。"
+            ],
+            "explain": "首班车和避开队伍具体解释了怎样节省时间。"
+          },
+          "transfer": {
+            "question": "用约 50 个英文词写一段“我怎样复习”，至少一处用 so that。",
+            "explain": "A short review helps me find weak points. After class, I close my notes and draw a map from memory. Then I compare it with the original so that I can spot missing links. Before dinner, I try to explain one of those links to my roommate.",
+            "rubric": [
+              "有明确主题和具体情境",
+              "支持句与主题一致且目的从句完整"
+            ]
+          }
+        }
+      ],
+      "challenge": {
+        "question": "新生只有三十分钟来体验社团。用英语安排两项活动，交代各自时长和一个理由。",
+        "speak": true,
+        "explain": "Spend ten minutes meeting our volunteers. Then join a twenty-minute practice session. You will see what we do before you sign up.",
+        "rubric": [
+          "两项时长合计三十分钟",
+          "行动有先后且给出理由"
+        ]
+      }
+    },
+    {
+      "id": "2",
+      "title": "在对话里给别人留位置",
+      "summary": "听懂发言顺序，练习接话、追问和解释，写出清楚的逻辑关系。",
+      "book": "integrated",
+      "lessons": [
+        {
+          "id": "2.1",
+          "title": "听辨次序和家庭活动",
+          "elective": false,
+          "prereq": [],
+          "question": "the third 和 three 在安排表里有什么差别？",
+          "concept": "序数词给出位置，基数词给出数量。first、second、third 形态特殊，fifth 和 twelfth 也要单独练。先判断听到的是日期、排序还是总数。",
+          "conditions": "名次与轮次经常同时出现。记录“第几轮的第几位”时给每个数字加上轮次或人名。",
+          "example": "In the second round, Mei will speak third. 记为第二轮、第三位发言。若只写 2 或 3，无法准确提醒 Mei。",
+          "trap": "the third family 表示排在第三的一家。three families 表示三家，未说明任何顺序。",
+          "training": {
+            "question": "Who speaks immediately after the second speaker?",
+            "listen": "At our family event, the host will speak first. My aunt will speak second, and our youngest cousin will go third. The family doctor will close the event.",
+            "correct": 1,
+            "options": [
+              "The host.",
+              "The youngest cousin.",
+              "The family doctor."
+            ],
+            "feedback": [
+              "主持人开场，列在第一。",
+              "第二位后面是第三位，即最小的表亲。",
+              "医生是最后一位。"
+            ],
+            "explain": "第二位后面是第三位，即最小的表亲。"
+          },
+          "transfer": {
+            "question": "用序数词说清家人聚会先看照片、再做饭、最后互发祝福。",
+            "speak": true,
+            "explain": "First, we look at old photos. Second, we cook together. Third, we share our wishes for the year ahead.",
+            "rubric": [
+              "三项活动完整",
+              "顺序表达自然"
+            ]
+          }
+        },
+        {
+          "id": "2.2",
+          "title": "抓主题与让步表达",
+          "elective": false,
+          "prereq": [
+            "2.1"
+          ],
+          "question": "Whatever the topic, she listens. 到底是谁在听？",
+          "concept": "whatever 可引导让步成分，表示无论什么。whoever 则指无论谁。先摘出主句，再看前面让步成分怎样限制或放宽条件。",
+          "conditions": "no wonder 用来表示结果并不意外。now that 通常给出已经成立的背景或原因，不能一律翻成“尽管”。patient 到 patience 是形容词变名词的例子。",
+          "example": "Whatever we discuss, my sister asks a follow-up question. No wonder people feel heard. 具体行为支撑了后面的判断，主旨是倾听习惯。",
+          "trap": "Whoever the topic is 用于一般话题时把物当成人。改用 Whatever the topic is，若谈人则可用 Whoever speaks first。",
+          "training": {
+            "question": "Which connector fits “___ we have more time, let's hear from everyone” to state a new reason?",
+            "correct": 1,
+            "options": [
+              "Whatever",
+              "Now that",
+              "Although"
+            ],
+            "feedback": [
+              "whatever 无法直接连接这里的原因。",
+              "已具备更多时间是听取所有意见的理由。",
+              "although 引入反预期关系。"
+            ],
+            "explain": "已具备更多时间是听取所有意见的理由。"
+          },
+          "transfer": {
+            "question": "把“无论谁先发言，都请认真听”译成英文，再写一句话，用 patient 的名词形式表达“耐心”。",
+            "explain": "Whoever speaks first, please listen carefully. Good listening takes patience. 开头也可以说“No matter who speaks first”。第二句需要表示“耐心”的 patience，不能用表示“病人”的 patient。",
+            "rubric": [
+              "保留“无论谁”的让步关系，whoever 与 no matter who 都可用",
+              "准确表达认真倾听，并另用 patience 写出完整句子"
+            ]
+          }
+        },
+        {
+          "id": "2.3",
+          "title": "用连接词呈现真正的关系",
+          "elective": false,
+          "prereq": [
+            "2.2"
+          ],
+          "question": "想说明家庭群聊天既方便又会误解，应该选 therefore 吗？",
+          "concept": "therefore 引出结果，however 引出转折，for example 补充实例。such as 后接与前面类别匹配的例子。",
+          "conditions": "连接词只能标示已有逻辑。写完要检查前后是否真有因果，再处理标点，避免两个完整句只用逗号连接。",
+          "example": "A message is quick. However, it can hide the speaker's tone. A short reply such as “Fine” may sound cold. 后两句分别给限制和例子。",
+          "trap": "A reply is short. Therefore it is rude. 短不等于粗鲁，缺语境。改成 It may sound rude if the reader expects a detailed answer.",
+          "training": {
+            "question": "“I was abroad, ___ I joined the dinner by video.” 若表达出国导致改用视频，填哪项？",
+            "correct": 0,
+            "options": [
+              "so",
+              "unless",
+              "but"
+            ],
+            "feedback": [
+              "so 表示前面情况引出的做法。",
+              "unless 表示例外条件。",
+              "but 可引出反差，和题设因果不符。"
+            ],
+            "explain": "so 表示前面情况引出的做法。"
+          },
+          "transfer": {
+            "question": "写三句英文说明一次家庭交流如何改进，用 such as 举例并指出限制。",
+            "explain": "We now ask about small details, such as the songs we heard on the bus. These questions help us start a conversation. However, we wait when someone needs a quiet evening.",
+            "rubric": [
+              "例子属于前文类别",
+              "说明改善原因和使用边界"
+            ]
+          }
+        }
+      ],
+      "challenge": {
+        "question": "同学说 “I miss our family dinners.” 先复述感受，再问一个不带预设的问题，最后给出可选建议。",
+        "speak": true,
+        "explain": "It sounds as if you miss having everyone together. What did you enjoy most about those dinners? If you like, we could cook together on Friday.",
+        "rubric": [
+          "回应对方原话",
+          "开放追问",
+          "建议尊重选择"
+        ]
+      }
+    },
+    {
+      "id": "3",
+      "title": "音乐、技术与坚持",
+      "summary": "在数字生活中核对百分比，用能观察到的细节描写一项特长。",
+      "book": "integrated",
+      "lessons": [
+        {
+          "id": "3.1",
+          "title": "听清百分比和比较对象",
+          "elective": false,
+          "prereq": [],
+          "question": "听到 twenty percent 后，还需记哪一个名词？",
+          "concept": "percent 表示每一百份中的份额。数字常与 of 后面的群体配对。from A to B 表示起止水平，by C 描述变化量。",
+          "conditions": "比较百分比必须注明分母。40% 到 50% 相差 10 个百分点，相对原水平增加 25%。区分问到的是哪一个量。",
+          "example": "Out of fifty users, twenty percent turned on captions. 先锁定 fifty users 作分母，再用 50 × 0.20 得到 10 人。",
+          "trap": "把活动人数增加十人说成增加百分之十，需要知道原有多少人。缺少基数就只报人数。",
+          "training": {
+            "question": "What proportion of the evening group uses voice messages?",
+            "listen": "In our morning group, forty percent of students send voice messages. In the evening group, the figure is sixty percent. Both groups use the same chat app.",
+            "correct": 0,
+            "options": [
+              "60%",
+              "16%",
+              "40%"
+            ],
+            "feedback": [
+              "录音后半句明确说 evening group 对应 sixty percent。",
+              "sixteen 与 sixty 尾音不同。",
+              "40% 对应早间组。"
+            ],
+            "explain": "录音后半句明确说 evening group 对应 sixty percent。"
+          },
+          "transfer": {
+            "question": "某聊天群 80 名受访者中 20 人关闭通知，用英语分别报告人数与百分比。",
+            "speak": true,
+            "explain": "Twenty of the eighty respondents turned off notifications. That is twenty-five percent of the people surveyed.",
+            "rubric": [
+              "20/80 换算正确",
+              "只描述受访者范围"
+            ]
+          },
+          "tasks": [
+            {
+              "question": "听社团报告，写一句英文概述其中使用字幕的人数和分母。",
+              "listen": "Our music club has fifty members. Thirty of them watched the recording, and half of those viewers turned on captions.",
+              "explain": "Fifteen of the thirty people who watched the recording used captions. 核对时看 half of those viewers 中的 viewers。分母是 30 名观看者，不能按社团 50 名成员的一半写成 25 人。",
+              "rubric": [
+                "用一句英文说明开启字幕的是观看者中的一部分",
+                "写明 15 人和 30 名观看者，不能只写一半"
+              ]
+            }
+          ]
+        },
+        {
+          "id": "3.2",
+          "title": "找出关键细节与起始时刻",
+          "elective": false,
+          "prereq": [
+            "3.1"
+          ],
+          "question": "She did not sing until the lights went out. 她到底唱了没有？",
+          "concept": "not ... until 常说明某动作到某时才发生。把时间点画成线，标出此前没有发生的动作。比较时 as ... as 表示同一程度，比较级加 than 标出对照方。",
+          "conditions": "判断人物特点要看哪些细节支持它。not until 放句首时主句助动词前置，时间从句仍用陈述语序。",
+          "example": "Jo did not record a song until March. By May, she could sing as clearly as her coach. 前句交代起点，第二句比较清晰度，不能推出所有技巧都达到教练水平。",
+          "trap": "Not until did March arrive she recorded. 倒装放错了分句。改作 Not until March did she record a song，主句动词用原形。",
+          "training": {
+            "question": "Read “Bo slowed each line down. He repeated the hardest line ten times.” Which detail most directly supports persistence?",
+            "correct": 2,
+            "options": [
+              "Bo was already an experienced singer.",
+              "The line was the hardest one.",
+              "He repeated the line ten times."
+            ],
+            "feedback": [
+              "这不是文中提供的细节。",
+              "任务难度本身不能说明坚持。",
+              "重复练习的次数直接支撑判断。"
+            ],
+            "explain": "重复练习的次数直接支撑判断。"
+          },
+          "transfer": {
+            "question": "用正常语序和句首倒装两种方式表达“直到周五她才发布音频”。",
+            "explain": "She did not post the audio until Friday. Not until Friday did she post the audio.",
+            "rubric": [
+              "两句均保留时间限制",
+              "倒装句主句使用 did 加原形"
+            ]
+          }
+        },
+        {
+          "id": "3.3",
+          "title": "用细节写人物特长",
+          "elective": false,
+          "prereq": [
+            "3.2"
+          ],
+          "question": "“He is talented”能让读者看出特殊之处吗？",
+          "concept": "人物段落先选一个能观察的能力，再用具体动作、困难与结果支撑。中文里省掉的主语、时态和比较基准，译到英文要明确。",
+          "conditions": "不替人物编造经历。写真实人物先核实细节，写假设练习则明确虚构，避免把某种经历说成成功的唯一原因。",
+          "example": "Kai can tune a guitar by ear. In the noisy hall, he checked each string against one steady note. 两句从能力走到检验能力的情境。",
+          "trap": "He is great because he is excellent. 同义反复没有让读者获得新信息。改写为一次具体演奏中的选择。",
+          "training": {
+            "question": "Which revision best replaces “She played well” with an observable action?",
+            "correct": 0,
+            "options": [
+              "She kept the beat when the speakers failed.",
+              "She was the most talented musician in the entire town.",
+              "She gave a wonderful performance on a difficult evening."
+            ],
+            "feedback": [
+              "设备故障时保持节拍给出可观察的表现。",
+              "最高级需要全镇的比较依据。",
+              "仍是笼统评价。"
+            ],
+            "explain": "设备故障时保持节拍给出可观察的表现。"
+          },
+          "transfer": {
+            "question": "用约 90 至 110 个英文词写虚构同伴的一项音乐能力，写到一个困难和一次具体响应。",
+            "explain": "Rui can turn an ordinary sound into a rhythm for our band. One rainy afternoon, our drummer missed the bus and the audience was already waiting. Rui listened to the drops hitting the window. She tapped a steady pattern on a wooden box and asked us to follow her. When the rain grew louder, she slowed the pattern down so that everyone could hear the first beat. By the time the drummer arrived, we had finished our opening song. He joined her for the second one without stopping the music.",
+            "rubric": [
+              "主题集中于一项能力",
+              "困难、反应、结果连贯",
+              "用词和过去时基本准确"
+            ]
+          }
+        }
+      ],
+      "challenge": {
+        "speak": true,
+        "question": "用英语转述。社团 60 人，实际看直播的 40 人中有一半发了弹幕。避免把比例错算成全社团的一半。",
+        "explain": "Forty of sixty members watched the live show. Half of the viewers, or twenty people, posted comments. The percentage refers to viewers.",
+        "rubric": [
+          "说清实际观众和社团总人数",
+          "正确给出人数和分母"
+        ]
+      }
+    },
+    {
+      "id": "4",
+      "title": "看见劳动与终身学习",
+      "summary": "在课堂与工作故事里辨认分数、从上下文猜词，并准确写出未曾发生的可能性。",
+      "book": "integrated",
+      "lessons": [
+        {
+          "id": "4.1",
+          "title": "分数听辨与继续教育",
+          "elective": false,
+          "prereq": [],
+          "question": "one third 和 one in three 都是什么意思？",
+          "concept": "读分数时分子用基数词，分母常用序数词，分子大于一时分母通常用复数。one half、three quarters 是常见形式。",
+          "conditions": "先圈出整体，再判断分数修饰的是全体、出席者还是某组。分数作主语时还要根据 of 后的名词选择谓语。",
+          "example": "Three quarters of the twenty learners are adults. 把 twenty learners 分成四份，每份五人，取三份得十五人。",
+          "trap": "Two third 少了复数标志。另一个陷阱是听到 three quarters 就写三人，忽略整体人数。",
+          "training": {
+            "question": "How many people in the workshop are returning learners?",
+            "listen": "Twenty-four people joined our weekend workshop. Half of them took the same course last spring. The others are here for the first time.",
+            "correct": 2,
+            "options": [
+              "Sixteen.",
+              "Eight.",
+              "Twelve."
+            ],
+            "feedback": [
+              "16 是三分之二，录音没有这样说。",
+              "八人是三分之一。",
+              "24 人的一半为 12 人。"
+            ],
+            "explain": "24 人的一半为 12 人。"
+          },
+          "transfer": {
+            "question": "课程 36 人中三分之一只上晚课，向老师用英语同时报告比例和人数。",
+            "speak": true,
+            "explain": "One third of the thirty-six learners attend evening classes only. That means twelve people.",
+            "rubric": [
+              "分数读法和人数换算正确",
+              "保留 only 的限制"
+            ]
+          }
+        },
+        {
+          "id": "4.2",
+          "title": "猜词、否定倒装和过去反事实",
+          "elective": false,
+          "prereq": [
+            "4.1"
+          ],
+          "question": "If she had stayed at home, she would have missed the class. 她真的缺课了吗？",
+          "concept": "过去反事实通常用 If 加 had done，主句用 would 或 could 加 have done。Never、Rarely 等否定意味的副词前置，主句常部分倒装。",
+          "conditions": "先凭上下文区分真实叙述与假设。-ful 常表示富有某特征，-less 常表示缺少，-ed 形容词可描述感受或状态。",
+          "example": "The careful worker checked each label twice. Never had she lost a coat. checked twice 帮助推断 careful 表示细心。假设 If she had rushed, she might have made a mistake 只说一种可能。",
+          "trap": "If she would have rushed 混用了标准课堂练习的主句与条件结构。改为 If she had rushed。也别把 might have 当成已证实发生。",
+          "training": {
+            "question": "Choose the standard form after “Rarely”.",
+            "correct": 0,
+            "options": [
+              "Rarely did the tutor miss a class.",
+              "Rarely did the tutor missed a class.",
+              "Rarely the tutor did miss a class."
+            ],
+            "feedback": [
+              "否定副词前置，did 在主语前，后用动词原形。",
+              "did 后需用 miss。",
+              "主句没有按题意倒装。"
+            ],
+            "explain": "否定副词前置，did 在主语前，后用动词原形。"
+          },
+          "transfer": {
+            "question": "翻译“要是昨晚我没设闹钟，今天早上可能就错过了课”，保持不确定语气。",
+            "explain": "If I had not set an alarm last night, I might have missed class this morning. 也可写 Had I not set an alarm last night, I could have missed class this morning. 两句都只说可能错过。改成 would have missed 就把结果说得更肯定了。",
+            "rubric": [
+              "把昨晚设闹钟写成相反的假设。If I hadn't set 等缩写和 Had I not set 等倒装都可以",
+              "用 might have missed 或 could have missed 等保留过去的可能性，交代今天早上的结果"
+            ]
+          }
+        },
+        {
+          "id": "4.3",
+          "title": "人物外貌怎样进入叙事",
+          "elective": false,
+          "prereq": [
+            "4.2"
+          ],
+          "question": "人物描写写到哪一步容易变成刻板判断？",
+          "concept": "形容外观可以从可核对的衣着、神态、动作中选择两三处细节。把这些细节置于一个场景，使它们服务人物活动。",
+          "conditions": "不要从衣着推断收入、品格或能力。描写真实人物时尊重其意愿，删去不必要的识别信息。",
+          "example": "Her blue sleeves were rolled above her wrists. A pencil rested behind her ear as she sorted the labels. 写出位置和动作，无须判断人物出身。",
+          "trap": "His worn jacket proved he was careless. 夹克磨损可能有许多原因。保留可观察细节，再用真实动作支撑评价。",
+          "training": {
+            "question": "Which line combines appearance with a relevant action?",
+            "correct": 1,
+            "options": [
+              "His worn jacket made him look like a complete failure.",
+              "She tied back her hair before leaning over the loom.",
+              "She must have been rich to dress so neatly."
+            ],
+            "feedback": [
+              "这是给人贴标签。",
+              "动作和外貌都能观察，且与工作关联。",
+              "财富不是由外观直接得出的事实。"
+            ],
+            "explain": "动作和外貌都能观察，且与工作关联。"
+          },
+          "transfer": {
+            "question": "用两三句英文描写在夜校修理收音机的虚构学员，避免直接评价聪明与否。",
+            "explain": "A pair of round glasses rested low on his nose. He held a small lamp above the radio and traced a wire with one finger.",
+            "rubric": [
+              "至少两个具体细节",
+              "动作与修理场景一致且无武断评价"
+            ]
+          }
+        }
+      ],
+      "challenge": {
+        "question": "夜校老师让三分之二的学员先练习，其余人观察。用英文说明分工，再提一个交换角色的建议。",
+        "speak": true,
+        "explain": "Two thirds of the class will try the task first. The other third will observe. Could we switch roles after ten minutes?",
+        "rubric": [
+          "分数与分工对应",
+          "提出具体交换方案"
+        ]
+      }
+    },
+    {
+      "id": "5",
+      "title": "协商、成功与幸福感",
+      "summary": "把方案中的小数听清，用意群读长句，让一封邮件回应双方真正关心的问题。",
+      "book": "integrated",
+      "lessons": [
+        {
+          "id": "5.1",
+          "title": "听小数与描述进步",
+          "elective": false,
+          "prereq": [],
+          "question": "two point zero five 和 two point five 差在哪里？",
+          "concept": "小数点读作 point，小数部分一般逐位念。记录数字时将单位、起点和终点一起写下，尤其注意零所在的位置。",
+          "conditions": "时长的小数是十进制。1.5 hours 表示一小时三十分，不能机械读成一小时五十分。询问进步时要先约定成功的标准。",
+          "example": "Training fell from 2.5 hours to 2.05 hours. 2.5 − 2.05 = 0.45，小数小时换成分钟要乘六十，减少 27 分钟。",
+          "trap": "把 2.05 当成两小时五分混淆单位。0.05 × 60 为三分钟，合计两小时三分。",
+          "training": {
+            "question": "How long is each new session in minutes?",
+            "listen": "Our study sessions used to last zero point seven five hours. After a vote, we agreed to make each one last one point two five hours, including a short break.",
+            "correct": 1,
+            "options": [
+              "45",
+              "75",
+              "90"
+            ],
+            "feedback": [
+              "45 分钟对应原先的 0.75 小时。",
+              "1.25 小时等于 60 加 15 分钟。",
+              "1.25 小时中的 0.25 不能当成半小时。"
+            ],
+            "explain": "1.25 小时等于 60 加 15 分钟。"
+          },
+          "transfer": {
+            "question": "同伴把每次步行从 1.2 公里增加到 1.8 公里，报告增量并问他感觉如何。",
+            "speak": true,
+            "explain": "You now walk one point eight kilometers instead of one point two. That is an extra zero point six kilometers. How does it feel?",
+            "rubric": [
+              "小数与单位准确",
+              "区分距离变化和个人感受"
+            ]
+          }
+        },
+        {
+          "id": "5.2",
+          "title": "意群、感叹与表语从句",
+          "elective": false,
+          "prereq": [
+            "5.1"
+          ],
+          "question": "“The challenge is that ...” 后面为什么还要一个完整句子？",
+          "concept": "表语从句放在系动词后，说明主语的具体内容。阅读长句先以主干、从句和附加成分为单位断开。What 引导的感叹常带名词组，How 常修饰形容词或副词。",
+          "conditions": "否定前缀有固定搭配，如 unfair、inaccurate、impossible、illegal。遇生词先借语境判断，再核实固定形式，不要随意加 un-。",
+          "example": "The problem is / that both teams / need the hall at noon. 冲突是双方同一时间要用礼堂。可感叹 What a difficult choice! 或 How difficult this choice is!",
+          "trap": "How a useful idea! 把两种结构拼在一起。改为 What a useful idea! 或 How useful this idea is!",
+          "training": {
+            "question": "Which sentence explains a specific problem with a clause after is?",
+            "correct": 2,
+            "options": [
+              "What a large hall they booked for our small class!",
+              "The hall is empty this morning.",
+              "The problem is that we need two rooms."
+            ],
+            "feedback": [
+              "本句是感叹，没有题设结构。",
+              "empty 是形容词。",
+              "that 引出从句，具体说明问题。"
+            ],
+            "explain": "that 引出从句，具体说明问题。"
+          },
+          "transfer": {
+            "question": "用英文翻译“事实是日程安排不公平。多遗憾呀！”并写出 fair 的否定形式。",
+            "explain": "The fact is that the schedule is unfair. What a pity! The usual opposite of fair here is unfair.",
+            "rubric": [
+              "表语从句结构成立",
+              "否定词和感叹表达准确"
+            ]
+          }
+        },
+        {
+          "id": "5.3",
+          "title": "写一封可执行的协商邮件",
+          "elective": false,
+          "prereq": [
+            "5.2"
+          ],
+          "question": "只写 I disagree，收件人下一步能做什么？",
+          "concept": "情景写作先确认对象、目的和限制，再给出收件人能执行的请求。协商时说明共同目标和可调整的部分，给对方回话的机会。",
+          "conditions": "日期、时长和交付物要自洽。语气随收件人关系变化，不能为了礼貌省掉核心请求。",
+          "example": "We both need a quiet room. Could your group use it before four and ours after four? Please let me know by noon. 共同需要、分时建议、回复时限各占一句。",
+          "trap": "Reply immediately or lose the room. 缺少决定权限和替代方案。给出理由并把回复时限写明确。",
+          "training": {
+            "question": "Which ending best helps a partner choose a meeting time?",
+            "correct": 0,
+            "options": [
+              "Would Tuesday at four or Wednesday at five work for you?",
+              "Most afternoons should work, except on days when I have other plans.",
+              "You never answer my messages about our meetings."
+            ],
+            "feedback": [
+              "可直接选择，或据此提出其他安排。",
+              "可用时段不清楚。",
+              "指责没有给出行动选项。"
+            ],
+            "explain": "可直接选择，或据此提出其他安排。"
+          },
+          "transfer": {
+            "question": "写一封 60 至 80 词的英文短邮。周六活动原定上午九点，队友要考试，提议改到十四点并要求周四前回复。",
+            "explain": "Hi Tao, I heard that you have an exam on Saturday morning. We need everyone for the rehearsal, so could we move it from nine in the morning to two in the afternoon? I can check whether the room is free. Please let me know before Thursday so that I can confirm the booking. Good luck with your exam! Best, Yun",
+            "rubric": [
+              "时间和回复期限对应原要求",
+              "说明改期理由及下一步",
+              "语气得体可直接回复"
+            ]
+          }
+        }
+      ],
+      "challenge": {
+        "question": "你的社团希望每周练三小时，队友只能来两小时。用英语提出方案并询问意见。",
+        "speak": true,
+        "explain": "Could we spend two hours together and practice for one more hour on our own? We could exchange recordings afterwards. Would that work for you?",
+        "rubric": [
+          "识别双方时间约束",
+          "方案兼顾合练与独练且邀请反馈"
+        ]
+      }
+    },
+    {
+      "id": "6",
+      "title": "标签、家庭与独立判断",
+      "summary": "听清钟点，分析观点和例子怎样配合，在概述中保留原作者的边界。",
+      "book": "integrated",
+      "lessons": [
+        {
+          "id": "6.1",
+          "title": "约定钟点与家庭沟通",
+          "elective": false,
+          "prereq": [],
+          "question": "a quarter to seven 和 a quarter past seven 相差多少分钟？",
+          "concept": "past 从当前整点往后加，to 从下一个整点往前减。a quarter 是十五分钟，half past 是三十分钟。记录时同时标记上午、下午和日期。",
+          "conditions": "跨时区通话还要确认是哪一方的当地时间。听到 pushed back 或 brought forward 先找最终钟点，再约对方复述。",
+          "example": "a quarter to seven p.m. 是 18:45，a quarter past seven p.m. 是 19:15。后者比前者晚 30 分钟，均不能写成 7.15 hours。",
+          "trap": "half past six 是六点半，不是五点半。检查 past 后面的钟点，必要时改用 six thirty 确认。",
+          "training": {
+            "question": "When will the family call begin in the speaker's local time?",
+            "listen": "We usually start our family call at eight in the evening. This Sunday, let's begin a quarter to eight instead. I mean my local time, so please check your clock.",
+            "correct": 0,
+            "options": [
+              "7:45 p.m.",
+              "8:15 p.m.",
+              "8:45 p.m."
+            ],
+            "feedback": [
+              "a quarter to eight 是晚上七点四十五。",
+              "这是 a quarter past eight。",
+              "这是 a quarter to nine。"
+            ],
+            "explain": "a quarter to eight 是晚上七点四十五。"
+          },
+          "transfer": {
+            "question": "约家人周日当地时间下午五点半视频，询问对方所在时区是否方便。",
+            "speak": true,
+            "explain": "Could we have a video call at half past five on Sunday afternoon, my time? Would that work in your time zone?",
+            "rubric": [
+              "日期、钟点和时区明确",
+              "向对方确认可行性"
+            ]
+          }
+        },
+        {
+          "id": "6.2",
+          "title": "用段落功能辨别论点",
+          "elective": false,
+          "prereq": [
+            "6.1"
+          ],
+          "question": "“Not more useful than”是在说更有用吗？",
+          "concept": "not more useful than 表示有用程度不超过对方，可能相同也可能更低。be to do 常表达安排或正式要求。阅读先辨认主张、举例和结论。",
+          "conditions": "从 child 到 childhood、friend 到 friendship、free 到 freedom 可得抽象名词。判断比较级含义时保留否定，避免把带评价的说法当作精确数值。",
+          "example": "A label is not more informative than a conversation. Our team is to interview each applicant. 前句表明标签提供的信息不比交谈多，后句给出安排。",
+          "trap": "把 not more informative 自动译成“完全无用”，抹去了比较对象。只知道相对关系，不能由此确定绝对水平。",
+          "training": {
+            "question": "In “All volunteers are to report at nine”, what does are to report mean?",
+            "correct": 2,
+            "options": [
+              "They reported yesterday.",
+              "They might enjoy reporting.",
+              "They are expected to report under an arrangement."
+            ],
+            "feedback": [
+              "过去时间没有依据。",
+              "句中没有表达喜好。",
+              "be to do 在这里交代正式安排。"
+            ],
+            "explain": "be to do 在这里交代正式安排。"
+          },
+          "transfer": {
+            "question": "把“这道新题并不比旧题难”译成英文，再解释能否判断两题同样难。",
+            "explain": "The new question is not harder than the old one. It may be easier or equally difficult. 比较关系没有排除更容易的情形。",
+            "rubric": [
+              "保留否定和比较对象",
+              "说明至少两种可能"
+            ]
+          }
+        },
+        {
+          "id": "6.3",
+          "title": "概述时保留谁的观点",
+          "elective": false,
+          "prereq": [
+            "6.2"
+          ],
+          "question": "概述比原话短就合格了吗？",
+          "concept": "概述先定位作者的核心判断，再筛选不可缺少的原因、转折和限制。用自己的话重组，并用 the writer argues 等表达交代来源。",
+          "conditions": "保持态度强度，may 不改成 must，some 不改成 all。不加入个人评价，也不隐去相反证据。",
+          "example": "原文 Students here like long calls, but some prefer short messages during exams. 可概为 Some students in this group switch to texts during exams. 若讨论整体偏好，还要保留一般情形。",
+          "trap": "Everyone hates phone calls. 同时夸大范围并改变语气。回到限定语 some、during exams 和具体偏好。",
+          "training": {
+            "question": "Read “Most members liked the plan. Two asked for a later start.” Pick the best summary.",
+            "correct": 2,
+            "options": [
+              "The plan succeeded last year.",
+              "Nobody agreed.",
+              "Most approved, although two wanted a later start."
+            ],
+            "feedback": [
+              "文本没有谈及实施年份。",
+              "与多数赞同矛盾。",
+              "保留总体态度与少数意见。"
+            ],
+            "explain": "保留总体态度与少数意见。"
+          },
+          "transfer": {
+            "question": "用不超过 22 个英文词概括 “My parents taught me to repair small things. I still ask for help with dangerous jobs. Independence includes knowing when to stop.”",
+            "explain": "The writer sees independence as doing simple repairs while knowing when to ask for help.",
+            "rubric": [
+              "包含自主与求助两面",
+              "不超过词数且保留作者立场"
+            ]
+          }
+        }
+      ],
+      "challenge": {
+        "question": "用英文概述 “My brother calls himself a nerd. He reads until midnight, but he also coaches the school team. A single word tells us very little about him.”",
+        "explain": "The writer argues that one label cannot capture a brother who enjoys both reading and coaching.",
+        "rubric": [
+          "概括中心与至少一组对照",
+          "不加入贬损判断"
+        ]
+      }
+    },
+    {
+      "id": "7",
+      "title": "从误会到澄清 · 事实、语气与回应",
+      "summary": "遇到排斥或误解，先分清所见、转述和推断，再用合适的语气询问对方希望得到什么帮助。",
+      "book": "integrated",
+      "lessons": [
+        {
+          "id": "7.1",
+          "title": "交叉核对数字、主张和语气",
+          "elective": false,
+          "prereq": [],
+          "question": "读懂原文却误传了通知，应该重练哪一步？",
+          "concept": "把听到的内容分成事实、安排和个人判断，再对照自己的英文摘要。若错在数字则重新辨音，错在语气则检查情态词和否定。",
+          "conditions": "先闭卷完成，再打开听稿标出错位词。第二次换新情境复述，原样背答案不能说明能处理新通知。",
+          "example": "We may add a second tour if fifteen people sign up. 条件为十五人报名，结果只是可能加开。译成“一定增加十五场”同时改错数字对象和语气。",
+          "trap": "忽略 only、except、unless 会改变适用对象。转述完成后对照名单和时间表检查谁应该做什么。",
+          "training": {
+            "question": "Which message can be posted after hearing this announcement?",
+            "listen": "We have booked one talk for Friday. If at least thirty people register, we may offer a second talk next week. Please wait for a final message.",
+            "correct": 1,
+            "options": [
+              "A second talk has been cancelled despite thirty registrations.",
+              "A second talk is possible if at least thirty people register.",
+              "Anyone who books a place must attend both talks next week."
+            ],
+            "feedback": [
+              "这场活动尚未确定，无从取消。",
+              "保留了最低人数与不确定性。",
+              "未要求参加两次。"
+            ],
+            "explain": "保留了最低人数与不确定性。"
+          },
+          "transfer": {
+            "question": "先用英语转述“报名者超过二十人时可能换教室”，再问该去哪里查看最终地点。",
+            "speak": true,
+            "explain": "We may move to a different room if more than twenty people sign up. Where can we check the final location?",
+            "rubric": [
+              "保留严格大于与不确定性",
+              "提出可回答的地点问题"
+            ]
+          }
+        },
+        {
+          "id": "7.2",
+          "title": "区分本人所见、转述与动机",
+          "elective": false,
+          "prereq": [
+            "7.1"
+          ],
+          "question": "小组里有人被排除在讨论之外。只看了一张截图，能说谁是故意的吗？",
+          "concept": "I saw 说明本人所见。Mina said that… 把一条说法归给发言者。must have done 表达很有把握的推测，不能替代证据。判断一段叙述时，分开标出动作、来源和对动机的猜测。",
+          "conditions": "只讨论获准引用的事实。目击者看到的通常只是经过的一部分。说话人没有核对过的原因可以保留为未知。",
+          "example": "I saw two names on the list. Lee said he had sent three. ① 先列清单上有两个名字，这是所见。② 再标 Lee 自称提交过三个，这是转述。③ 是否有人删过名字尚无依据。可写 I don’t know why the lists differ.",
+          "trap": "把 Lee said he had sent three 改成 Lee sent three 会抹掉这项信息的来源。表示存疑时也不能把猜测包装成对他人的定性。",
+          "training": {
+            "question": "Read “I saw my photo disappear from the team page. Jo told me the site had failed during an update.” What does the speaker know from direct observation?",
+            "correct": 2,
+            "options": [
+              "Jo removed the photo during an update.",
+              "The site failed before the team met.",
+              "The photo was no longer on the page."
+            ],
+            "feedback": [
+              "没有提到谁执行了删除。",
+              "故障来自转述，开会时间也没有给出。",
+              "第一句明确说明本人观察到了照片消失。"
+            ],
+            "explain": "直接所见只到照片不再可见。故障是 Jo 的说法，故意删除更无依据。"
+          },
+          "transfer": {
+            "question": "你在公示栏看到自己的海报被移到了侧面。Pat 说临时加了展板。用两句英语分别交代所见和听说的原因。",
+            "explain": "I saw my poster on the side panel instead of the main board. Pat said an extra panel had been added at short notice.",
+            "rubric": [
+              "写清海报位置的变化",
+              "标明新增展板是 Pat 的说法",
+              "不推断他人动机"
+            ]
+          }
+        },
+        {
+          "id": "7.3",
+          "title": "把替人指责改成给当事人的支持",
+          "elective": false,
+          "prereq": [
+            "7.2"
+          ],
+          "question": "听到同学说自己被笑话，怎样写一句既能帮忙又不替他决定的英语？",
+          "concept": "回应可以先承认对方的感受，再提供一项可选择的支持。Would you like me to…? 征询对方意见。I will… 直接宣布行动。两者去向不同。",
+          "conditions": "只说明自己能做的事情。没有得到同意前，不以帮忙为由把私人谈话公开。写给当事人和写给活动负责人的信息范围不同。",
+          "example": "I felt left out when the group laughed. ① 回应感受 I’m sorry you felt left out. ② 提供选择 Would you like me to sit with you at lunch? ③ 留出决定空间 We can also talk later.",
+          "trap": "You must report them now. 是命令。I have sent your messages to the class. 表示已经扩大了知情范围，无法给对方选择。",
+          "training": {
+            "question": "同学说 “Please keep this between us. I’d like someone to walk with me to rehearsal.” 选最合适的答复。",
+            "correct": 1,
+            "options": [
+              "I can ask the whole group what happened before rehearsal.",
+              "Would you like me to meet you by the stage door?",
+              "I will post your note so everyone can help you."
+            ],
+            "feedback": [
+              "在未征得同意时扩大了讨论范围。",
+              "约定碰面地点，尊重了同行和保密两个要求。",
+              "公开消息违背了第一句。"
+            ],
+            "explain": "先看隐私请求，再看对方希望获得的动作。邀请在舞台门口会合同时满足二者。"
+          },
+          "transfer": {
+            "question": "同桌愿意私下练一次发言，暂时不想让全班知道。录一段英语，提出一个具体时间，并请对方选择。",
+            "speak": true,
+            "explain": "We can practise in the empty room at four. Would that work for you? If you prefer another time, just let me know. I’ll keep this private.",
+            "rubric": [
+              "提出具体且可执行的安排",
+              "让对方有权拒绝或调整",
+              "不向新的听众转述"
+            ]
+          }
+        }
+      ],
+      "challenge": {
+        "question": "同组成员说 “I wasn’t on the final list. Kim said I was too slow, but I don’t know who chose the names. Please don’t forward this.” 用英语写一封私信，说明你能确认什么、哪些尚不清楚，提出一种由对方决定的帮助。",
+        "explain": "I’m sorry your name wasn’t on the list. We don’t yet know how the names were chosen. I’ll keep this between us. Would you like me to help you draft a question for the organiser?",
+        "rubric": [
+          "承认落选经历，未将 Kim 的评价当作落选原因",
+          "保密且不代替当事人公开发言",
+          "提出可选择的支持"
+        ]
+      }
+    },
+    {
+      "id": "8",
+      "title": "总复习 · 核对变化后再转述",
+      "summary": "将语音更正、书面公告和私人推断分开，核对数字、时间、对象和例外。",
+      "book": "integrated",
+      "lessons": [
+        {
+          "id": "8.1",
+          "title": "从录音、通知和回信中找出一处矛盾",
+          "elective": false,
+          "prereq": [
+            "7.1"
+          ],
+          "question": "公告、录音和同伴的回信给出三个时间，应该把哪个写进最终通知？",
+          "concept": "先给每条信息标注发布者、发布时间、适用对象和动作，再对照时态、否定和条件。发得晚的猜测不能取代负责人已经确认的安排。",
+          "conditions": "只在同一个活动、同一批人和同一时区内直接比较。两份正式材料冲突且没有更正说明时，回信请求核实。",
+          "example": "① 公告 9 a.m. for all. ② 负责人更正 Helpers at 8:40. Guests still at nine. ③ 朋友猜 Maybe everyone should arrive early. 给来宾的回复应保留九点，给助手的回复应写八点四十。朋友的推测不能扩大适用范围。",
+          "trap": "把 arrive by eight 理解为八点以后到也行，会迟到。by 给出最迟时间，from 才表示起点。",
+          "training": {
+            "listen": "The notice says that all readers should arrive by six. This is a change for the two hosts only. Please come at five forty for the sound check. Everyone else can follow the original notice.",
+            "question": "A reader who is not a host asks when to arrive. Which message follows the recording?",
+            "correct": 0,
+            "options": [
+              "Please arrive by six, as previously announced.",
+              "Please come at five forty for the sound check.",
+              "Please wait until the sound check ends at six."
+            ],
+            "feedback": [
+              "原安排仍适用于不担任主持的朗读者。",
+              "只提前了两位主持人的到场时间。",
+              "没有给出试音结束的时刻。"
+            ],
+            "explain": "先确认 only 所限制的对象，再把 everyone else 和原通知连起来。六点是其他朗读者的最迟到场时间。"
+          },
+          "transfer": {
+            "question": "Notice: “Meet in Room 204 at ten.” Update from the organiser: “Room 402 for presenters only. Same time.” 朋友说大家都去四楼。分别给发言人和听众写一条纠正短信。",
+            "explain": "Presenters, please meet in Room 402 at ten. Audience members, your room is still 204 and the start time remains ten.",
+            "rubric": [
+              "两个收件人和教室一一对应",
+              "保留相同的开始时间",
+              "不采用朋友扩大范围的说法"
+            ]
+          }
+        }
+      ],
+      "challenge": {
+        "question": "先在纸上写下原时间、最终时间、受影响的人和动作，再用英文转述“周二 4:00 的排练改为周四 4:15，只有领队提前十分钟到”。",
+        "explain": "Rehearsal has moved from Tuesday at four to Thursday at a quarter past four. Only team leaders should come ten minutes early.",
+        "rubric": [
+          "日期和最新时间准确",
+          "保留特殊人群与提前规则"
+        ]
+      }
+    }
+  ],
+  "exams": [
+    {
+      "title": "期中模拟 A · 校园电台",
+      "scope": "导论至第三单元。听力、词法、阅读、互译、口述与段落写作。",
+      "review": "区分总数、岗位数和顺序，保留原作语气。听稿展开后另记作阅读辅助。",
+      "minutes": 55,
+      "tasks": [
+        {
+          "question": "How many new reporters will the radio station take?",
+          "listen": "The campus radio station has thirty-two places for new members. Twelve will go to editors. We will train the rest as reporters during the first week.",
+          "correct": 1,
+          "options": [
+            "32",
+            "20",
+            "12"
+          ],
+          "feedback": [
+            "32 为所有岗位数。",
+            "总数 32 减去 12 个剪辑岗，记者有 20 个。",
+            "十二个为剪辑岗位。"
+          ],
+          "explain": "总数 32 减去 12 个剪辑岗，记者有 20 个。",
+          "points": 10,
+          "lesson": "1.1"
+        },
+        {
+          "question": "Which item comes immediately before the interview?",
+          "listen": "Our show opens with a music review. The weather report is second, followed by a short interview. We will finish with a traffic update.",
+          "correct": 0,
+          "options": [
+            "A weather report.",
+            "A traffic update.",
+            "A music review."
+          ],
+          "feedback": [
+            "天气预报第二，访谈第三。",
+            "路况放在访谈以后。",
+            "音乐评论位于开头。"
+          ],
+          "explain": "天气预报第二，访谈第三。",
+          "points": 10,
+          "lesson": "2.1"
+        },
+        {
+          "question": "One important message went ___ because the studio was noisy.",
+          "correct": 1,
+          "options": [
+            "noticing",
+            "unnoticed",
+            "notice"
+          ],
+          "feedback": [
+            "现在分词会使消息成了主动观察者。",
+            "go unnoticed 表示未获注意。",
+            "这里不能把名词或原形直接放在 went 后。"
+          ],
+          "explain": "go unnoticed 表示未获注意。",
+          "points": 10,
+          "lesson": "1.2"
+        },
+        {
+          "question": "Read “Lila sends questions in advance. Guests arrive ready to tell a story. She also leaves time for a question that no one planned.” What best describes her method?",
+          "correct": 2,
+          "options": [
+            "She prefers to skip preparation before an interview.",
+            "She never departs from her prepared questions.",
+            "She prepares but allows room for surprise."
+          ],
+          "feedback": [
+            "首句说明有准备。",
+            "末句排除完全固定的解释。",
+            "预发问题与保留即兴空间同时得到支持。"
+          ],
+          "explain": "预发问题与保留即兴空间同时得到支持。",
+          "points": 15,
+          "lesson": "2.2"
+        },
+        {
+          "question": "英译汉并说明先后。The host did not play the recording until the guest gave permission.",
+          "explain": "主持人直到嘉宾同意后才播放录音。获得同意在播放之前。",
+          "rubric": [
+            "否定和时间结构准确 6 分",
+            "明确动作先后 4 分"
+          ],
+          "points": 10,
+          "lesson": "3.2"
+        },
+        {
+          "question": "把两句译为自然英文。学生讨论了宿舍生活等话题。然而，他们没有提及噪音。",
+          "explain": "Students discussed topics such as life in the dormitory. However, they did not mention noise.",
+          "rubric": [
+            "举例关系成立 5 分",
+            "转折与否定准确 5 分"
+          ],
+          "points": 10,
+          "lesson": "2.3"
+        },
+        {
+          "question": "一名嘉宾说首次做直播很紧张。用英文回应并追问一个能帮助准备的问题。",
+          "speak": true,
+          "explain": "It sounds as if this is your first live show. Which part would you like to practice before we start?",
+          "rubric": [
+            "回应对方的情绪或顾虑 5 分",
+            "追问具体且语气合适 5 分"
+          ],
+          "points": 10,
+          "lesson": "2.1"
+        },
+        {
+          "question": "Write 55 to 75 words about one habit that helps a student prepare for a live interview. Give a specific example and a reason.",
+          "explain": "I practice one question with a friend before every live interview. Last week I asked her to explain a campus rule in her own words. She paused because my question was too long. We cut it into two shorter questions. During the show, the guest understood both of them and still had time to share a story.",
+          "rubric": [
+            "主题明确 5 分",
+            "实例支持做法和原因 10 分",
+            "连贯与词数 5 分",
+            "语法和搭配 5 分"
+          ],
+          "points": 25,
+          "lesson": "1.3"
+        }
+      ]
+    },
+    {
+      "title": "期中模拟 B · 志愿讲解",
+      "scope": "导论至第三单元。围绕志愿服务使用独立听稿与短文。",
+      "review": "留意选项里的分母、语序和推断强度。译文按信息准确与自然度自查。",
+      "minutes": 55,
+      "tasks": [
+        {
+          "question": "What percentage of the volunteers chose the afternoon shift?",
+          "listen": "Everyone chose exactly one shift for the museum tour. Twenty-five percent chose the morning shift. All the other volunteers chose the afternoon shift.",
+          "correct": 2,
+          "options": [
+            "25%",
+            "50%",
+            "75%"
+          ],
+          "feedback": [
+            "25% 是早班。",
+            "两个班次不等于对半。",
+            "四分之一选早班，剩下四分之三即 75%。"
+          ],
+          "explain": "四分之一选早班，剩下四分之三即 75%。",
+          "points": 10,
+          "lesson": "3.1"
+        },
+        {
+          "question": "How many maps should the guide collect now?",
+          "listen": "I was going to ask for forty maps, but some visitors brought their own. Please collect just fourteen maps. That is one four.",
+          "correct": 0,
+          "options": [
+            "Fourteen.",
+            "Forty.",
+            "Fifty-four."
+          ],
+          "feedback": [
+            "最终指令为 fourteen。",
+            "40 为原计划。",
+            "不能把原计划和新要求相加。"
+          ],
+          "explain": "最终指令为 fourteen。",
+          "points": 10,
+          "lesson": "1.1"
+        },
+        {
+          "question": "___ leads the group, please ask everyone to stay together.",
+          "correct": 1,
+          "options": [
+            "Whatever",
+            "Whoever",
+            "Whose"
+          ],
+          "feedback": [
+            "负责人是人。",
+            "whoever 表示无论谁。",
+            "whose 通常表示所属，此处缺主语。"
+          ],
+          "explain": "whoever 表示无论谁。",
+          "points": 10,
+          "lesson": "2.2"
+        },
+        {
+          "question": "Read “Lin asked visitors to face the model. He pointed at the roof, then described its slope. Finally he invited them to sketch it.” What helps visitors connect a word to a visible detail?",
+          "correct": 0,
+          "options": [
+            "The guide points to a feature before describing it.",
+            "Visitors have to memorize dates.",
+            "The guide speaks more quickly."
+          ],
+          "feedback": [
+            "指向屋顶再讲坡度建立了词物关系。",
+            "并无日期任务。",
+            "文中未说话速。"
+          ],
+          "explain": "指向屋顶再讲坡度建立了词物关系。",
+          "points": 15,
+          "lesson": "3.2"
+        },
+        {
+          "question": "汉译英。核对名单时，我发现了两个重复的名字。使用 while 开头的结构。",
+          "explain": "While checking the list, I found two repeated names. 也可用 two duplicate names。",
+          "rubric": [
+            "从句与主句主语一致 5 分",
+            "计数和时态正确 5 分"
+          ],
+          "points": 10,
+          "lesson": "1.2"
+        },
+        {
+          "question": "英译汉。Rosa draws as quickly as our designer. Her sketches are simpler, so children can copy them easily.",
+          "explain": "罗莎画得和我们的设计师一样快。她的草图更简单，因此孩子很容易照着画。",
+          "rubric": [
+            "准确表达速度相同及画面差别 6 分",
+            "因果关系自然 4 分"
+          ],
+          "points": 10,
+          "lesson": "3.3"
+        },
+        {
+          "question": "用英语向新同伴确认手里有 18 张票而非 80 张，并约定少票时的处理方式。",
+          "speak": true,
+          "explain": "We have eighteen tickets, one eight. Could you check the list again? If we are short, I will call the desk.",
+          "rubric": [
+            "用可复核方式说清数量 5 分",
+            "提出检查与后续行动 5 分"
+          ],
+          "points": 10,
+          "lesson": "1.1"
+        },
+        {
+          "question": "In 65 to 85 words, describe how a fictional volunteer helps one visitor understand a difficult exhibit. Show the skill through action.",
+          "explain": "A visitor could not tell which way the old wheel turned. Our volunteer Ren placed a coin beside one of the spokes. She slowly moved the model and asked the visitor to follow the coin. Then she stopped and invited him to predict where the coin would go next. He pointed to the right place and explained the movement to his younger brother on the way out.",
+          "rubric": [
+            "展品与具体困难 5 分",
+            "行动与结果相互支撑 10 分",
+            "组织和词数 5 分",
+            "语言准确 5 分"
+          ],
+          "points": 25,
+          "lesson": "3.3"
+        }
+      ]
+    },
+    {
+      "title": "期末模拟 A · 社区工坊",
+      "scope": "第一学期 A 班七单元综合抽查。重点检查分数、时间、倒装、人物细节和协商。另核对转述或回应。",
+      "review": "听后把分数还原为人数。写作确认时间、收件人和需要对方完成的动作。",
+      "minutes": 65,
+      "tasks": [
+        {
+          "question": "How many repair kits are for new learners?",
+          "listen": "We have twenty-four repair kits today. Three quarters of the kits are for new learners. The rest will stay with the demonstrators.",
+          "correct": 2,
+          "options": [
+            "Six.",
+            "Twelve.",
+            "Eighteen."
+          ],
+          "feedback": [
+            "六是留给演示者的份额。",
+            "十二相当于一半。",
+            "24 的四分之三是 18。"
+          ],
+          "explain": "24 的四分之三是 18。",
+          "points": 10,
+          "lesson": "4.1"
+        },
+        {
+          "question": "What time should assistants arrive on Saturday morning?",
+          "listen": "Saturday's workshop starts at a quarter past nine in the morning. Assistants, please arrive half an hour before the session begins.",
+          "correct": 1,
+          "options": [
+            "9:15",
+            "8:45",
+            "9:45"
+          ],
+          "feedback": [
+            "九点一刻是开课时刻。",
+            "开课前半小时即八点四十五。",
+            "九点四十五比开课晚半小时。"
+          ],
+          "explain": "开课前半小时即八点四十五。",
+          "points": 10,
+          "lesson": "6.1"
+        },
+        {
+          "question": "Never ___ such a careful demonstration before last week's class.",
+          "correct": 2,
+          "options": [
+            "had I saw",
+            "I had seen",
+            "had I seen"
+          ],
+          "feedback": [
+            "had 后用过去分词 seen。",
+            "否定副词前置要求倒装。",
+            "助动词前移，过去完成时表示此前经历。"
+          ],
+          "explain": "助动词前移，过去完成时表示此前经历。",
+          "points": 10,
+          "lesson": "4.2"
+        },
+        {
+          "question": "Read “A large repair kit can be useful, but our learners carry it across town. They use only three tools in the first month. We now offer a smaller starter kit and lend extra tools on request.” Which is the best summary?",
+          "correct": 2,
+          "options": [
+            "New learners now complete all repairs without using any tools.",
+            "The workshop stopped lending tools because large kits never help.",
+            "The workshop reduced the load while keeping extra tools available."
+          ],
+          "feedback": [
+            "文中明确有三件常用工具。",
+            "首句承认大套件有用。",
+            "概括了减轻负担和按需借用两面。"
+          ],
+          "explain": "概括了减轻负担和按需借用两面。",
+          "points": 10,
+          "lesson": "6.3"
+        },
+        {
+          "question": "Read “I saw a blank space beside my name. Dani said the tutor had not marked my work. The tutor has not replied yet.” Which sentence reports only what the writer saw?",
+          "correct": 0,
+          "options": [
+            "The mark was missing from the list I saw.",
+            "My tutor forgot to mark the work I sent.",
+            "Dani watched the tutor skip my work."
+          ],
+          "feedback": [
+            "作者直接看到的是分数栏空白。",
+            "未阅卷来自转述，忘了更是猜测。",
+            "文中没有表明 Dani 在场。"
+          ],
+          "explain": "作者直接看到的是分数栏空白。",
+          "points": 5,
+          "lesson": "7.2"
+        },
+        {
+          "question": "中译英。要是老师没有反复示范，学员们当时就不会发现那个错误。",
+          "explain": "If the teacher had not demonstrated the steps repeatedly, the learners would not have noticed the mistake.",
+          "rubric": [
+            "过去反事实条件 5 分",
+            "主句语法及否定关系 5 分"
+          ],
+          "points": 10,
+          "lesson": "4.2"
+        },
+        {
+          "question": "英译汉。The good news is that the timetable is flexible. What a relief it is to have an extra day!",
+          "explain": "好消息是时间表可以调整。能多出一天，真让人松了口气！",
+          "rubric": [
+            "译出表语从句的内容 5 分",
+            "传达感叹和额外一天 5 分"
+          ],
+          "points": 10,
+          "lesson": "5.2"
+        },
+        {
+          "question": "用英语介绍工坊里一位虚构老师的两处外观细节，再说一个与教学相关的动作。",
+          "speak": true,
+          "explain": "Our tutor has short gray hair and a green apron. She holds the model above the desk so that everyone can see the wheel.",
+          "rubric": [
+            "两个可观察细节 5 分",
+            "动作与教学场景相符 5 分"
+          ],
+          "points": 10,
+          "lesson": "4.3"
+        },
+        {
+          "question": "Write 70 to 95 words to a partner. You both booked the same room for Saturday at ten. You need only thirty minutes. Suggest a fair arrangement and ask for a reply by Friday.",
+          "explain": "Hi May, I just learned that we both booked the workshop room for ten on Saturday. My group needs only thirty minutes to test a model. Would it work if we use the room first and leave it ready for you at ten thirty? If your guests arrive early, we can also start later. Please let me know by Friday so that I can tell our group when to meet. Thanks, Han",
+          "rubric": [
+            "说明冲突和时长 6 分",
+            "执行方案与退路 8 分",
+            "回复时间和语气 6 分",
+            "语言、组织与词数 5 分"
+          ],
+          "points": 25,
+          "lesson": "5.3"
+        }
+      ]
+    },
+    {
+      "title": "期末模拟 B · 学习互助会",
+      "scope": "第一学期 A 班七单元综合抽查。重点检查小数、时间、条件与观点概述。另核对转述或回应。",
+      "review": "确认单位，划出主张和例证的边界。听稿中的旧计划不计入最终任务。",
+      "minutes": 65,
+      "tasks": [
+        {
+          "question": "By how much did the group cut its weekly meeting time?",
+          "listen": "Last term, each meeting lasted one point seven five hours. This term we meet for one point two five hours. We still hold just one meeting each week.",
+          "correct": 1,
+          "options": [
+            "Forty-five minutes.",
+            "Thirty minutes.",
+            "Fifteen minutes."
+          ],
+          "feedback": [
+            "四十五分钟是原时长的小数部分。",
+            "1.75 − 1.25 = 0.50 小时，即 30 分钟。",
+            "十五分钟是 0.25 小时。"
+          ],
+          "explain": "1.75 − 1.25 = 0.50 小时，即 30 分钟。",
+          "points": 10,
+          "lesson": "5.1"
+        },
+        {
+          "question": "When will the online study room close tonight?",
+          "listen": "We normally close our online room at a quarter to ten in the evening. Tonight we will stay open for an extra thirty minutes to answer questions.",
+          "correct": 0,
+          "options": [
+            "10:15 p.m.",
+            "10:45 p.m.",
+            "9:45 p.m."
+          ],
+          "feedback": [
+            "原定九点四十五，延后半小时关门。",
+            "延后整小时才是这个时间。",
+            "原时间没有计入延长。"
+          ],
+          "explain": "原定九点四十五，延后半小时关门。",
+          "points": 10,
+          "lesson": "6.1"
+        },
+        {
+          "question": "Choose a correct exclamation for a surprisingly clear explanation.",
+          "correct": 1,
+          "options": [
+            "How a clear explanation!",
+            "What a clear explanation!",
+            "What clear an explanation!"
+          ],
+          "feedback": [
+            "How 通常直接修饰形容词或副词。",
+            "What 加 a、形容词和单数名词组成感叹。",
+            "what 后名词短语内部顺序错误。"
+          ],
+          "explain": "What 加 a、形容词和单数名词组成感叹。",
+          "points": 10,
+          "lesson": "5.2"
+        },
+        {
+          "question": "Read “We call Jin the quiet one. Yet he writes detailed notes for everyone and often spots a gap in our plan. The label tells new members very little.” What role does the middle sentence play?",
+          "correct": 1,
+          "options": [
+            "It spells out the official rules that members must follow at meetings.",
+            "It gives examples that challenge the label's usefulness.",
+            "It gives the word's dictionary meaning before explaining the plan."
+          ],
+          "feedback": [
+            "没有规定大家必须做什么。",
+            "写笔记和指出缺口说明单一印象遗漏了贡献。",
+            "不是词义说明。"
+          ],
+          "explain": "写笔记和指出缺口说明单一印象遗漏了贡献。",
+          "points": 10,
+          "lesson": "6.2"
+        },
+        {
+          "question": "Read “I was left out of the practice. Can we talk first? Please do not contact my partner yet.” Which reply respects both requests?",
+          "correct": 2,
+          "options": [
+            "I will invite your partner to join us at noon.",
+            "I can speak to your partner before we meet.",
+            "Can we meet in private before deciding what to do?"
+          ],
+          "feedback": [
+            "直接邀请搭档违背暂不联系的请求。",
+            "先找搭档也颠倒了商量的顺序。",
+            "私下商量并把下一步决定留给对方。"
+          ],
+          "explain": "私下商量并把下一步决定留给对方。",
+          "points": 5,
+          "lesson": "7.3"
+        },
+        {
+          "question": "汉译英。直到同伴问起，文才发现两份日程并不相同。文的英文名为 Wen。",
+          "explain": "Wen did not notice that the two schedules were different until a teammate asked about them.",
+          "rubric": [
+            "until 标明发现时刻 5 分",
+            "主从句时态与含义一致 5 分"
+          ],
+          "points": 10,
+          "lesson": "3.2"
+        },
+        {
+          "question": "英译汉。All members are to send one question before class. A long question is not necessarily more useful than a short one.",
+          "explain": "所有成员按安排须在课前提交一个问题。长问题未必比短问题更有用。",
+          "rubric": [
+            "正式安排与数量准确 5 分",
+            "保留未必和比较对象 5 分"
+          ],
+          "points": 10,
+          "lesson": "6.2"
+        },
+        {
+          "question": "有同伴不愿开麦。用英语给出一种替代参与方式和一个理由，邀请对方确认。",
+          "speak": true,
+          "explain": "Would you like to type your question in the chat? That would let us read it together without using your microphone. Does that work for you?",
+          "rubric": [
+            "替代路径具体 5 分",
+            "理由与确认自然 5 分"
+          ],
+          "points": 10,
+          "lesson": "2.3"
+        },
+        {
+          "question": "Summarize in 30 to 45 words. “Our group used to meet every night. Some students liked the routine. Others wanted time to study alone. We now meet twice a week and share short notes on the other days. Attendance has improved over the past month, although we do not yet know whether the schedule caused the change.”",
+          "explain": "The group replaced nightly meetings with two weekly sessions and written updates to accommodate different preferences. Attendance improved over a month, but the group cannot yet attribute the change to the new schedule.",
+          "rubric": [
+            "准确交代不同需要与新做法 8 分",
+            "保留观察时段和因果限制 8 分",
+            "改述连贯 5 分",
+            "词数与语法 4 分"
+          ],
+          "points": 25,
+          "lesson": "6.3"
+        }
+      ]
+    }
+  ]
+}

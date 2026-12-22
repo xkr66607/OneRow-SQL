@@ -36,3 +36,8 @@ Node 网关使用内置模块。仓库不包含 DeepSeek 或 Ollama 的模型权
 - 视频解封装使用 [Mediabunny 1.66.8](https://github.com/Vanilagy/mediabunny/tree/v1.66.8)，采用 MPL-2.0。上游源码可从[对应版本发布包](https://registry.npmjs.org/mediabunny/-/mediabunny-1.66.8.tgz)取得。没有改写上游源码文件。构建产物中相应代码继续遵循 MPL-2.0，全文见 `pack/mediabunny-MPL-2.0.txt`。浏览器自身提供媒体解码能力。
 - [fflate](https://github.com/101arrowz/fflate) 与 [uuid](https://github.com/uuidjs/uuid) 采用 MIT 许可，版本由 Web 锁文件固定。随站提供的组件许可汇总见 `vendor-licenses.txt`。FFmpeg 和语音合成引擎仅用于制作本机测试样本或演示，不随应用复制。
 - [自编讲义与链接目录](resources/handbook.json)中外部条目只记录标题、访问条件、查验信息和链接。链接目标的内容与商标归各权利人所有，未纳入本项目的开源许可。
+
+### Beta 5 本机演示文稿导出
+
+- [PptxGenJS 4.0.1](https://www.npmjs.com/package/pptxgenjs/v/4.0.1) 与 [JSZip 3.10.1](https://www.npmjs.com/package/jszip/v/3.10.1) 分别来自发布包的 `dist/pptxgen.min.js` 与 `dist/jszip.min.js`，使用 MIT 许可。JSZip 包内还含 pako、lie、immediate 与 setImmediate。版权和许可文本随两端使用的 [本地脚本](app/src/main/assets/research/pptx.vendor.js) 一并保留。合并时统一行尾，去掉调试映射注释。对 PptxGenJS 做了一处本地修正，内容类型清单仅在首张幻灯片登记共用的唯一母版，避免为后续页声明不存在的母版。没有加载远端代码。
+- 两端通过 [同一导出程序](app/src/main/assets/research/powerpoint.js) 将确认后的内容交给上述库，使用原生文本框和讲者备注。[PptxGenJS 导出接口](https://gitbrent.github.io/PptxGenJS/docs/usage-saving) 提供本地二进制输出。
