@@ -22,6 +22,8 @@ import {
   type Hit,
   type SourceField,
 } from './recall.ts'
+import { PictureRecall } from './picture-recall.tsx'
+import { MaterialPairs } from './material-pairs.tsx'
 import './recall.css'
 
 function Permit({ e, close }: { e: Entry; close: (saved?: boolean) => void }) {
@@ -142,6 +144,7 @@ export default function Recall() {
     [observed, block] = useState(0),
     [preview, view] = useState('')
   const stale = observed > lib.rev
+  const pictureDates = useMemo(() => range(q, from, until), [from, until, q])
   const dates = useMemo(() => range(question, from, until), [from, until, question])
   const available = useMemo(
     () =>
@@ -305,7 +308,7 @@ export default function Recall() {
       </div>
       {mode === 2 ? (
         <section>
-          <h2>{duplicate.length ? duplicate.length + ' 组相同正文' : '没有需要合看的正文'}</h2>
+          <h2>{duplicate.length ? duplicate.length + ' 组相同正文' : '没有完全相同的正文'}</h2>
           <small>
             对照至少八个字符的正文，合并显示连续空格和全半角差异。不同来源、大小写或备注可能很重要，原件都保留。
           </small>
@@ -334,6 +337,7 @@ export default function Recall() {
               查看更多同文
             </button>
           )}
+          <MaterialPairs entries={lib.entries} />
         </section>
       ) : (
         <>
@@ -518,6 +522,14 @@ export default function Recall() {
                 </small>
               </details>
             </form>
+          )}
+          {!mirror && (
+            <PictureRecall
+              course={course}
+              category={category}
+              from={pictureDates.from}
+              until={pictureDates.until}
+            />
           )}
           {!mirror && !question && (
             <div className="rf-lead">

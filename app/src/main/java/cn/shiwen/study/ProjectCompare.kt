@@ -94,7 +94,23 @@ private fun RoundForm(vm: StudyModel, s: Shelf, p: Project, update: ProjectWrite
                 else if (index < 0) "添加一条依据" else "编辑材料 ${index+1}",
                 19,
             )
+            if (inquiry)
+                ProjectText(p.goal, "想弄清的问题", "可以先留原句，等有了想法再写") { v ->
+                    update { it.copy(goal = v) }
+                }
+            else {
+                VoiceOrigin(vm, s, p)
+                TakeRecorder(vm, p)
+            }
             ReferencePicker(vm, s, p, ::edit)
+            if (!inquiry)
+                r.ref
+                    ?.lookup(s)
+                    ?.anchor
+                    ?.recording
+                    ?.let(s::recording)
+                    ?.takeIf { it.ended && it.duration in 1L..120000L }
+                    ?.let { l -> Player(vm, l, Clip(0, l.duration), "回听这次尝试") }
             if (inquiry) {
                 ProjectText(r.family, "上游来源", "如转述同一封信，请填相同名称") { v ->
                     edit { it.copy(family = v) }
@@ -130,7 +146,7 @@ private fun RoundForm(vm: StudyModel, s: Shelf, p: Project, update: ProjectWrite
                 Toggle("有噪声、遮挡或记录不完整", r.uncertain) { v -> edit { it.copy(uncertain = v) } }
                 Toggle("看过示范或得到提示", r.help) { v -> edit { it.copy(help = v) } }
             }
-            if (p.goal.isBlank()) Caption("先在上方写下要解决的问题。")
+            if (!inquiry && p.goal.isBlank()) Caption("先在上方写下要解决的问题。")
             Action(
                 if (sending) "正在写入"
                 else if (!inquiry) "保存这次尝试" else if (index >= 0) "保存依据修改" else "加入证据表",
@@ -157,8 +173,11 @@ private fun RoundForm(vm: StudyModel, s: Shelf, p: Project, update: ProjectWrite
 @Composable
 private fun Versions(vm: StudyModel, s: Shelf, p: Project, update: ProjectWriter) {
     val inquiry = p.kind == ActivityKind.INQUIRY
-    var start by rememberSaveable { mutableIntStateOf(0) }
-    var end by rememberSaveable { mutableIntStateOf(-1) }
+    var start by rememberSaveable(p.id) { mutableIntStateOf(if (inquiry) 0 else p.practicePair().first) }
+    var end by rememberSaveable(p.id) {
+        val j = if (inquiry) -1 else p.practicePair().second
+        mutableIntStateOf(if (j == p.rounds.lastIndex) -1 else j)
+    }
     var remove by remember { mutableStateOf<RoundNote?>(null) }
     var editing by remember { mutableStateOf<RoundNote?>(null) }
     val rows = p.rounds
@@ -172,6 +191,7 @@ private fun Versions(vm: StudyModel, s: Shelf, p: Project, update: ProjectWriter
             rows.indices.map {
                 (if (inquiry) "材料 " else "第 ") + (it + 1) + (if (inquiry) "" else " 次")
             }
+        if (!inquiry && !broken) SkillDrill(vm, s, p, a, b, update)
         Panel {
             Label(if (inquiry) "对照两条材料" else "把两次尝试放在一起")
             Choices(titles.take(j), i) { start = it }
@@ -208,24 +228,33 @@ private fun Versions(vm: StudyModel, s: Shelf, p: Project, update: ProjectWriter
         }
     }
     if (inquiry && rows.isNotEmpty()) {
+        val sourceNames = p.originMap(s).names
+        fun family(row: RoundNote) = sourceNames[row.id] ?: row.family
         val grouped =
             rows
-                .filter { it.family.isNotBlank() && (it.ref == null || it.ref?.lookup(s) != null) }
-                .groupBy { Handbook.nfkc(it.family).trim().lowercase() }
+                .filter { family(it).isNotBlank() && (it.ref == null || it.ref?.lookup(s) != null) }
+                .groupBy { Handbook.nfkc(family(it)).trim().lowercase() }
         Caption("${rows.size} 条依据 · ${grouped.size} 个已标出处。不同名称不能证明独立。")
         grouped.values.forEach { g ->
             Label(
-                g.first().family + "　" + g.joinToString(" / ") { "材料 " + (rows.indexOf(it) + 1) },
+                family(g.first()) + "　" + g.joinToString(" / ") { "材料 " + (rows.indexOf(it) + 1) },
                 14,
                 Pine,
             )
         }
     }
+    val compared = if (inquiry) p.comparisonOf() else null
+    val visible = rows.none { it.ref != null && it.ref?.lookup(s) == null }
     if (rows.isNotEmpty()) Section((if (inquiry) "证据表" else "作品版本") + " · " + rows.size)
+    if (compared != null && visible && compared.thought.isNotBlank())
+        Body("对照判断　" + compared.thought, 14, Sub)
     rows.forEachIndexed { i, r ->
         key(r.id) {
             Panel {
-                Label(if (inquiry) "材料 ${i+1} · " + r.stance else "第 ${i+1} 次 · " + r.condition)
+                val written =
+                    compared != null && r.id in compared.ids && compared.thought.isNotBlank()
+                val stance = if (written && r.stance == "待判断") "已写对照判断" else r.stance
+                Label(if (inquiry) "材料 ${i+1} · " + stance else "第 ${i+1} 次 · " + r.condition)
                 Caption(
                     formatTime(r.at) +
                         " · " +
@@ -235,7 +264,8 @@ private fun Versions(vm: StudyModel, s: Shelf, p: Project, update: ProjectWriter
                 r.ref?.let { PinCard(vm, s, p.id, it) }
                 if (r.body.isNotBlank()) Body(r.body)
                 if (inquiry) Caption("方法　" + r.method.ifBlank { "未记录" })
-                Body((if (inquiry) "判断　" else "自评　") + r.review.ifBlank { "待补充" }, 14, Sub)
+                if (!written || r.review.isNotBlank())
+                    Body((if (inquiry) "单条判断　" else "自评　") + r.review.ifBlank { "待补充" }, 14, Sub)
                 if (inquiry) Caption("局限　" + r.limit.ifBlank { "待查" })
                 Row(horizontalArrangement = Arrangement.spacedBy(18.dp)) {
                     if (inquiry)
@@ -245,7 +275,7 @@ private fun Versions(vm: StudyModel, s: Shelf, p: Project, update: ProjectWriter
                         }
                     if (inquiry)
                         Link(if (p.activeEvidence?.id == r.id) "当前依据" else "定位此条") {
-                            update { it.copy(focusId = r.id) }
+                            update { it.copy(focusId = r.id, preview = emptyList()) }
                         }
                     Link("移除", color = Red) { remove = r }
                 }
@@ -264,6 +294,9 @@ private fun Versions(vm: StudyModel, s: Shelf, p: Project, update: ProjectWriter
             update {
                 it.copy(
                     rounds = it.rounds.filterNot { x -> x.id == row.id },
+                    rehearsal = it.rehearsal?.takeUnless { r -> r.a == row.id || r.b == row.id },
+                    preview = emptyList(),
+                    comparisons = it.comparisons.filterNot { x -> row.id in x.ids },
                     draft = if (it.draft.id == row.id) RoundNote() else it.draft,
                 )
             }
@@ -303,35 +336,42 @@ private fun Findings(vm: StudyModel, s: Shelf, p: Project, update: ProjectWriter
                     vm.notice("已导出本人核对的提纲。")
                 }
         }
-    Panel {
-        Head("验证与反思", 19)
-        ProjectText(p.insight, "我的解释", lines = 2) { v -> update { it.copy(insight = v) } }
-        ProjectText(p.alternative, "其他可能的解释或反证", lines = 2) { v ->
-            update { it.copy(alternative = v) }
-        }
-        key(p.checks.size) {
-            ProjectText(p.question, "怎么验证", lines = 2) { v -> update { it.copy(question = v) } }
-            ProjectText(p.test, "结果和修订理由", lines = 2) { v -> update { it.copy(test = v) } }
-            val statuses = listOf("尚未验证", "得到支持", "假设被推翻", "暂时无法判断")
-            Choices(statuses, statuses.indexOf(p.status)) { i ->
-                update { it.copy(status = statuses[i]) }
+    var expanded by rememberSaveable { mutableStateOf(false) }
+    Link(if (expanded) "收起验证记录" else "验证、反思与提纲") { expanded = !expanded }
+    if (!resume && p.rounds.isNotEmpty())
+        ProjectText(p.next, "尚未解决的问题", lines = 2) { v -> update { it.copy(next = v) } }
+    if (expanded)
+        Panel {
+            Head("验证与反思", 19)
+            ProjectText(p.insight, "我的解释", lines = 2) { v -> update { it.copy(insight = v) } }
+            ProjectText(p.alternative, "其他可能的解释或反证", lines = 2) { v ->
+                update { it.copy(alternative = v) }
             }
-            LightAction("保存验证记录", enabled = p.question.isNotBlank() && p.test.isNotBlank()) {
-                update { it.verify() }
+            key(p.checks.size) {
+                ProjectText(p.question, "怎么验证", lines = 2) { v -> update { it.copy(question = v) } }
+                ProjectText(p.test, "结果和修订理由", lines = 2) { v -> update { it.copy(test = v) } }
+                val statuses = listOf("尚未验证", "得到支持", "假设被推翻", "暂时无法判断")
+                Choices(statuses, statuses.indexOf(p.status)) { i ->
+                    update { it.copy(status = statuses[i]) }
+                }
+                LightAction("保存验证记录", enabled = p.question.isNotBlank() && p.test.isNotBlank()) {
+                    update { it.verify() }
+                }
+            }
+            p.checks.forEach { c ->
+                Caption(formatTime(c.at) + " · " + c.state)
+                Body(c.action)
+                Body(c.outcome, 14)
+            }
+            if (withdrawn) Body("有旧引用已暂停。可到研究与写作按段核对，移除失效引用后再导出。", 15, Ochre)
+            LightAction(
+                "预览研究提纲",
+                enabled = !withdrawn && (p.goal.isNotBlank() || p.rounds.isNotEmpty()),
+            ) {
+                checked = false
+                preview = p.outline()
             }
         }
-        p.checks.forEach { c ->
-            Caption(formatTime(c.at) + " · " + c.state)
-            Body(c.action)
-            Body(c.outcome, 14)
-        }
-        if (!resume) ProjectText(p.next, "尚未解决的问题", lines = 2) { v -> update { it.copy(next = v) } }
-        if (withdrawn) Body("有旧引用已暂停。可到研究与写作按段核对，移除失效引用后再导出。", 15, Ochre)
-        LightAction("预览研究提纲", enabled = !withdrawn && p.goal.isNotBlank()) {
-            checked = false
-            preview = p.outline()
-        }
-    }
     preview?.let { text ->
         AlertDialog(
             onDismissRequest = { preview = null },
@@ -390,11 +430,13 @@ fun PracticeProject(
         }
     if (p.kind == ActivityKind.SKILL) Body("对齐同一小节、输入或速度，先写自己的观察。拒绝使用麦克风也能完成。", 14, Sub)
     if (p.kind == ActivityKind.INQUIRY) SourcesDesk(vm, s, p, update)
-    var manual by remember { mutableStateOf(true) }
-    if (p.documents.isNotEmpty()) {
-        Link(if (manual) "收起手记" else "手动记一条依据") { manual = !manual }
+    var manual by rememberSaveable {
+        mutableStateOf(p.draft.body.isNotBlank() || p.draft.family.isNotBlank())
     }
-    if (manual || p.documents.isEmpty() || p.draft.id in p.rounds.map { it.id })
+    if (p.kind == ActivityKind.INQUIRY) {
+        Link(if (manual) "收起手记" else "补充研究信息") { manual = !manual }
+    }
+    if (manual || p.kind == ActivityKind.SKILL || p.draft.id in p.rounds.map { it.id })
         RoundForm(vm, s, p, update)
     Versions(vm, s, p, update)
     if (p.kind == ActivityKind.INQUIRY) Findings(vm, s, p, update, resume)

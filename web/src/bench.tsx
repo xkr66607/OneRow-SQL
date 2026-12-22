@@ -1,9 +1,12 @@
+import ExperimentDesk from './experiment-desk.tsx'
+import { ProgramDesk } from './program-desk.tsx'
+import { beginExperiment, methods } from './experiments.ts'
 import FieldDesk from './field-desk.tsx'
 import { countSheetFor } from './counts.ts'
 import { MapPin } from 'lucide-react'
 import { createProject } from './studio.ts'
 import { useProject } from './method-links.tsx'
-import { useRef, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import {
   StepBack,
   StepForward,
@@ -85,6 +88,16 @@ function Timeline({ w, set, create, demo }: Props<Trace>) {
   }
   return (
     <section className="trace-work">
+      <div className="spread">
+        <button
+          className="outline"
+          onClick={() => create({ ...trace(), program: { history: [] } })}
+        >
+          <CodeXml size={18} />
+          推演我的 Python
+        </button>
+        <small>带自己的列表、初值和循环范围</small>
+      </div>
       <div className="sim-frame" ref={frame} tabIndex={-1} aria-label="当前循环和变量">
         <div className="sim-head">
           <span>
@@ -697,7 +710,7 @@ function Chart({ w, set, create, demo }: Props<ChangeLab>) {
   )
 }
 
-function useCreate() {
+export function useCreate() {
   const { save, go } = useApp(),
     busy = useRef(false)
   return async (v: Work) => {
@@ -723,11 +736,15 @@ function LabIndex() {
     [
       x.title,
       x.work.kind === 'trace' ? x.work.note : x.work.why,
-      x.work.kind === 'field'
-        ? [x.work.a, x.work.b, x.work.aim].join(' ')
-        : x.work.kind === 'trace'
-          ? x.work.raw
-          : x.work.data.join(' '),
+      x.work.kind === 'experiment'
+        ? x.work.input.fields.join(' ')
+        : x.work.kind === 'field'
+          ? [x.work.a, x.work.b, x.work.aim].join(' ')
+          : x.work.kind === 'trace'
+            ? x.work.program
+              ? x.work.program.history.map((r) => r.reflection).join(' ')
+              : x.work.raw
+            : x.work.data.join(' '),
     ].some((s) => s.toLowerCase().includes(search.trim().toLowerCase())),
   )
   async function remove(x: Sheet) {
@@ -748,10 +765,15 @@ function LabIndex() {
         back="today"
       />
       <nav className="lab-menu">
+        <button onClick={() => create(beginExperiment())}>
+          <FlaskConical />
+          <b>改条件做实验</b>
+          <small>函数、运动、矩阵与电路</small>
+        </button>
         <button onClick={() => create(trace())}>
           <CodeXml />
           <b>跑一段循环</b>
-          <small>逐轮核对累计值</small>
+          <small>自己的 Python 或逐轮求和</small>
         </button>
         <button onClick={() => create(chart())}>
           <ChartNoAxesCombined />
@@ -798,13 +820,17 @@ function LabIndex() {
               <b>{x.title}</b>
               <small>
                 {x.recovered && '恢复副本 · '}
-                {x.work.kind === 'field'
-                  ? x.work.a + ' / ' + x.work.b + ' · ' + x.work.history.length + ' 次'
-                  : x.work.kind === 'trace'
-                    ? '第 ' + x.work.index + ' 轮 · ' + x.work.raw.slice(0, 50)
-                    : (x.work.target === 'month' ? '环比' : '同比') +
-                      ' · ' +
-                      x.work.data.join(' / ')}
+                {x.work.kind === 'experiment'
+                  ? methods[x.work.input.method].label + ' · ' + x.work.history.length + ' 轮'
+                  : x.work.kind === 'field'
+                    ? x.work.a + ' / ' + x.work.b + ' · ' + x.work.history.length + ' 次'
+                    : x.work.kind === 'trace'
+                      ? x.work.program
+                        ? '个人代码 · ' + x.work.program.history.length + ' 次 · 仅本机'
+                        : '第 ' + x.work.index + ' 轮 · ' + x.work.raw.slice(0, 50)
+                      : (x.work.target === 'month' ? '环比' : '同比') +
+                        ' · ' +
+                        x.work.data.join(' / ')}
                 　{stamp(x.updated)}
               </small>
             </button>
@@ -825,7 +851,15 @@ export function ConsoleLab({ example, row }: { example?: 'trace' | 'ratio'; row?
   const failed = useRef(false),
     clock = useRef(sheet.updated),
     active = useRef(sheet)
-  usePrevent(status === '未保存' ? '修改尚未写入。确定离开？' : '')
+  const [dirtyProgram, setDirtyProgram] = useState(false)
+  const [follow, setFollow] = useState('')
+  usePrevent(status === '未保存' || dirtyProgram ? '修改尚未写入。确定离开？' : '')
+  // Wait for usePrevent to clear the draft guard after committing a question.
+  useEffect(() => {
+    if (!follow || dirtyProgram || status === '保存中…') return
+    setFollow('')
+    go('guide/' + follow)
+  }, [dirtyProgram, follow, status, go])
   const begin = useCreate()
   const [pending, lock] = useState(false)
   async function create(v: Work) {
@@ -878,7 +912,15 @@ export function ConsoleLab({ example, row }: { example?: 'trace' | 'ratio'; row?
         <>
           <Title
             title={
-              w.kind === 'field' ? '双时段观察' : w.kind === 'trace' ? '循环推演' : '同比与环比'
+              w.kind === 'experiment'
+                ? '改条件做实验'
+                : w.kind === 'field'
+                  ? '双时段观察'
+                  : w.kind === 'trace'
+                    ? w.program
+                      ? '我的 Python 循环'
+                      : '循环推演'
+                    : '同比与环比'
             }
             subtitle={status}
             back="labs"
@@ -887,11 +929,15 @@ export function ConsoleLab({ example, row }: { example?: 'trace' | 'ratio'; row?
               className="outline"
               onClick={() =>
                 create(
-                  w.kind === 'field'
-                    ? countSheetFor()
-                    : w.kind === 'trace'
-                      ? trace(w.raw)
-                      : chart(w.data, w.target === 'year', w.month, w.unit),
+                  w.kind === 'experiment'
+                    ? { ...w, history: [], why: '', prediction: '' }
+                    : w.kind === 'field'
+                      ? countSheetFor()
+                      : w.kind === 'trace'
+                        ? w.program
+                          ? { ...trace(), program: { history: [] } }
+                          : trace(w.raw)
+                        : chart(w.data, w.target === 'year', w.month, w.unit),
                 )
               }
             >
@@ -917,10 +963,21 @@ export function ConsoleLab({ example, row }: { example?: 'trace' | 'ratio'; row?
           )}
         </>
       )}
-      {w.kind === 'field' ? (
+      {w.kind === 'experiment' ? (
+        <ExperimentDesk w={w} key={sheet.id} set={shared.set} />
+      ) : w.kind === 'field' ? (
         <FieldDesk {...shared} w={w} />
       ) : w.kind === 'trace' ? (
-        <Timeline {...shared} w={w} />
+        w.program ? (
+          <ProgramDesk
+            data={w.program}
+            dirty={setDirtyProgram}
+            saved={setFollow}
+            save={(program) => shared.set({ ...w, program })}
+          />
+        ) : (
+          <Timeline {...shared} w={w} />
+        )
       ) : (
         <Chart {...shared} w={w} />
       )}

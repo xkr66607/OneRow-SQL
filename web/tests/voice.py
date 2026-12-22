@@ -77,7 +77,7 @@ with tempfile.TemporaryDirectory(prefix="test-speech-", dir=fixtures) as work:
         p.get_by_text("逐句回听已核对的原文", exact=False).click()
         expect(p.locator(".classcue").first).to_contain_text("图书馆的新增人数计算。")
         expect(p.locator(".classcue")).not_to_have_count(0)
-        expect(p.locator(".classcue").first.get_by_role("button")).to_be_enabled()
+        expect(p.locator(".classcue").first.get_by_role("button").first).to_be_enabled()
         expect(p.locator("body")).not_to_contain_text("未勾选的错误句。")
         hit("从标记开始")
         until("document.querySelector('audio').currentTime>6")

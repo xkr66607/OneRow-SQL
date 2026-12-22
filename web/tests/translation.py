@@ -97,7 +97,10 @@ try:
         hit("保存本句")
         hit("翻译这句")
         assert not attempts
-        hit("同意发送这句")
+        with page.expect_response(lambda r: r.url.endswith("/v1/help") and r.request.method == "POST", timeout=95000) as response:
+            hit("同意发送这句")
+        reply = response.value
+        assert reply.status == 200, (reply.status, reply.json().get("error"))
         page.get_by_role("button", name="填入对照栏").click(timeout=95000)
         text = page.get_by_label("对照译文", exact=True).input_value()
         assert len(attempts) == 1 and attempts[0]["mode"] == "translate"

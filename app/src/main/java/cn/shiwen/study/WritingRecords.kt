@@ -208,7 +208,8 @@ fun IdeaSheet(w: WritingDesk) {
     fun change(op: (IdeaRecord) -> IdeaRecord) = w.write { it.copy(thought = op(it.thought)) }
     Head("从疑问到课题", 20)
     Body(w.p.goal)
-    Body("选一个思路起步，也可以直接写。这里未联网查新。", 14, Sub)
+    Body("可先打开关联依据，对照笔记或论文。这里未联网查新。", 14, Sub)
+    key(v.origin, v.at) { IdeaCapture(w) }
     val paths =
         listOf(
             "换个条件" to "只改变一个条件，原来的观察还会发生吗？",
@@ -314,6 +315,7 @@ fun IdeaSheet(w: WritingDesk) {
                     Pine,
                 )
                 Link("在此基础上修订") { propose(x.copy(reason = "")) }
+                IdeaInGroup(w, x)
             }
     }
 }

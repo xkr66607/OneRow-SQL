@@ -1,0 +1,90 @@
+<!doctype html>
+<html lang="zh-Hans">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; base-uri 'none'; form-action 'none'">
+<title>拾问 · 练习板</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#faf9f2;color:#163f36;font-family:system-ui,"Microsoft YaHei",sans-serif;font-size:17px}
+main{width:min(1060px,92%);margin:0 auto;padding:clamp(20px,5vh,64px) 0}
+header,nav,.control{display:flex;align-items:center;gap:12px;flex-wrap:wrap}header{justify-content:space-between;margin-bottom:26px}
+h1{font-size:23px;margin:0;letter-spacing:.04em}button{font:inherit;font-weight:600;border:1px solid #95ad9e;border-radius:9px;background:transparent;min-height:46px;padding:9px 18px;color:inherit;cursor:pointer}
+button[aria-pressed=true],#start{background:#085646;color:white;border-color:transparent}button:disabled{opacity:.55;cursor:default}
+button:focus-visible{outline:3px solid #b15c21;outline-offset:4px}
+section{background:#073d35;padding:clamp(22px,5vw,64px);border-radius:18px;min-height:min(60vh,500px);display:flex;flex-direction:column;justify-content:space-between;color:#fefff9}
+small{font-size:clamp(16px,2vw,22px);line-height:1.5;color:#d4edac}output{display:block;font:600 clamp(30px,6vw,76px)/1.3 Georgia,"Songti SC",serif;letter-spacing:.01em;margin:30px 0;overflow-wrap:anywhere}
+p{line-height:1.7;margin:14px 0}#question{font-size:clamp(17px,2.4vw,28px);margin-bottom:0}
+.control{margin:22px 0 12px}#status{font-variant-numeric:tabular-nums}aside{color:#435951;font-size:15px;border-top:1px solid #cddbd2;margin-top:25px;padding-top:12px}strong{color:#075e50}
+@media print{nav,.control{display:none}section,small{color:#111;background:white}section{border:2px solid black}}
+</style>
+<main>
+<header><h1>拾问 · 练习板</h1>
+<nav aria-label="切换场景"><button id="math" aria-pressed="true">一段板书</button><button id="voice" aria-pressed="false">两句跟读</button></nav>
+</header>
+<section aria-label="展示区">
+<small id="mark">第一版　·　区间 [0, 2]</small>
+<output id="board" aria-live="polite">y = 2x − 1</output>
+<p id="question">定积分和图形面积分别是多少？请标出变号处。</p>
+</section>
+<div class="control">
+<button id="change">只改常数项</button>
+<button id="start" hidden>开始 12 秒展示</button>
+<button id="reset" hidden>复位</button>
+<span id="status" role="status">两次记录要能各自回到原来的式子。</span>
+</div>
+<p id="guide">在手机上选择录课堂，获准后对准上方展示区，打一个疑问点。暂停，再改常数项，继续录。最后从两个时间点分别回看。</p>
+<aside><strong>只用自写内容。</strong> 本页离线展示，不申请相机和麦克风，不录制、不发出声音、不存档。自己朗读时只录本人，避免把旁人和屏幕上的隐私拍进去。</aside>
+</main>
+<script>
+const pick = id => document.getElementById(id)
+const [math,voice,change,start,reset,mark,board,question,guide,statusLine] =
+  ['math','voice','change','start','reset','mark','board','question','guide','status'].map(pick)
+let second = false, timer = null, epoch = 0
+function formula() {
+  mark.textContent = (second ? '第二版' : '第一版') + '　·　区间 [0, 2]'
+  board.textContent = second ? 'y = 2x − 3' : 'y = 2x − 1'
+  question.textContent = '定积分和图形面积分别是多少？请标出变号处。'
+  change.textContent = second ? '回到第一版' : '只改常数项'
+  statusLine.textContent = '两次记录要能各自回到原来的式子。'
+  guide.textContent = '在手机上选择录课堂，获准后对准上方展示区，打一个疑问点。暂停，再改常数项，继续录。最后从两个时间点分别回看。'
+}
+function setup(reading) {
+  clearInterval(timer)
+  start.disabled = false
+  math.setAttribute('aria-pressed', String(!reading))
+  voice.setAttribute('aria-pressed', String(reading))
+  start.hidden = reset.hidden = !reading
+  change.hidden = reading
+  if (!reading) { second = false; formula(); return }
+  mark.textContent = '朗读准备　·　请只录自己的声音'
+  board.textContent = 'The lab opens at nine.'
+  question.textContent = 'Bring your blue notebook.'
+  statusLine.textContent = '两句各读一次。'
+  guide.textContent = '用手机相机拍展示区，同时点开始。第 2 秒和第 7 秒各出现一句，照着读。在拾问「网课与作品」导入自己拍的短片与包内的 lab.vtt。第一句有一个词要校对。若开拍有先后，请先校正字幕偏移。'
+}
+function tick(){
+  const elapsed = (performance.now() - epoch)/1000
+  const state = elapsed < 2 ? ['准备','…'] : elapsed < 6 ? ['第一句','The lab opens at nine.'] :
+    elapsed < 7 ? ['停一拍','…'] : elapsed < 11 ? ['第二句','Bring your blue notebook.'] :
+    elapsed < 12 ? ['结束前停一拍','…'] : ['可以停止拍摄','完成']
+  if (board.textContent !== state[1]) board.textContent = state[1]
+  mark.textContent = state[0]
+  question.textContent = Math.min(12,Math.floor(elapsed)) + ' / 12 秒'
+  if (elapsed >= 12) {
+    clearInterval(timer)
+    start.disabled = false
+    statusLine.textContent = '可复位或再读一次。'
+  }
+}
+change.onclick = () => { second = !second; formula() }
+math.onclick = () => setup(false)
+voice.onclick = reset.onclick = () => setup(true)
+start.onclick = () => {
+  start.disabled = true
+  statusLine.textContent = '请看展示区。'
+  epoch = performance.now()
+  tick()
+  timer = setInterval(tick, 60)
+}
+</script>
+</html>

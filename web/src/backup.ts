@@ -1,3 +1,5 @@
+import { mergeWorkbook } from './workbook.ts'
+import { hasAnswerPhoto, textAnswers } from './answer-evidence.ts'
 import { day, recordSchema, stateSchema, type Entry, type Library } from './model.ts'
 import { idsOf, media, type Uploads } from './storage.ts'
 import { z } from 'zod'
@@ -54,7 +56,13 @@ export async function pack(library: Library, password: string, get = media) {
         library: {
           ...library,
           sourceIndex: undefined,
-          entries: library.entries.map((e) => ({ ...e, permit: undefined })),
+          benches: {...library.benches, list:library.benches.list.filter(x=>x.work.kind!=='experiment'||!x.work.parent)},
+          entries: library.entries.map((e) => ({
+            ...textAnswers(e),
+            permit: undefined,
+            privateRecall: undefined,
+            inkReturn: undefined,
+          })),
           films: withoutLocalFiles(library.films),
           volumes: {
             ...library.volumes,
@@ -112,6 +120,7 @@ export async function unpack(file: Blob, password: string) {
     )
       throw Error()
     for (const e of library.entries) {
+      if (e.privateRecall || e.inkReturn || hasAnswerPhoto(e)) throw Error()
       if (!e.media) continue
       const m = e.media,
         b = blobs.get(m.id)!
@@ -139,7 +148,8 @@ export function mergeArchive(current: Library, saved: Archive) {
   )
   for (const e of saved.library.entries) {
     const currentEntry = map.get(e.id)
-    const canonical = (entry: Entry) => JSON.stringify(recordSchema.parse(entry))
+    const canonical = (entry: Entry) =>
+      JSON.stringify(recordSchema.parse({ ...entry, privateRecall: undefined, inkReturn: undefined }))
     if (currentEntry && canonical(currentEntry) === canonical(e)) continue
     if (
       currentEntry &&
@@ -176,6 +186,8 @@ export function mergeArchive(current: Library, saved: Archive) {
     entries.push({
       ...e,
       permit: undefined,
+      privateRecall: undefined,
+      inkReturn: undefined,
       media: m,
       ...(currentEntry ? { id: crypto.randomUUID(), restoredFrom: e.id, archived: true } : {}),
     })
@@ -217,6 +229,7 @@ export function mergeArchive(current: Library, saved: Archive) {
     const fresh = {
       ...p,
       origin: pin(p.origin),
+      ...(p.preview ? { preview: p.preview.map((x) => pin(x)!) } : {}),
       ...(p.sources ? { sources: p.sources.map((x) => pin(x)!) } : {}),
       ...(p.excerpt
         ? { excerpt: { ...p.excerpt, left: pin(p.excerpt.left), right: pin(p.excerpt.right) } }
@@ -264,6 +277,7 @@ export function mergeArchive(current: Library, saved: Archive) {
     entries: [...current.entries, ...entries],
     study,
     projects,
+    workbook: mergeWorkbook(current.workbook, saved.library.workbook),
     films: restoreFilms(current.films, saved.library.films),
     term: joinTerm(current.term, saved.library.term),
     growth: joinGrowth(current.growth, saved.library.growth),

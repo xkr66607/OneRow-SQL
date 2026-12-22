@@ -25,13 +25,13 @@ private val enrollmentColumns =
     listOf(
         "类别，所需学分，依据",
         "代码，课程，学分，类别，状态，依据，认定代码（选填）",
-        "代码，课程，学分，类别，教师，时段，校区，先修代码，考核，依据，开放状态，章节（选填）",
+        "代码，课程，学分，类别，教师，时段，校区，先修代码，考核，依据，开放状态，章节（选填），班号及地点（选填）",
     )
 private val enrollmentHint =
     listOf(
         "必修,28.5,培养方案第3页",
         "M1,微积分,3,必修,已确认,成绩单第2页",
-        "S1,统计学,3,必修,张老师,周一08:00-09:40单,本部,M1,报告,开课表3页,可选,抽样+编程",
+        "S1,统计学,3,必修,张老师,周一08:00-09:40单,本部,M1,报告,开课表3页,可选,抽样+编程,甲班 B102",
     )
 
 private fun DegreeProfile.title() = "$school · $cohort · $major · $term"
@@ -49,6 +49,7 @@ private fun SeatTabs(choices: List<String>, active: Int, change: (Int) -> Unit) 
 private fun DegreeEdit(vm: StudyModel, previous: DegreeProfile?, fork: Boolean, exit: () -> Unit) {
     val ctx = LocalContext.current
     val scope = rememberCoroutineScope()
+    val origin = remember { previous }
     val original = remember {
         when {
             previous == null -> DegreeProfile()
@@ -57,6 +58,7 @@ private fun DegreeEdit(vm: StudyModel, previous: DegreeProfile?, fork: Boolean, 
         }
     }
     var d by remember { mutableStateOf(original) }
+    var details by remember { mutableStateOf(origin == null || fork) }
     var tab by remember { mutableIntStateOf(0) }
     var quit by remember { mutableStateOf(false) }
     var msg by remember { mutableStateOf("") }
@@ -131,15 +133,40 @@ private fun DegreeEdit(vm: StudyModel, previous: DegreeProfile?, fork: Boolean, 
                     .padding(18.dp),
                 verticalArrangement = Arrangement.spacedBy(12.dp),
             ) {
-                if (fork) Notice("只带入学校和方向信息，不沿用原学分、班次或要求。")
-                Field(d.school, { d = d.copy(school = it) }, "学校", max = 120)
-                Field(d.alias, { d = d.copy(alias = it) }, "校名别称", max = 120)
-                Field(d.cohort, { d = d.copy(cohort = it) }, "入学届别", max = 120)
-                Field(d.major, { d = d.copy(major = it) }, "专业与方向", max = 120)
-                Field(d.campus, { d = d.copy(campus = it) }, "校区", max = 120)
-                Field(d.term, { d = d.copy(term = it) }, "目标学期", max = 120)
+                if (fork) Notice("只带入学校和方向信息，原方案不变。转专业可复制旧成绩，清空旧认定代码，逐项等待学校确认。")
+                if (fork && origin != null && origin.earned.isNotBlank() && d.earned.isBlank()) {
+                    LightAction("转专业 · 带入待核成绩", enabled = !waiting) {
+                        val next = origin.carryGrades()
+                        if (next.length > 30000) msg = "带入后成绩超过三万字，请分批核对。"
+                        else {
+                            tab = 1
+                            write(1, next)
+                        }
+                    }
+                }
+                if (origin != null && !fork) {
+                    Caption(
+                        listOf(d.school, d.cohort, d.major, d.campus, d.term)
+                            .filter { it.isNotBlank() }
+                            .joinToString(" · "),
+                    )
+                    Link(if (details) "收起学校与学期" else "修改学校与学期") {
+                        details = !details
+                    }
+                }
+                if (details) {
+                    Field(d.school, { d = d.copy(school = it) }, "学校", max = 120)
+                    Field(d.alias, { d = d.copy(alias = it) }, "校名别称", max = 120)
+                    Field(d.cohort, { d = d.copy(cohort = it) }, "入学届别", max = 120)
+                    Field(d.major, { d = d.copy(major = it) }, "专业与方向", max = 120)
+                    Field(d.campus, { d = d.copy(campus = it) }, "校区", max = 120)
+                    Field(d.term, { d = d.copy(term = it) }, "目标学期", max = 120)
+                    DegreeChooser(d) { d = it }
+                }
                 SeatTabs(enrollmentTabs, tab) { tab = it }
-                Body("一行一条，粘贴表格或逗号分列。请勿填姓名和学号。")
+                Body("一行一条，粘贴表格或逗号分列。个人方案和成绩文本随加密学习库同步，仅支持同平台恢复。导入文件本身不随方案上传。请先去掉姓名和学号。")
+                if (original.pdf.isNotEmpty())
+                    Caption("编辑届别、校区、学校、专业或学期会清除本方案的原件关联。改动原行则只解除相应行的关联。")
                 Body(enrollmentColumns[tab], 14, Sub)
                 key(tab) {
                     Field(
@@ -152,7 +179,14 @@ private fun DegreeEdit(vm: StudyModel, previous: DegreeProfile?, fork: Boolean, 
                     )
                 }
                 if (tab == 1) Body("只计算有依据且状态为“已确认”的学分。重修和已互认的课程填写同一认定代码。", 14, Sub)
-                if (tab == 2) Body("先修为空填 -，多项用 + 分隔。时段可写周一08:00-09:40单。开放的班次写“可选”。", 14, Sub)
+                if (tab == 2) {
+                    Body("开放状态填“可选”。按本人录取单填写“已录取”并附依据，自动占用上课时间，不计已修学分。无先修填 -，多项用 + 隔开。", 14, Sub)
+                    Body(
+                        "例如周一08:00-09:40单[1-16;停3/7]+周日10:00-11:00[3] 表示 1 到 16 周单周上课，第 3、7 周停课，第 3 周周日补课。省略周次表示整学期。",
+                        14,
+                        Sub,
+                    )
+                }
                 LightAction("追加 TXT / CSV / TSV", enabled = !waiting) {
                     sheet = tab
                     reader.launch(
@@ -174,16 +208,20 @@ private fun DegreeEdit(vm: StudyModel, previous: DegreeProfile?, fork: Boolean, 
                 waiting = true
                 val saved =
                     d.copy(
-                        locked = d.locked.filter { k -> report.offers.any { it.id == k } },
-                        updated = now(),
+                        locked =
+                            d.locked.filter { k ->
+                                report.offers.any { it.id == k && !it.enrolled }
+                            },
+                        pdf = original.retainedProofs(d),
+                        updated = maxOf(now(), d.updated + 1),
                     )
                 vm.job {
                     try {
                         degree { list ->
                             check(
-                                list.firstOrNull { it.id == saved.id } ==
-                                    previous?.takeIf { !fork },
+                                list.firstOrNull { it.id == saved.id } == origin?.takeIf { !fork },
                             )
+                            if (fork) check(origin != null && list.any { it == origin })
                             listOf(saved) + list.filterNot { it.id == saved.id }
                         }
                         exit()
@@ -233,6 +271,50 @@ fun DegreePage(vm: StudyModel, s: Shelf, r: Route) {
 }
 
 @Composable
+private fun DegreeSource(
+    name: String,
+    row: Int,
+    d: DegreeProfile,
+    sheet: String,
+    source: String,
+    busy: Boolean,
+    change: (DegreeProof?) -> Unit,
+) {
+    var open by remember(name, row, d.id) { mutableStateOf(false) }
+    var inspect by remember(name, row, d.id, d.updated) { mutableStateOf(false) }
+    val ref = d.pdf.firstOrNull { it.sheet == sheet && it.row == row }
+    val line = d.proofRow(sheet, row)
+    Link((if (open) "收起" else "核对") + name + "第 " + row + " 行") { open = !open }
+    if (open) {
+        Body(line, 14)
+        Body(
+            if (ref == null) "导入原行。请按所填页码或条目对照学校原件。"
+            else "已记住本人核对的 PDF 第 " + ref.page + " 页，每次查看请重选原件。",
+            14,
+            Sub,
+        )
+        Link("打开" + name + "第 " + row + " 行 PDF 核对") { if (!busy) inspect = true }
+        if (inspect)
+            DegreePdfDialog(
+                name + "第 " + row + " 行",
+                line,
+                sheet,
+                row,
+                source,
+                ref,
+                { inspect = false },
+            ) {
+                if (!busy) {
+                    change(it)
+                    inspect = false
+                }
+            }
+    }
+}
+
+private fun SectionOffer.who() = (teacher + " " + section).trim()
+
+@Composable
 private fun DegreeAudit(
     vm: StudyModel,
     list: List<DegreeProfile>,
@@ -251,7 +333,7 @@ private fun DegreeAudit(
                 degree { all ->
                     val live = all.first { it.id == d.id }
                     check(d == live)
-                    listOfNotNull(change(live)?.copy(updated = now())) +
+                    listOfNotNull(change(live)?.copy(updated = maxOf(now(), live.updated + 1))) +
                         all.filterNot { it.id == d.id }
                 }
                 if (remove) vm.back()
@@ -282,19 +364,33 @@ private fun DegreeAudit(
                         trackColor = PaperWhite,
                     )
                     Body("差 " + points(q.missing) + " 学分 · " + q.source, 14, Sub)
+                    DegreeSource("要求", q.row, d, "rules", q.source, busy) { p ->
+                        save { it.withProof("rules", q.row, p) }
+                    }
                 }
             }
             Section("列入计算 " + a.credits.count { it.accepted } + " 条")
             Body("按提供的记录估算。毕业、替代和互认以学校审核为准。", 14, Sub)
             var n by remember { mutableIntStateOf(30) }
-            a.credits.take(n).forEach { x ->
+            var waitingOnly by remember(d.id) { mutableStateOf(false) }
+            val approval = a.credits.filter { it.form != "已确认" }
+            if (approval.isNotEmpty() || waitingOnly)
+                Toggle("只看待校方确认 " + approval.size + " 条 · 均未计入", waitingOnly) {
+                    waitingOnly = it
+                    n = 30
+                }
+            val marks = if (waitingOnly) approval else a.credits
+            marks.take(n).forEach { x ->
                 Head(x.code + "　" + x.label + " · " + points(x.value) + " 学分", 17)
                 Body("第 " + x.row + " 行 · " + x.group + " · " + x.source.ifBlank { "缺依据" }, 14, Sub)
                 if (x.accepted) Chip("计入 " + x.key)
                 else Body(x.flags.joinToString(" · "), 14, Ochre)
+                DegreeSource("成绩", x.row, d, "earned", x.source, busy) { p ->
+                    save { it.withProof("earned", x.row, p) }
+                }
                 HorizontalDivider(color = Mist)
             }
-            if (n < a.credits.size) Link("更多成绩") { n += 30 }
+            if (n < marks.size) Link("更多成绩") { n += 30 }
         }
         1 -> DegreeOptions(d, a, busy) { f -> save(f) }
         2 -> CompareDegrees(a, list.filterNot { it.id == d.id })
@@ -319,6 +415,7 @@ private fun DegreeOptions(
     var n by remember { mutableIntStateOf(25) }
     val ranked = remember(d) { a.rank(d) }
     val rows = if (fixed) ranked.filter { it.lock } else ranked
+    val admitted = ranked.filter { it.offer.enrolled }
     Field(
         interest,
         {
@@ -331,7 +428,7 @@ private fun DegreeOptions(
     )
     LightAction("重新排序", enabled = !busy) { save { it.copy(focus = interest) } }
     Toggle("仅看固定 " + d.locked.size + " 门", fixed) { fixed = it }
-    Body("先保留固定课，再按已知条件、兴趣、学分缺口顺序挑选。不会替你排除固定课的冲突。", 14, Sub)
+    Body("按本人录取记录占用 " + admitted.size + " 门。固定只表示拟选，试排按冲突、兴趣和待补学分排列。未查询或提交学校系统。", 14, Sub)
     if (interest != d.focus) Body("先重新排序，应用新兴趣。", 14, Ochre)
     Action("试排组合", enabled = !busy && ranked.isNotEmpty() && interest == d.focus) {
         preview = a.plan(d)
@@ -340,7 +437,10 @@ private fun DegreeOptions(
         val added = ranked.filter { it.offer.id in ids && !it.lock }
         Panel(bg = Celery) {
             Head("新建议 " + added.size + " 门", 19)
-            added.forEach { Body(it.offer.label + " " + it.offer.teacher + " · " + it.offer.times) }
+            admitted.forEach {
+                Body("本人录取记录　" + it.offer.label + " " + it.offer.who() + " · " + it.offer.times)
+            }
+            added.forEach { Body(it.offer.label + " " + it.offer.who() + " · " + it.offer.times) }
             if (added.isEmpty()) Body("当前没有满足已知条件且符合兴趣或缺口的新班次。")
             if (ranked.any { it.lock && it.why.isNotEmpty() }) Body("固定班次仍有待核项，保存后请先解决。", 14, Ochre)
             Action("存为拟选组合", enabled = !busy && added.isNotEmpty()) {
@@ -354,18 +454,26 @@ private fun DegreeOptions(
         val x = r.offer
         key(x.id) {
             Panel(bg = if (r.lock) Bud else PaperWhite) {
-                Head(x.label + " · " + x.teacher, 18)
+                Head(x.label + " · " + x.who(), 18)
                 Body(x.code + " · " + x.group + " " + points(x.value) + " 学分 · " + x.exam, 14)
                 Body(x.times + " · " + x.campus + " · " + x.status, 15)
+                Body("先修 " + x.requires.joinToString("、").ifBlank { "未列" }, 14, Sub)
                 if (r.why.isNotEmpty()) Body(r.why.joinToString("\n"), 14, Ochre)
                 else Body("已知条件相符 · 可补 " + points(r.useful) + " 学分 · 兴趣命中 " + r.interest, 14, Pine)
                 Body("依据 " + x.source.ifBlank { "待核" } + " · 第 " + x.row + " 行", 14, Sub)
-                LightAction(
-                    (if (r.lock) "松开" else "固定") + x.label + " " + x.teacher,
-                    enabled = !busy && (r.lock || d.locked.size < 150),
-                ) {
-                    save { it.copy(locked = if (r.lock) it.locked - x.id else it.locked + x.id) }
+                DegreeSource("开课", x.row, d, "offers", x.source, busy) { p ->
+                    save { it.withProof("offers", x.row, p) }
                 }
+                if (x.enrolled) Chip("本人录取记录")
+                else
+                    LightAction(
+                        (if (r.lock) "松开" else "固定") + x.label + " " + x.who(),
+                        enabled = !busy && (r.lock || d.locked.size < 150),
+                    ) {
+                        save {
+                            it.copy(locked = if (r.lock) it.locked - x.id else it.locked + x.id)
+                        }
+                    }
             }
         }
     }
@@ -405,13 +513,13 @@ private fun CompareDegrees(a: DegreeCheck, others: List<DegreeProfile>) {
         return
     }
     Section("只比课程覆盖，不换算学分")
-    val x = selectCourse("本方案课程", a.offers) { it.label + " " + it.teacher }
+    val x = selectCourse("本方案课程", a.offers) { it.label + " " + it.who() }
     val side = selectCourse("另一份方案", choices) { it.first.title() }
-    val y = selectCourse("对方课程", side.second) { it.label + " " + it.teacher }
+    val y = selectCourse("对方课程", side.second) { it.label + " " + it.who() }
     Body("共同章节　" + x.shared(y).joinToString("、").ifBlank { "未找到同名章节" }, 17, Pine)
     listOf(x to y, y to x).forEach { (left, right) ->
         Panel {
-            Head(left.label + " · " + left.teacher, 17)
+            Head(left.label + " · " + left.who(), 17)
             Body("独有　" + left.distinct(right).joinToString("、").ifBlank { "未列出" })
             Body("考核 " + left.exam + " · 依据 " + left.source, 14, Sub)
         }

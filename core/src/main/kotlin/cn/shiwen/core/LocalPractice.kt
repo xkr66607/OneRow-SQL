@@ -3,10 +3,17 @@ package cn.shiwen.core
 import java.text.Normalizer
 import kotlin.random.Random
 
-/** The same three hand-written exercises as server/learning/step.mjs. No model dependency. */
+/** The same hand-written exercise families as server/learning/step.mjs. No model dependency. */
 object LocalPractice {
     private val hints =
         mapOf(
+            "loop" to
+                listOf(
+                    "把下标和累计值分两列",
+                    "先只走第一轮。循环变量指向哪个元素，更新前累计量是多少？",
+                    "每一轮写下下标、读到的元素、更新前和更新后的值，再移动下标。",
+                    "这里的 += 表示用原有数值加上读到的元素，再保存新值。初值也参与计算。下标从循环指定的起点走到上界之前，仍要核对每次访问是否在数组范围内。",
+                ),
             "integral" to
                 listOf(
                     "先分清两种面积",
@@ -18,7 +25,7 @@ object LocalPractice {
                 listOf(
                     "区分位移和路程",
                     "先画一条数轴。你记下的是终点相对起点的位置，还是每一段走了多远？",
-                    "标出起点、转向点和终点。返回时，哪个量要改变符号？",
+                    "先标出起点和正方向。终点在哪一侧？若还不知道，单凭步数能判断吗？",
                     "沿一维直线，位移是终点坐标减起点坐标。路程要把每段走过的长度相加。",
                 ),
             "share" to
@@ -32,6 +39,16 @@ object LocalPractice {
 
     private val firstSteps =
         listOf(
+            Triple(
+                "loop",
+                Regex("""覆盖|替换|赋值|重置|只剩|只保留|清空|清零|丢掉|丢了|舍弃|初始值|旧值"""),
+                "把第一次更新前的值换成另一个数。读到的元素不变，这次更新的结果会跟着变吗？",
+            ),
+            Triple(
+                "loop",
+                Regex("""下标|索引|越界|第[一1](?:个|项|次|周|天|件)|[1一]\s*开始"""),
+                "先别按第几项来猜下标。第一次进入循环体时，方括号里的变量取值由哪一步决定？",
+            ),
             Triple(
                 "integral",
                 Regex(
@@ -73,6 +90,14 @@ object LocalPractice {
     data class Focus(val family: String, val steps: List<String>, val quotes: List<Passage>) {
         fun example(basic: Approach) =
             when (family) {
+                "loop" ->
+                    basic.copy(
+                        unit = "rpy3",
+                        contrast = "同一张清单，如果从中间的一行开始读，前面的项目不会自动计入。",
+                        next = "只改循环的起点，第一轮读到的元素和最后累计值分别受什么影响？",
+                        analogy = "像登记入库单，行号帮你找到这次的数量，账面余额记录上一轮的结果。类比只适用于每次逐项相加的程序。",
+                        criteria = listOf("下标,索引,行号,起点", "初值,旧值,原值,上一次", "累计,累加,逐项,更新"),
+                    )
                 "integral" ->
                     basic.copy(
                         unit = "rcal7",
@@ -101,11 +126,33 @@ object LocalPractice {
             }
     }
 
+    // Recognise the loop pattern only. Never execute user code.
+    private val cLoop =
+        Regex(
+            """\bfor\s*\(\s*(?:int\s+)?([a-zA-Z_]\w{0,31})\s*=\s*(\d{1,3})\s*;\s*\1\s*<\s*(\d{1,3})\s*;\s*(?:\+\+\s*\1|\1\s*\+\+)\s*\)\s*\{?\s*[a-zA-Z_]\w{0,31}\s*\+=\s*[a-zA-Z_]\w{0,31}\s*\[\s*\1\s*\]\s*;""",
+        )
+    private val pythonLoop =
+        Regex(
+            """\bfor\s+([a-zA-Z_]\w{0,31})\s+in\s+range\s*\(\s*(?:(\d{1,3})\s*,\s*)?(\d{1,3})\s*\)\s*:\s*[a-zA-Z_]\w{0,31}\s*\+=\s*[a-zA-Z_]\w{0,31}\s*\[\s*\1\s*\](?!\s*[-+*/%.\[])""",
+        )
+    private val loopQuery =
+        Regex(
+            """程序|循环|跟踪|数组|下标|索引|越界|旧值|赋值|覆盖|替换|累加|清空|重置|只保留|清零|for\s*[( ]|\+=|range\s*\(""",
+            RegexOption.IGNORE_CASE,
+        )
+
+    private fun indexedLoop(source: String): Boolean {
+        val m = cLoop.find(source) ?: pythonLoop.find(source) ?: return false
+        return (m.groupValues[2].toIntOrNull() ?: 0) <
+            (m.groupValues[3].toIntOrNull() ?: return false)
+    }
+
     private fun detect(source: String, q: String): String? {
         val e = Normalizer.normalize(source, Normalizer.Form.NFKC)
         fun evidence(pattern: String) = Regex(pattern).containsMatchIn(e)
         fun prompt(pattern: String) = Regex(pattern).containsMatchIn(q)
         return when {
+            loopQuery.containsMatchIn(q) && indexedLoop(e) -> "loop"
             evidence("位移|速度积分|路程|运动方向") &&
                 prompt("位移|来回|折返|路程|速度|变向") &&
                 evidence("积分|方向|变向|折返|往返") -> "travel"
@@ -122,6 +169,7 @@ object LocalPractice {
     fun match(e: Entry, s: Guidance, lines: List<Passage> = Tutor.lines(e)): Focus? {
         if (!s.current(e) || s.question.isBlank() || e.waitingForCheck) return null
         val refs = if (s.checked) listOfNotNull(lines.getOrNull(s.segment)) else lines.take(2)
+        if (EvidenceGap.missingAmount(Request(s.question, "diagnose", refs, s.tried))) return null
         val family =
             detect(refs.joinToString(" ") { it.text }, s.question + " " + s.tried) ?: return null
         return Focus(family, steps(family, s.tried), refs)
@@ -137,7 +185,9 @@ object LocalPractice {
         )
         val focus = requireNotNull(match(e, s))
         val calc =
-            if (focus.family == "share") {
+            if (focus.family == "loop")
+                Calculation("loop", random.nextInt(1, 5), random.nextInt(2, 37))
+            else if (focus.family == "share") {
                 val a = 8 * random.nextInt(3, 10)
                 val b = 2 * a + (if (random.nextBoolean()) -1 else 1) * 2 * random.nextInt(2, 10)
                 Calculation("share", a, b)
@@ -145,7 +195,14 @@ object LocalPractice {
                 val a = random.nextInt(2, 10)
                 val b = random.nextInt(1, 10)
                 Calculation(
-                    if (focus.family == "integral") "motion" else "area",
+                    if (
+                        focus.family == "travel" &&
+                            focus.quotes.any {
+                                Regex("速度积分|(?<!不)定积分|∫|对速度.{0,5}积分").containsMatchIn(it.text)
+                            }
+                    )
+                        "area"
+                    else "motion",
                     a,
                     if (a == b) b + 1 else b,
                 )
@@ -154,6 +211,12 @@ object LocalPractice {
         val b = calc.b
         val (question, key) =
             when (calc.kind) {
+                "loop" -> {
+                    val counts = listOf(9, 4, 7, 3, 8, 5)
+                    val first = b + counts[a]
+                    "六个托盘的件数为 [9, 4, 7, 3, 8, 5]，下标从 0 开始。已有 $b 件，从下标 $a 开始逐盘往后累加，每轮读一盘。第二轮读取的下标是多少？这轮结束时共有几件？" to
+                        "第一轮读下标 $a，共有 $b + ${counts[a]} = $first 件。第二轮读下标 ${a+1}，共有 $first + ${counts[a+1]} = ${first+counts[a+1]} 件。"
+                }
                 "share" ->
                     "上学期有 100 名符合条件的同学，其中 $a 人参加了讲座。本学期符合条件的有 200 人，参加的有 $b 人。人数和参与率分别比上学期变化多少？增加记正，减少记负。" to
                         "人数变化为 $b − $a = ${b-a} 人。两次参与率是 $a/100 = $a% 和 $b/200 = ${b/2}%，相差 ${b/2-a} 个百分点。两个学期的分母不同。"

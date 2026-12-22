@@ -53,4 +53,5 @@ $subs=@'
 小结 先求总数，再核实范围。
 '@
 [IO.File]::WriteAllText((Join-Path $dir 'room.srt'),$subs,[Text.UTF8Encoding]::new($false))
+& (Join-Path $PSScriptRoot 'test-voice-notice.ps1') | Out-Null
 Write-Output $dir

@@ -4,6 +4,13 @@ const label = z.string().max(120)
 const doc = z.string().max(30000)
 const id = z.uuid()
 const ts = z.int().min(0).max(8640000000000000)
+const proofRef = z.object({
+  sheet: z.enum(['rules', 'earned', 'offers']),
+  row: z.int().min(1).max(400),
+  page: z.int().min(1).max(9999),
+  version: z.string().regex(/^[0-9a-f]{64}$/),
+})
+export type DegreeProof = z.infer<typeof proofRef>
 export const profile = z.object({
   id,
   school: label,
@@ -16,7 +23,15 @@ export const profile = z.object({
   earned: doc,
   offers: doc,
   focus: label,
-  locked: z.array(z.string().max(900)).max(150),
+  locked: z
+    .array(z.string().max(900))
+    .max(150)
+    .refine((x) => new Set(x).size === x.length),
+  pdf: z
+    .array(proofRef)
+    .max(1200)
+    .refine((xs) => new Set(xs.map((p) => p.sheet + '-' + p.row)).size === xs.length)
+    .optional(),
   updated: ts,
 })
 export const degrees = z
@@ -44,6 +59,48 @@ export const startDegree = (): Degree => ({
   locked: [],
   updated: Date.now(),
 })
+export function sourcePage(s: string) {
+  const p = s.normalize('NFKC').match(/(?:第\s*)?(\d{1,4})\s*页|页\s*(\d{1,4})/)
+  return Number(p?.[1] || p?.[2]) || 1
+}
+export function proofRow(d: Degree, k: DegreeProof['sheet'], row: number) {
+  return d[k].split(/\r?\n/)[row - 1] || ''
+}
+export function retainedProofs(before: Degree, after: Degree) {
+  const same = (['id', 'school', 'campus', 'major', 'cohort', 'term'] as const).every(
+    (k) => before[k] === after[k],
+  )
+  if (!same) return []
+  return (before.pdf || []).filter(
+    (p) =>
+      proofRow(before, p.sheet, p.row) !== '' &&
+      proofRow(before, p.sheet, p.row) === proofRow(after, p.sheet, p.row),
+  )
+}
+export function joinedProofs(
+  d: Degree,
+  sheet: DegreeProof['sheet'],
+  row: number,
+  source?: DegreeProof,
+) {
+  const rest = (d.pdf || []).filter((p) => p.sheet !== sheet || p.row !== row)
+  if (source) {
+    if (source.sheet !== sheet || source.row !== row || !proofRow(d, sheet, row))
+      throw Error('导入行已失效，请重新选择。')
+    rest.push(source)
+  }
+  return rest
+}
+export async function pdfVersion(raw: ArrayBuffer) {
+  if (
+    raw.byteLength > 24 * 1024 * 1024 ||
+    new TextDecoder().decode(new Uint8Array(raw, 0, Math.min(raw.byteLength, 5))) !== '%PDF-'
+  )
+    throw Error('请选择 24 MiB 以内的 PDF 原件。')
+  return Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256', raw)), (x) =>
+    x.toString(16).padStart(2, '0'),
+  ).join('')
+}
 export function joinDegrees(a: Degrees, b: Degrees) {
   const deny = new Set([...a.removed, ...a.list.map((v) => v.id)])
   return {
@@ -53,8 +110,14 @@ export function joinDegrees(a: Degrees, b: Degrees) {
 }
 export function keepDegree(d: Degrees, v: Degree) {
   if (d.removed.includes(v.id)) throw Error('方案已移除')
+  const current = d.list.find((x) => x.id === v.id)
+  if (current && current.updated !== v.updated)
+    throw Error('这份方案已在别处更改，请重新打开核对。')
   return {
-    list: [{ ...v, updated: Date.now() }, ...d.list.filter((x) => x.id !== v.id)],
+    list: [
+      { ...v, updated: Math.max(Date.now(), (current?.updated ?? 0) + 1) },
+      ...d.list.filter((x) => x.id !== v.id),
+    ],
     removed: d.removed,
   }
 }
@@ -72,12 +135,30 @@ const norm = (s: string) => s.normalize('NFKC').trim().toLowerCase().replace(/\s
 const code = (s: string) => norm(s).toUpperCase()
 const tick = (s: string) => (/^\d{1,3}(?:\.\d{1,2})?$/.test(s) ? Math.round(Number(s) * 100) : -1)
 export const pts = (n: number) => String(n / 100)
-export type Slot = { day: number; a: number; b: number; parity: string }
+export type Slot = {
+  day: number
+  a: number
+  b: number
+  parity: string
+  weeks: number[]
+}
+export function carryGrades(d: Degree) {
+  const lines = d.earned.split(/\r?\n/).map((row) => {
+    if (!row.trim() || row.trim().startsWith('#')) return row
+    const separator = row.includes('\t') ? '\t' : row.includes(',') ? ',' : '，'
+    const cells = row.split(separator === '\t' ? /\t/ : /[,，]/)
+    if (cells.length < 6 || cells.length > 7) return row
+    cells[4] = '转专业'
+    // Old equivalences applied to the original major only.
+    return cells.slice(0, 6).join(separator)
+  })
+  return lines.join('\n')
+}
 export function slots(raw: string) {
   const rows: Slot[] = []
   for (const part of split(raw.normalize('NFKC').replace(/\s+/g, ''))) {
     const m =
-      /^(?:周|星期)([一二三四五六日天1-7])([0-1]?\d|2[0-3]):([0-5]\d)[~\-至–—]([0-1]?\d|2[0-3]):([0-5]\d)([单双])?$/.exec(
+      /^(?:周|星期)([一二三四五六日天1-7])([0-1]?\d|2[0-3]):([0-5]\d)[~\-至–—]([0-1]?\d|2[0-3]):([0-5]\d)([单双])?(?:\[(\d{1,2})(?:-(\d{1,2}))?(?:;停(\d{1,2}(?:\/\d{1,2})*))?\])?$/.exec(
         part,
       )
     if (!m) return []
@@ -85,18 +166,22 @@ export function slots(raw: string) {
       b = Number(m[4]) * 60 + Number(m[5])
     if (a >= b) return []
     const day = Number(m[1]) || Math.min(7, ' 一二三四五六日天'.indexOf(m[1]))
-    rows.push({ day, a, b, parity: m[6] || '' })
+    const start = Number(m[7] || 1),
+      end = Number(m[8] || m[7] || 53)
+    const skip = m[9]?.split('/').map(Number) || []
+    if (start < 1 || end > 53 || start > end || skip.some((n) => n < start || n > end)) return []
+    const weeks = Array.from({ length: end - start + 1 }, (_, i) => i + start).filter(
+      (n) => (!m[6] || (n % 2 ? '单' : '双') === m[6]) && !skip.includes(n),
+    )
+    if (!weeks.length) return []
+    rows.push({ day, a, b, parity: m[6] || '', weeks })
   }
   return rows
 }
 export function clash(a: Slot[], b: Slot[]) {
   return a.some((x) =>
     b.some(
-      (y) =>
-        x.day === y.day &&
-        (!x.parity || !y.parity || x.parity === y.parity) &&
-        x.a < y.b &&
-        x.b > y.a,
+      (y) => x.day === y.day && x.a < y.b && x.b > y.a && x.weeks.some((n) => y.weeks.includes(n)),
     ),
   )
 }
@@ -114,6 +199,8 @@ export type Offering = {
   exam: string
   source: string
   status: string
+  section: string
+  enrolled: boolean
   topics: string[]
   row: number
 }
@@ -202,7 +289,7 @@ export function parseDegree(d: Degree): Check {
   lines(d.earned, '成绩', 6, 7, ([c, label, val, group, form, source, same = ''], row) => {
     const value = tick(val.normalize('NFKC')),
       key = code(same && same !== '-' ? same : c)
-    if (!code(c) || c === '-' || !label || value <= 0 || !key) {
+    if (!code(c) || code(c) === '-' || !label || value <= 0 || !key) {
       errors.push('成绩第 ' + row + ' 行，检查课程代码、课名和学分。')
       return
     }
@@ -259,9 +346,23 @@ export function parseDegree(d: Degree): Check {
     d.offers,
     '开课',
     11,
-    12,
+    13,
     (
-      [c, label, val, group, teacher, when, campus, need, exam, source, status, topics = ''],
+      [
+        c,
+        label,
+        val,
+        group,
+        teacher,
+        when,
+        campus,
+        need,
+        exam,
+        source,
+        status,
+        topics = '',
+        section = '',
+      ],
       row,
     ) => {
       const value = tick(val.normalize('NFKC'))
@@ -269,7 +370,14 @@ export function parseDegree(d: Degree): Check {
         errors.push('开课第 ' + row + ' 行，检查代码、课程、教师、类别和学分。')
         return
       }
-      const id = JSON.stringify([code(c), teacher, when, campus, label])
+      const id = JSON.stringify([
+        code(c),
+        teacher,
+        when,
+        campus,
+        label,
+        ...(section ? [section] : []),
+      ])
       if (id.length > 900 || offers.some((x) => x.id === id)) {
         errors.push('开课第 ' + row + ' 行，授课班重复或字段过长。')
         return
@@ -288,6 +396,8 @@ export function parseDegree(d: Degree): Check {
         exam,
         source,
         status,
+        section,
+        enrolled: ['已录取', '正式录取'].includes(status) && !!source && source !== '-',
         topics: split(topics),
         row,
       })
@@ -301,18 +411,18 @@ export function parseDegree(d: Degree): Check {
 }
 export function rank(d: Degree, report = parseDegree(d)) {
   const { offers, passed, rules } = report
-  const fixed = offers.filter((x) => d.locked.includes(x.id))
+  const fixed = offers.filter((x) => x.enrolled || d.locked.includes(x.id))
   const words = d.focus
     .split(/[\s,，、+]/)
     .map(norm)
     .filter(Boolean)
   return offers
     .map((x) => {
-      const lock = fixed.includes(x)
+      const lock = !x.enrolled && fixed.includes(x)
       const why: string[] = []
       const unmet = x.requires.filter((k) => !passed.has(k))
       if (unmet.length) why.push('先修待确认 ' + unmet.join('、'))
-      if (x.status !== '可选') why.push('开放对象待核')
+      if (x.status !== '可选' && !x.enrolled) why.push('开放对象待核')
       if (!x.source || x.source === '-') why.push('缺少开课依据')
       if (!x.times.length) why.push('上课时段待核')
       if (!x.campus || x.campus === '-' || !d.campus.trim()) why.push('校区待核')
@@ -320,8 +430,9 @@ export function rank(d: Degree, report = parseDegree(d)) {
       if (passed.has(x.code)) why.push('已有该课记录')
       for (const p of fixed)
         if (p.id !== x.id) {
-          if (x.code === p.code) why.push('同课不同班 · ' + p.teacher)
-          if (clash(x.times, p.times)) why.push('时间冲突 · ' + p.label + ' ' + p.teacher)
+          const group = [p.teacher, p.section].filter(Boolean).join(' ')
+          if (x.code === p.code) why.push('同课不同班 · ' + group)
+          if (clash(x.times, p.times)) why.push('时间冲突 · ' + p.label + ' ' + group)
         }
       const deficit = rules.find((r) => r.group === x.group)?.missing || 0
       const interest = words.filter((w) =>
@@ -331,6 +442,7 @@ export function rank(d: Degree, report = parseDegree(d)) {
     })
     .sort(
       (a, b) =>
+        Number(b.x.enrolled) - Number(a.x.enrolled) ||
         Number(b.lock) - Number(a.lock) ||
         a.why.length - b.why.length ||
         b.interest - a.interest ||
@@ -340,14 +452,20 @@ export function rank(d: Degree, report = parseDegree(d)) {
 }
 export function alternative(d: Degree, report = parseDegree(d)) {
   // Deterministic greedy recommendation; the original fixed groups remain fixed.
-  const out = d.locked.filter((v) => report.offers.some((y) => y.id === v))
+  const out = d.locked.filter((v) => report.offers.some((y) => y.id === v && !y.enrolled))
   const remaining = new Map(report.rules.map((r) => [r.group, r.missing]))
   const picked = report.offers.filter((c) => out.includes(c.id))
   const rows = rank(d, report)
-  for (const a of rows.filter((v) => v.lock && !v.why.length))
+  for (const a of rows.filter((v) => (v.lock || v.x.enrolled) && !v.why.length))
     remaining.set(a.x.group, Math.max(0, (remaining.get(a.x.group) || 0) - a.x.value))
   for (const a of rows) {
-    if (a.lock || a.why.length || out.length >= 150 || (!a.interest && !remaining.get(a.x.group)))
+    if (
+      a.x.enrolled ||
+      a.lock ||
+      a.why.length ||
+      out.length >= 150 ||
+      (!a.interest && !remaining.get(a.x.group))
+    )
       continue
     if (picked.some((z) => z.code === a.x.code || clash(z.times, a.x.times))) continue
     remaining.set(a.x.group, Math.max(0, (remaining.get(a.x.group) || 0) - a.x.value))

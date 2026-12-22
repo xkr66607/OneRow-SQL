@@ -263,7 +263,7 @@ export function mergeCourse(
 }
 
 export async function sealCourse(doc: CourseFile, password: string) {
-  const data = new TextEncoder().encode(JSON.stringify(doc))
+  const data = new TextEncoder().encode(JSON.stringify(wire.parse(doc)))
   if (data.byteLength > fileLimit - 52) throw Error('课程文件超过 8 MB，请改用完整备份。')
   const salt = crypto.getRandomValues(new Uint8Array(16))
   const iv = crypto.getRandomValues(new Uint8Array(12))

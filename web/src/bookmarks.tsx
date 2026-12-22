@@ -8,8 +8,9 @@ import {
   ClipboardList,
   ChevronRight,
   FlaskConical,
-  NotepadText,
+
 } from 'lucide-react'
+import type {Library} from "./model.ts"
 import { useApp } from './ui.tsx'
 import { categoryOf, matching, consult, units, putPaper, type Hand, type Paper } from './hand.ts'
 
@@ -99,9 +100,8 @@ export function FirstLinks() {
   )
 }
 
-export function ResumeStudy() {
-  const { h, go } = useShelf()
-  const { lib } = useApp()
+export function studyStops(lib:Library) {
+  const h=lib.hand
   const paper = h.papers.find((x) => !x.finished)
   const bench = lib.benches.list[0],
     item = units.get(h.last)
@@ -139,17 +139,7 @@ export function ResumeStudy() {
       ? [{ dest: 'paper/' + latest.id, name: latest.name, tip: '核对答卷', at: latest.updated }]
       : []),
   ].sort((a, b) => b.at - a.at)
-  const x = picks[0]
-  return x ? (
-    <button className="study-ribbon" onClick={() => go(x.dest)}>
-      <NotepadText />
-      <span>
-        <small>{x.tip}</small>
-        <b>{x.name || '未命名实验'}</b>
-      </span>
-      <ArrowRight />
-    </button>
-  ) : null
+  return picks
 }
 export function ResourceSearch({ value, close }: { value: string; close: () => void }) {
   const { change, go } = useShelf()

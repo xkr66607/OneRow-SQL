@@ -8,6 +8,8 @@ import {
   checkCount,
   countSheetFor,
   countText,
+  countChanges,
+  countSummary,
   decimal,
   freezeCount,
   measure,
@@ -94,13 +96,15 @@ export default function FieldDesk({
     last?.n === w.history.length && last.weight === w.weight && last.explanation === w.why.trim()
   const next = !w.revealed || frozen
   const batch = detail == null ? undefined : w.snapshots[detail]
-  const download = () => {
+  const download = (summary = false) => {
     if (!batch || detail === undefined) return
     const link = document.createElement('a')
     link.href = URL.createObjectURL(
-      new Blob(['\uFEFF', countText(w, detail)], { type: 'text/plain;charset=utf-8' }),
+      new Blob(['\uFEFF', summary ? countSummary(w, detail) : countText(w, detail)], {
+        type: 'text/plain;charset=utf-8',
+      }),
     )
-    link.download = '拾问-双时段观察-' + (detail + 1) + '.txt'
+    link.download = (summary ? '拾问-匿名计数-' : '拾问-双时段观察-') + (detail + 1) + '.txt'
     link.click()
     setTimeout(() => URL.revokeObjectURL(link.href), 30000)
   }
@@ -410,10 +414,34 @@ export default function FieldDesk({
           <div className="stack">
             <Bars w={w} n={batch.n} weight={batch.weight} />
             <p>{batch.explanation}</p>
+            {detail > 0 && (
+              <div className="sheet">
+                {countChanges(w, detail)
+                  .split('\n')
+                  .map((line) => (
+                    <p key={line}>{line}</p>
+                  ))}
+              </div>
+            )}
+            <details>
+              <summary>预览匿名计数摘要</summary>
+              {countSummary(w, detail)
+                .split('\n')
+                .map((line) => (
+                  <p key={line}>{line}</p>
+                ))}
+            </details>
+            <small>
+              仅保留编号与统计量，省略地点、日期、原始备注及个人解释。小样本仍需自行核对能否分享。
+            </small>
+            <button className="primary" onClick={() => download(true)}>
+              <Download />
+              导出匿名计数摘要
+            </button>
             <small>
               明文含本轮截至当时的计数、地点、条件与失败原因，不含其他实验。仅导出允许保留的汇总记录。
             </small>
-            <button className="primary" onClick={download}>
+            <button className="outline" onClick={() => download(false)}>
               <Download />
               导出本次 TXT
             </button>

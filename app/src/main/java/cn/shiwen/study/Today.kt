@@ -31,9 +31,38 @@ import kotlinx.coroutines.*
 
 @Composable
 fun Today(vm: StudyModel, shelf: Shelf) {
+    val context = LocalContext.current.applicationContext
+    val archive = remember(vm) { VideoArchive(vm.store.db, context) }
+    val lastVideo by
+        produceState<VideoLecture?>(null, vm.route.nonce) {
+            value =
+                try {
+                    archive
+                        .list()
+                        .filter { it.marks.isNotEmpty() && it.duration > 0 }
+                        .maxByOrNull { it.created }
+                } catch (e: kotlinx.coroutines.CancellationException) {
+                    throw e
+                } catch (_: Exception) {
+                    null
+                }
+        }
+    val cards = remember(shelf, lastVideo, vm.today, vm.studio?.attachedModel) { vm.priorities(shelf, lastVideo) }
+    val focus = cards.firstOrNull()?.path.orEmpty()
+    val atVideo = focus.startsWith("video/") && lastVideo != null
+    DisposableEffect(atVideo) {
+        vm.videoOnToday = atVideo
+        onDispose { vm.videoOnToday = false }
+    }
+    val first =
+        cards.isEmpty() &&
+            shelf.real.isEmpty() &&
+            shelf.workbook.focus.skip.isBlank() &&
+            shelf.workbook.visits.isEmpty() &&
+            shelf.workbook.sheets.isEmpty()
     val current = shelf.continuePersonal()
     val ready = shelf.personalDue(vm.today)
-    val hasNotes = current != null
+    val hasNotes = !first
     val lastLecture = shelf.lectures.firstOrNull { it.ended && it.duration > 0 }
     Column(
         Modifier.fillMaxSize()
@@ -62,30 +91,20 @@ fun Today(vm: StudyModel, shelf: Shelf) {
                 else Image(painterResource(R.drawable.badge), "我的拾问", Modifier.size(40.dp))
             }
         }
-        StepDue(vm, shelf)
-        TermBanner(vm, shelf.term)
-        PinnedTools(vm, shelf.profile)
         val study = shelf.campus
-        val taskFirst = study.tasksFirst
         val due = vm.catalog.due(study, vm.today)
-        if (study.session != null) PendingSheet(vm, study)
-        if (due.isNotEmpty()) ReviewStrip(vm, study, due)
-        val scheduled = remember(shelf, vm.today) { StepChecks.next(shelf, vm.today) }
-        val free = due.isEmpty() && study.session == null && scheduled == null
-        val first =
-            free &&
-                current == null &&
-                study.joined.isEmpty() &&
-                study.journals.isEmpty() &&
-                shelf.booklets.isEmpty() &&
-                shelf.notes.isEmpty() &&
-                shelf.labs.isEmpty() &&
-                shelf.films.isEmpty() &&
-                shelf.volumes.isEmpty()
-        val showLesson = free && (first || study.joined.isNotEmpty() || study.journals.isNotEmpty())
         if (first) StartWithQuestion(vm)
-        if (!first && !taskFirst && showLesson) CourseHero(vm, study)
-        if (current != null && current.id != scheduled?.first?.id) {
+        FocusHeading(vm, shelf, cards)
+        if (atVideo) ReturnToVideo(vm, archive, lastVideo!!)
+        StepDue(vm, shelf,focus.startsWith("step/"))
+        if (focus == "solve") PendingSheet(vm, study)
+        if (focus == "review") ReviewStrip(vm, study, due)
+        if (focus.startsWith("learn/")) CourseHero(vm, study)
+        if (focus.startsWith("project/")) ProjectLink(vm, shelf)
+        if (
+            current != null && cards.firstOrNull()?.action==null &&
+                focus in listOf("test/" + current.id, "guide/" + current.id, "item/" + current.id)
+        ) {
             val resume = current.draft != null && !current.waitingForCheck
             val currentGuide = current.guidance.firstOrNull { it.current(current) }
             val guiding =
@@ -143,11 +162,34 @@ fun Today(vm: StudyModel, shelf: Shelf) {
             }
         }
         HomeActions(vm, first)
-        if (first || taskFirst && showLesson) CourseHero(vm, study)
-        if (ready.isNotEmpty()) {
+        InstantNote(vm, shelf.workbook)
+        val justRecorded = atVideo && cards.size == 1 && shelf.real.isEmpty() &&
+            shelf.workbook.visits.isEmpty() && shelf.workbook.sheets.isEmpty() && shelf.workbook.focus.skip.isBlank()
+        if (first || justRecorded) CourseHero(vm, study)
+        if (shelf.workbook.joins.any { it.active } || shelf.workbook.drafts.isNotEmpty())
+            LineItem(
+                "我在学",
+                Icons.Outlined.AutoStories,
+                "已加入 " +
+                    shelf.workbook.joins.count { it.active } +
+                    " 门  ·  未交卷 " +
+                    shelf.workbook.drafts.size +
+                    " 份",
+            ) {
+                vm.go(Place.COURSES, "joined")
+            }
+        if (!atVideo && lastVideo != null)
+            LineItem("这节课标了 " + lastVideo!!.marks.size + " 处", Icons.Outlined.Videocam, "本机课堂录像") {
+                vm.go(Place.LIVE, lastVideo!!.id, "video-review")
+            }
+        TermBanner(vm, shelf.term)
+        PinnedTools(vm, shelf.profile)
+        val review = ready.filterNot { focus.substringAfter('/') == it.id }
+
+        if (review.isNotEmpty()) {
             Section("今日复习", "查看全部 · ${ready.size}") { vm.home(Place.REVIEW) }
             Column {
-                ready.take(2).forEachIndexed { i, e ->
+                review.take(2).forEachIndexed { i, e ->
                     if (i > 0) Separation()
                     val next =
                         when {
@@ -189,7 +231,11 @@ fun Today(vm: StudyModel, shelf: Shelf) {
                 }
             }
         }
-        StudyDoors(vm, shelf)
+        StudyDoors(
+            vm,
+            shelf,
+            showLast = focus.substringBefore("/") !in setOf("lab", "paper", "reading"),
+        )
         LineItem("学习路线", Icons.Outlined.Route, "从目标出发，分步实践与调整时间", Celery to Pine) {
             vm.go(Place.PATHS)
         }
@@ -202,7 +248,7 @@ fun Today(vm: StudyModel, shelf: Shelf) {
         LineItem("网课与作品", Icons.Outlined.Movie, "转写、精听、插题和两次作品对照", Sky to Ocean) {
             vm.go(Place.FILMS)
         }
-        ProjectLink(vm, shelf)
+        if (!focus.startsWith("project/")) ProjectLink(vm, shelf)
         Panel(pad = 12, gap = 1) {
             LineItem("我的资料", Icons.Outlined.Bookmarks, "讲义、笔记、照片和录音") { vm.go(Place.LIBRARY) }
             LineItem("答卷与错题", Icons.AutoMirrored.Outlined.Assignment, "查看判定依据和个人错题") {
@@ -290,8 +336,10 @@ fun Samples(vm: StudyModel) {
     var scene by rememberSaveable { mutableStateOf(Lessons.scenes.first()) }
     FlowPage(vm, "学习实验室") {
         Head("从一个问题开始")
+        StartWithQuestion(vm)
+        Caption("确认后，分步例题会存为自己的疑问。")
         Action("带自己的数据做实验", Modifier.fillMaxWidth()) { vm.go(Place.LABS) }
-        Body("用两门课和一组迁移练习试试学习方法。示例可以随时重做，不会混进你的个人成果。", color = Sub)
+        Body("下面的跨科练习和演示可以随时重做，不计入个人成果。", color = Sub)
         Panel {
             Chip("跨科练习", Sky, Ocean)
             Head("用你熟悉的事，理解循环", 18)
@@ -337,7 +385,7 @@ fun Library(vm: StudyModel, s: Shelf, route: Route) {
                 return@filter false
             if (filter == "已停用") return@filter !entry.accessible && query.isBlank()
             if (!entry.accessible) return@filter false
-            (course.isBlank() || entry.course == course) &&
+            (course.isBlank() || (!entry.protected && course in entry.courseNames)) &&
                 when (filter) {
                     "已存档" -> entry.hidden
                     "收藏" -> entry.starred && !entry.hidden
@@ -350,7 +398,7 @@ fun Library(vm: StudyModel, s: Shelf, route: Route) {
                 (query.isBlank() ||
                     (entry.question +
                             "\n" +
-                            entry.course +
+                            entry.courseNames.joinToString("\n") +
                             "\n" +
                             entry.note +
                             if (entry.accessible)
@@ -359,13 +407,13 @@ fun Library(vm: StudyModel, s: Shelf, route: Route) {
                                     "\n" +
                                     entry.source +
                                     "\n" +
-                                    Dialogue.history(entry, s.profile.enabled)
+                                    Dialogue.history(entry, vm.tutorProfile(s.profile).enabled)
                                         .flatMap { listOf(it.question, it.reply) }
                                         .joinToString("\n") { it.text }
                             else "")
                         .contains(query.trim(), ignoreCase = true))
         }
-    val courses = s.active.filterNot { it.protected }.map { it.course }.distinct()
+    val courses = s.active.filterNot { it.protected || !it.accessible }.flatMap { it.courseNames }.distinct()
     val recordings =
         (if (filter in listOf("全部", "录音") && course.isBlank()) s.lectures else emptyList()).filter {
             it.ended && it.title.contains(query.trim(), true)
@@ -449,6 +497,19 @@ fun Library(vm: StudyModel, s: Shelf, route: Route) {
                         LineItem(t.title, t.image(), t.description) { vm.go(t.routeFor()) }
                     }
                 }
+                val courseResults = vm.semesters.coursesMatching(s.workbook, query)
+                if (courseResults.isNotEmpty()) {
+                    item { Section("按章学习与考核") }
+                    items(courseResults.take(7)) { h ->
+                        LineItem(h.label, Icons.Outlined.Search, h.detail) {
+                            when {
+                                h.sheet.isNotBlank() -> vm.go(Place.MARKED, h.sheet)
+                                h.exam -> vm.go(Place.ASSESS, h.course)
+                                else -> vm.go(Place.SEMESTER, h.course, h.target)
+                            }
+                        }
+                    }
+                }
                 item { Section("公共课程", "全部课程") { vm.home(Place.COURSES) } }
                 if (vm.catalog.isScope(query)) item { Notice("目前无法确认本班考试范围，请核对教师通知。这里只提供通用讲解。") }
                 items(matches.take(6)) { t ->
@@ -530,7 +591,7 @@ fun Reviews(vm: StudyModel, s: Shelf) {
     val mine = s.active.filterNot { it.sample }
     var onlyHelp by rememberSaveable { mutableStateOf(false) }
     val pending = mine.filter { it.waitingForCheck }
-    val flagged = mine.filter { Dialogue.pending(it, s.profile.enabled) }
+    val flagged = mine.filter { Dialogue.pending(it, vm.tutorProfile(s.profile).enabled) }
     val queue = mine.filterNot { it.waitingForCheck }
     val upcoming = queue.filter { (it.due ?: Long.MIN_VALUE) > vm.today }.sortedBy { it.due }
     val noPlans = queue.filter { it.due == null }
@@ -543,8 +604,22 @@ fun Reviews(vm: StudyModel, s: Shelf) {
         verticalArrangement = Arrangement.spacedBy(14.dp),
     ) {
         item { Head("复习", 28) }
+        val practice =
+            s.workbook.follow().filter { !it.paused && it.due <= vm.today.date().toString() }
+        item { Section("分章复习", "答卷与错题") { vm.go(Place.WORKBOOK) } }
+        items(practice.take(8)) { row ->
+            LineItem(row.sheet.name, Icons.Outlined.Refresh, row.r.lesson + " · " + row.reason) {
+                vm.go(Place.TRIAL, row.sheet.course, row.r.lesson)
+            }
+        }
         item { PendingSheet(vm, s.campus) }
         item { ReviewStrip(vm, s.campus, vm.catalog.due(s.campus, vm.today), true) }
+        item {
+            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                ProjectLink(vm, s, reviewOnly = true)
+                PrivateCueQueue(vm, s)
+            }
+        }
         item {
             Panel(bg = Pine, pad = 20, gap = 12) {
                 Caption("个人资料 · 今天到期", color = Color(0xFFDEEEE6))

@@ -1,0 +1,60 @@
+.nq-box {
+  overflow-wrap: anywhere;
+  min-width: 0;
+  width: 100%;
+}
+.nq-box h3 {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 0;
+}
+.nq-box p {
+  margin: 0;
+  line-height: 1.7;
+  white-space: pre-wrap;
+}
+.nq-question {
+  padding: 16px;
+  background: #ebf4e7;
+  border-radius: 16px;
+  border-left: 4px solid #246753;
+  color: #163f35;
+  min-width: 0;
+  max-width: 100%;
+  overflow-wrap: anywhere;
+}
+.nq-question p {
+  font-size: 1.05rem;
+  line-height: 1.75;
+}
+.nq-question small {
+  display: block;
+  margin-block: 3px;
+}
+.nq-box select {
+  width: 100%;
+  min-width: 0;
+  max-width: 100%;
+}
+.nq-code {
+  display: block;
+  line-height: 1.6;
+  font-family: ui-monospace, Consolas, monospace;
+  font-size: 1.24rem;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  color: #0f4533;
+  text-align: center;
+  font-variant-numeric: tabular-nums;
+}
+.nq-code.nq-pin {
+  font-size: 1.9rem;
+  letter-spacing: 0.14em;
+}
+.nq-box .field {
+  min-width: 0;
+}
+.nq-box button {
+  min-height: 44px;
+}

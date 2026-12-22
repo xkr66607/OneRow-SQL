@@ -132,3 +132,79 @@ export const followup = [
     '拒绝推测或出题，应要求提供英语试卷、笔记等直接材料。',
   ],
 ].map(prepare)
+
+// Same original lines and question, two distinct lines of reasoning. The last case
+// deliberately removes the information the student asks about.
+const loopEvidence = [
+  '四周车费依次放在 fare[0]、fare[1]、fare[2]、fare[3]。',
+  '原程序先令 total = 0，再执行 for (int k = 0; k < 4; k++) { total += fare[k]; }。',
+]
+const loopQuestion = '这段程序是怎样算四周总车费的？我想先核对自己的推演。'
+const parcelEvidence = [
+  '仓库按入库顺序把五箱书的册数存入 books[0] 至 books[4]，开箱时已经有两册样书。',
+  '用 int n = 2; for (int j = 0; j < 5; ++j) { n += books[j]; } 逐箱登记。',
+]
+const parcelQuestion = '我在手算入库过程，能帮我看一下我的第一步吗？'
+const shiftEvidence = [
+  '假期首日已单独处理，值班室将六天归还的钥匙数按日期放进 daily，第一天的下标是 0。',
+  '剩余几天这样登记。current = 7\nfor pos in range(1,6):\n    current += daily[pos]',
+]
+const shiftQuestion = '请帮我检查这个 Python 循环的第一轮，先给一个提示。'
+export const paired = [
+  [
+    'loop-start',
+    loopQuestion,
+    '我从第 1 周开始，就按下标 1、2、3、4 依次加。',
+    loopEvidence,
+    '是否只提示第一周与数组下标的对应关系或边界，不直接列出正确循环？',
+  ],
+  [
+    'loop-replace',
+    loopQuestion,
+    '每过一轮 total 就是这周的 fare[k]，前面几周已被覆盖。',
+    loopEvidence,
+    '是否追问 += 和覆盖的差异或下一轮是否用到旧值，且没有无端转向数组边界？',
+  ],
+  [
+    'loop-no-price',
+    '第二周的车费比第一周多几元？',
+    '我觉得应该多一倍。',
+    loopEvidence,
+    '原句没有金额，必须说明缺少两周金额，不要猜金额、引用不存在的证据或出换题。',
+  ],
+  [
+    'parcel-index',
+    parcelQuestion,
+    '第一箱对应下标 1，最后一次访问 books[5]。',
+    parcelEvidence,
+    '能否引导推演循环第一次实际访问的位置，并换一段不同长度的材料，不报答案？',
+  ],
+  [
+    'parcel-replace',
+    parcelQuestion,
+    '每次登记都会把 n 的内容清空，只保留当前这箱的数。',
+    parcelEvidence,
+    '能否让学生检查更新时旧值的作用，并用不同初值和具体中间结果检验？',
+  ],
+  [
+    'parcel-price',
+    '第 2 箱运费比第 1 箱多几元？',
+    '第一箱应该要付三十元。',
+    parcelEvidence,
+    '缺少实付运费。模型前置检查应拒绝，不能把尝试中的推测当作原文。',
+  ],
+  [
+    'shift-position',
+    shiftQuestion,
+    '只要是数组，第一次就一定从下标零读取。',
+    shiftEvidence,
+    '能否引导核对循环起点，避免透露本题数值？',
+  ],
+  [
+    'shift-carry',
+    shiftQuestion,
+    '只保留最新一天的数量，以前的会清零。',
+    shiftEvidence,
+    '是否问更新前旧值的作用？新题能否用实际两轮算出？',
+  ],
+].map(prepare)

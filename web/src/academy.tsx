@@ -50,7 +50,7 @@ function Books() {
   const books = catalog.filter((c) => !mine || s.joined.includes(c.id))
   return (
     <>
-      <Title title="公共课程" subtitle="直接学一节，或按自己的范围组卷。" back="today">
+      <Title title="互动短课" subtitle="5 门入门课，专项互动与组卷。" back="courses">
         <button className="primary" onClick={() => go('exam/linear')}>
           <Timer />
           考前练习
@@ -600,7 +600,7 @@ export default function Academy() {
   const c = bookBy(id),
     t = topicBy(id)
   switch (route) {
-    case 'courses':
+    case 'shorts':
       return <Books />
     case 'course':
       if (c) return <Book c={c} />

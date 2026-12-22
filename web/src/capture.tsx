@@ -29,7 +29,8 @@ import {
   type Rect,
 } from './model.ts'
 import { accepts } from './home.tsx'
-function Drawing({ done, close }: { done: (blob: Blob) => void; close: () => void }) {
+import { CaptureRelay } from './paper-relay-view.tsx'
+export function Drawing({ done, close }: { done: (blob: Blob) => void; close: () => void }) {
   const c = useRef<HTMLCanvasElement>(null),
     finger = useRef<number | null>(null)
   const [has, drew] = useState(false)
@@ -611,6 +612,9 @@ export default function Capture() {
             <input type="checkbox" checked={local} onChange={(e) => protect(e.target.checked)} />
             仅在本机学习，禁止发送给 AI
           </label>
+          {sheet && rects.length === 1 && kind === 'note' && !local && !mode && !busy && (
+            <CaptureRelay sheet={sheet} rect={rects[0]} question={prompt} course={course} />
+          )}
           <button
             className="primary block"
             onClick={submit}

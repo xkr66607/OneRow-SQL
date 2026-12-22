@@ -47,7 +47,7 @@ class CampusFlows {
         )
         prior = starting
         prepared = true
-        node(hasText("开始这一课"))
+        until { vm.contentReady }
     }
 
     @After
@@ -321,13 +321,20 @@ class CampusFlows {
         hit("S2")
         hit("对照原句")
         see("另一段来自采访")
-        fill(0, "两项材料的上游是否相同")
-        fill(1, "馆藏信")
-        fill(3, "私人摘记一")
+        hit("补充研究信息")
+        fun field(label: String, text: String) {
+            val row =
+                node(hasSetTextAction() and (hasText(label) or hasAnyDescendant(hasText(label))))
+            row.performScrollTo().performTextReplacement(text)
+            app.waitForIdle()
+        }
+        field("想弄清的问题", "两项材料的上游是否相同")
+        field("上游来源", "馆藏信")
+        field("证据摘记", "私人摘记一")
         hit("加入证据表")
         until { latest.projects.single().rounds.size == 1 }
-        fill(1, "馆藏信")
-        fill(3, "私人摘记二")
+        field("上游来源", "馆藏信")
+        field("证据摘记", "私人摘记二")
         hit("加入证据表")
         see("同源转述")
         hit("补一下基础")
@@ -336,6 +343,7 @@ class CampusFlows {
         see("刚才选中的原句 · S2")
         see("尚未写完的讨论")
         hit("回到对照原句")
+        hit("验证、反思与提纲")
         hit("预览研究提纲")
         val preview = hasAnyAncestor(isDialog())
         node(hasText("依据索引", true) and preview)

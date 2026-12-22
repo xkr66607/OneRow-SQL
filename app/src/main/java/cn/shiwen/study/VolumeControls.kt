@@ -125,6 +125,8 @@ fun InspectEdition(vm: StudyModel, b: Volume) {
         }
         if (hits.size > n) Link("继续展开") { n += 8 }
     }
+    InspectPrintedPages(vm,b,v)
+    InspectSections(vm,b,v)
     group("核对缺字", result.marks)
     val repeat = remember(result) { result.repeats.associate { it.second to it.first } }
     group("可能重复", repeat.keys.toList()) { i -> "对照第 " + (repeat.getValue(i) + 1) + " 句 → " }

@@ -7,7 +7,13 @@ const short = z.string().max(2000)
 const text = z.string().max(50000)
 const none = z.array(z.never()).max(0)
 const phoneEntry = z.object({
+  privateRecall: z.never().optional(),
   id: z.uuid(),
+  upstream: z.array(z.uuid()).max(64).optional(),
+  links: z
+    .array(z.object({ ownerId: z.uuid() }))
+    .max(64)
+    .optional(),
   kind: z.enum(['NOTE', 'CLOZE', 'COVER']),
   course: z.string().max(48),
   question: short,
@@ -127,6 +133,7 @@ async function convert(v: z.infer<typeof phoneEntry>): Promise<Entry> {
         date = dueDate(p.due)
       if (!due[key] || due[key] > date) due[key] = date
     }
+  const upstream = [...new Set([...(v.upstream ?? []), ...(v.links ?? []).map((x) => x.ownerId)])]
   const pos = v.anchor.markMs
     ? ' · 标记 ' + Math.floor(v.anchor.markMs / 1000) + ' 秒'
     : v.anchor.pageCount > 1
@@ -135,6 +142,7 @@ async function convert(v: z.infer<typeof phoneEntry>): Promise<Entry> {
   return recordSchema.parse(
     initial(v.question, {
       id: v.id,
+      ...(upstream.length ? { upstream } : {}),
       sourceName: '安卓文字 · 第 ' + v.version + ' 版' + pos,
       created: v.created,
       updated: v.touched,

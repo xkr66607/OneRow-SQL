@@ -5,6 +5,8 @@ import { experiment, newIdea, uid, section, type DataRun, type Idea } from './do
 import { inspect, decimal, runProblem, type Observations } from './series.ts'
 import { ideaProblem, review } from './evidence.ts'
 import { stamp } from './model.ts'
+import { IdeaCapture } from './idea-capture.tsx'
+import { InviteIdea } from './review-invite.tsx'
 import { ChevronLeft, ClipboardCheck, Plus } from 'lucide-react'
 
 function Graph({ s, unit }: { s: Observations; unit: string }) {
@@ -322,7 +324,7 @@ export function Measures({ page }: { page: PageData }) {
   )
 }
 
-export function Ideas({ page }: { page: PageData }) {
+export function Ideas({ page, ready }: { page: PageData; ready: boolean }) {
   const { d, p, update } = page,
     { lib, notice } = useApp()
   const [newOne] = useState(() => newIdea(d.draft.author))
@@ -389,7 +391,8 @@ export function Ideas({ page }: { page: PageData }) {
     <>
       <h2>从疑问到课题</h2>
       <p>{p.goal}</p>
-      <small>选一个思路起步，或直接输入自己的方案。这里未联网查新。</small>
+      <small>可先打开关联依据，对照笔记或论文。这里未联网查新。</small>
+      <IdeaCapture key={v.id} v={v} set={set} />
       <div className="ms-options">
         {directions.map(([name, text]) => (
           <button
@@ -472,6 +475,7 @@ export function Ideas({ page }: { page: PageData }) {
           >
             在此基础上修订
           </button>
+          <InviteIdea page={page} idea={x} ready={ready} />
         </details>
       ))}
     </>

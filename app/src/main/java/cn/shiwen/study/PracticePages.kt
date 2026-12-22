@@ -40,7 +40,10 @@ fun Exam(vm: StudyModel, e: Entry, v: Int) {
     var relation by rememberSaveable { mutableStateOf(initial.link) }
     var limit by rememberSaveable { mutableStateOf(initial.limit) }
     var help by rememberSaveable { mutableStateOf(initial.help) }
+    var dictated by rememberSaveable { mutableStateOf(initial.dictated) }
+    var first by remember { mutableStateOf(initial.initialAnswer) }
     var artwork by rememberSaveable { mutableStateOf(initial.artwork) }
+    val focus = LocalFocusManager.current
     var drawing by remember { mutableStateOf(false) }
     var changingArt by remember { mutableStateOf(false) }
     val ctx = LocalContext.current
@@ -48,7 +51,7 @@ fun Exam(vm: StudyModel, e: Entry, v: Int) {
     var askKey by remember { mutableStateOf(false) }
     val history = e.kind == Kind.HISTORY
     val codes = lineCodes.split(",").filter { it.isNotBlank() }
-    val work = Work(response, why, codes, relation, limit, help, artwork)
+    val work = Work(response, why, codes, relation, limit, help, artwork, dictated, first)
     val latest by rememberUpdatedState(work)
     val date = remember(e.id) { e.attempts.lastOrNull()?.id }
     val saved = remember { e.version }
@@ -68,7 +71,7 @@ fun Exam(vm: StudyModel, e: Entry, v: Int) {
             if (old.attempts.lastOrNull()?.id != date || old.version != saved || old.hidden) old
             else
                 old.copy(
-                    draft = w.takeUnless { it == Work() },
+                    draft = w.inheritAid(old.draft?.takeIf { old.draftVariant == v }).takeUnless { it == Work() },
                     draftVariant = v,
                     seenKeys =
                         if (v == 0 && w.help == Aid.EXAMPLE) old.seenKeys + saved else old.seenKeys,
@@ -89,7 +92,7 @@ fun Exam(vm: StudyModel, e: Entry, v: Int) {
                             old.attempts.lastOrNull()?.id == date &&
                             !old.hidden,
                     )
-                    old.copy(draft = replacement, draftVariant = v)
+                    old.copy(draft = replacement.inheritAid(old.draft?.takeIf { old.draftVariant == v }), draftVariant = v)
                 }
                 artwork = name
             } finally {
@@ -117,8 +120,10 @@ fun Exam(vm: StudyModel, e: Entry, v: Int) {
     LifecycleEventEffect(Lifecycle.Event.ON_STOP) { persist(latest) }
     DisposableEffect(e.id) { onDispose { persist(latest) } }
     fun assistance(a: Aid) {
-        help = help.plus(a)
-        persist(work.copy(help = help))
+        val next = work.withAid(a)
+        help = next.help
+        first = next.initialAnswer
+        persist(next)
     }
     fun submit() {
         if (submitted || !canSend) return
@@ -266,10 +271,11 @@ fun Exam(vm: StudyModel, e: Entry, v: Int) {
                 if (e.isRule && (v == 0 || e.isDemo)) 1 else 3,
                 max = 2500,
             )
-            Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-                Caption("说出作答，本机识别后可修改。", Modifier.weight(1f))
-                Dictate(vm) { response = (response + it).take(2500) }
+            AnswerCapture(vm, response) {
+                response = it
+                dictated = true
             }
+            if (dictated) Caption("本次采用过口述，仍可在答案框修改。")
             Field(
                 why,
                 { why = it },
@@ -282,15 +288,24 @@ fun Exam(vm: StudyModel, e: Entry, v: Int) {
             if (artwork.isNotBlank()) {
                 Label("随答卷保存的图", 14)
                 StoredPage(vm, e.copy(anchor = Anchor(image = artwork)))
+                Caption("附图只在本机。此条暂停同步，其他设备保留此前文字。")
+                AnswerCapture(vm, response, artwork) { response = it }
                 Link("移除附图") {
                     artwork = ""
                     persist(work.copy(artwork = ""))
                 }
             } else if (changingArt) Caption("正在加密保存图片…")
             else {
-                Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                    Link("手写推导") { drawing = true }
-                    Link("附作品图片") { picker.launch("image/*") }
+                @OptIn(ExperimentalLayoutApi::class)
+                FlowRow(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                    Link("手写推导") {
+                        focus.clearFocus(force = true)
+                        drawing = true
+                    }
+                    Link("附作品图片") {
+                        focus.clearFocus(force = true)
+                        picker.launch("image/*")
+                    }
                 }
                 Caption(if (allowsArtwork) "本题可直接交图，交卷后对照自评。图片只保存在本机。" else "附图仅供回看，本机规则只检查文字答案。")
             }
@@ -508,8 +523,10 @@ fun Results(vm: StudyModel, e: Entry, aid: String) {
                 Separation()
                 Label("我的作答", 14, Pine)
                 if (a.submitted.response.isNotBlank()) Body(a.submitted.response)
-                if (a.submitted.artwork.isNotEmpty())
-                    StoredPage(vm, e.copy(anchor = Anchor(image = a.submitted.artwork)))
+                if (e.accessible && !e.reviewSource && !e.hidden) {
+                    if (a.submitted.artwork.isNotEmpty()) AttachedAnswer(vm, e, a)
+                    AnswerTrace(e, a)
+                }
                 listOf(a.submitted.reasoning, a.submitted.link, a.submitted.limit)
                     .filter { it.isNotEmpty() }
                     .forEach { Body(it, 14, Sub) }
@@ -604,7 +621,7 @@ private fun MistakeEditor(a: Attempt, save: (String, String) -> Unit) {
             horizontalArrangement = Arrangement.spacedBy(6.dp),
             verticalArrangement = Arrangement.spacedBy(4.dp),
         ) {
-            listOf("概念混淆", "漏掉条件", "记忆偏差", "计算失误", "其他").forEach { t ->
+            listOf("概念混淆", "漏掉条件", "记忆偏差", "计算失误", "先修知识", "推理", "漏写依据", "其他").forEach { t ->
                 Choose(t, reason == t) { reason = t }
             }
         }

@@ -23,11 +23,15 @@ import java.time.LocalDate
 import kotlinx.coroutines.*
 
 internal fun openSource(vm: StudyModel, l: OriginLink) {
+    if (l.ref.kind == "研究段") {
+        vm.go(Place.PROJECT, l.dest, "paper/导出")
+        return
+    }
     val screen =
         when (l.ref.kind) {
             "资料" -> Place.ITEM
             "实验" -> Place.LAB
-            "答卷" -> Place.BOOKLET
+            "答卷" -> if (l.ref.version.startsWith("course/")) Place.MARKED else Place.BOOKLET
             "项目" -> Place.PROJECT
             "练习对照" -> Place.FILM
             else -> Place.AGENDA
@@ -37,7 +41,19 @@ internal fun openSource(vm: StudyModel, l: OriginLink) {
 
 @Composable
 fun Pathway(vm: StudyModel, s: Shelf, r: Route) {
-    val refs = remember(s) { Portfolio.sources(s) }
+    val refs = remember(s) {
+        val titles = vm.semesters.associate { it.id to it.title }
+        val courses = s.workbook.sheets.associate { it.id to (titles[it.course] ?: it.course) }
+        Portfolio.sources(s).map { link ->
+            val title = courses[link.ref.id]
+            if (title != null && link.ref.kind == "答卷" && link.ref.version.startsWith("course/"))
+                link.copy(
+                    title = title + " · " + link.title.removePrefix("课程 · "),
+                    info = title + " · " + link.info.substringAfter(" · "),
+                )
+            else link
+        }
+    }
     val x = s.growth.routes.find { it.id == r.id }
     key(r.nonce) {
         when (r.place) {
@@ -46,7 +62,8 @@ fun Pathway(vm: StudyModel, s: Shelf, r: Route) {
             Place.NEW_PATH -> RouteSetup(vm, r.id)
             else ->
                 when {
-                    x != null -> JourneyPage(vm, s, x, refs)
+                    r.id == "works" -> ProjectCoursePage(vm, r.opt)
+                    x != null -> JourneyPage(vm, s, x, refs, r.opt.toIntOrNull())
                     r.id.isNotBlank() ->
                         FailurePane("找不到这条路线", "记录可能已移除，作品单独保留。", "我的学习路线") {
                             vm.replace(Place.PATHS)
@@ -57,6 +74,9 @@ fun Pathway(vm: StudyModel, s: Shelf, r: Route) {
                             "学习路线",
                             actions = { Link("成长档案") { vm.go(Place.PORTFOLIO) } },
                         ) {
+                            LineItem("带着自己的材料开课", Icons.Outlined.School, "Python 费用月报 · 手机人像组照") {
+                                vm.go(Place.PATHS, "works")
+                            }
                             if (s.growth.routes.isEmpty())
                                 Panel(bg = Night) {
                                     Icon(Icons.Outlined.Route, null, tint = Lime)
@@ -189,6 +209,9 @@ private fun RouteSetup(vm: StudyModel, key: String) {
     FlowPage(vm, "设计学习路线") {
         Head("从最后要交的作品倒推", 21)
         Field(goal, { goal = it }, "我想做到", "例如 一个月手机人像摄影", 2, 140)
+        projectGoal(goal)?.let { kind ->
+            Action("用这句话开课 · " + kind.title) { vm.go(Place.PATHS, "works", goal) }
+        }
         LightAction("匹配可用路线", enabled = goal.isNotBlank()) {
             selected = vm.routes.suggest(goal).id
             menu = false
@@ -353,13 +376,16 @@ private fun ReplanDialog(vm: StudyModel, x: LearningRoute, done: Set<Int>, close
 }
 
 @Composable
-private fun JourneyPage(vm: StudyModel, s: Shelf, r: LearningRoute, refs: List<OriginLink>) {
+private fun JourneyPage(
+    vm: StudyModel, s: Shelf, r: LearningRoute, refs: List<OriginLink>, selected: Int?,
+) {
     val g = s.growth
     val done = g.credit(r, refs)
     var index by
         rememberSaveable(r.id) {
             mutableIntStateOf(
-                r.steps.indices.firstOrNull { it !in done && !r.steps[it].waive } ?: 0,
+                selected?.takeIf { it in r.steps.indices }
+                    ?: r.steps.indices.firstOrNull { it !in done && !r.steps[it].waive } ?: 0,
             )
         }
     val item = r.steps[index]
@@ -395,9 +421,12 @@ private fun JourneyPage(vm: StudyModel, s: Shelf, r: LearningRoute, refs: List<O
     if (panel == "reuse") {
         var query by remember { mutableStateOf("") }
         val candidates =
-            g.works.filter { a ->
-                a.inspect(refs).ok &&
-                    (a.report.title + a.report.term + a.report.skill).contains(query, true)
+            g.works.mapNotNull { a ->
+                val status = a.inspect(refs)
+                if (!status.ok || !a.matchesWork(status.link, query)) return@mapNotNull null
+                Triple(a, status.link, proofGap(r, item, a, status.link))
+            }.sortedBy { (work, link, gap) ->
+                work.rankWork(item, link) + if (gap.isEmpty()) 0 else 4
             }
         AlertDialog(
             onDismissRequest = { panel = "" },
@@ -407,14 +436,17 @@ private fun JourneyPage(vm: StudyModel, s: Shelf, r: LearningRoute, refs: List<O
                     item {
                         Body(item.check)
                         Field(query, { query = it }, "按学期、能力或标题查找")
+                        Caption("也可输入课程或本人分工。相近能力优先，是否达到标准由你核对。")
                     }
                     if (candidates.isEmpty()) item { Caption("没有符合条件的可用作品。请检查关联资料或先补充记录。") }
-                    items(candidates, key = { it.id }) { work ->
+                    items(candidates, key = { it.first.id }) { (work, link, gap) ->
                         val w = work.report
                         Label(w.title)
-                        Caption(w.term + " · " + w.skill + " · " + w.help)
+                        Caption(w.term + " · " + w.skill + " · " + w.help + " · " + participation(work, link))
                         Body(w.role)
-                        Link("符合本步标准，关联此项") {
+                        if (link?.quiz != null) Caption(link.info)
+                        if (gap.isNotEmpty()) Caption(gap, color = Ochre)
+                        Link(if (gap.isEmpty()) "符合本步标准，关联此项" else "只记录练习，不抵扣本步") {
                             update { it.copy(proof = w.id, waive = false) }
                             panel = ""
                         }
@@ -542,7 +574,11 @@ private fun JourneyPage(vm: StudyModel, s: Shelf, r: LearningRoute, refs: List<O
                 }
                 Section(proof?.report?.title ?: "实践证明")
                 Caption(check.message)
-                if (proof != null && check.ok) Body(proof.report.role)
+                if (proof != null && check.ok) {
+                    Body(proof.report.role + " · " + participation(proof, check.link))
+                    val gapText = proofGap(r, item, proof, check.link)
+                    if (gapText.isNotEmpty()) Caption(gapText, color = Ochre)
+                } else Caption("缺少可用证明，暂不判断是否掌握。")
                 check.link?.let { l -> Link("查看原始记录") { openSource(vm, l) } }
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     Action("留一份成果", Modifier.weight(1f)) { panel = "new" }
@@ -580,12 +616,21 @@ private fun JourneyPage(vm: StudyModel, s: Shelf, r: LearningRoute, refs: List<O
 @Composable
 private fun WarmupPage(vm: StudyModel, s: Shelf, id: String) {
     if (id.isEmpty()) {
-        val upcoming = s.term.tasks.filter { !it.closed && it.done == 0L }.sortedBy { it.date }
+        val upcoming = upcomingLessons(s.term.tasks)
         FlowPage(vm, "五分钟预习") {
             Head("哪一讲要预习？", 19)
             if (upcoming.isEmpty()) Caption("从课表或通知中记下上课安排，再选章节核对基础。")
-            upcoming.forEach { t ->
-                LineItem(t.title, Icons.Outlined.Event, t.date.toString()) {
+            upcoming.forEachIndexed { i, t ->
+                val title = (if (i == 0 && t.kind == "上课") "下一课 · " else "") + t.title
+                LineItem(
+                    title,
+                    Icons.Outlined.Event,
+                    t.course +
+                        " · " +
+                        t.describe() +
+                        " · " +
+                        t.lessonState(s.growth.previews).status,
+                ) {
                     vm.go(Place.PRECLASS, t.id)
                 }
             }
@@ -599,13 +644,21 @@ private fun WarmupPage(vm: StudyModel, s: Shelf, id: String) {
         FailurePane("找不到安排", "原安排已移除。", "返回日程") { vm.replace(Place.AGENDA) }
         return
     }
-    val earlier = s.growth.previews.filter { it.id == id }
-    var unit by rememberSaveable {
-        mutableStateOf(
-            earlier.find { it.day == t.date }?.unit
-                ?: vm.handbook.chapters.values.find { t.title.contains(it.topic) }?.id.orEmpty(),
-        )
-    }
+    val lesson = t.lessonState(s.growth.previews)
+    val earlier = lesson.earlier
+    var unit by
+        rememberSaveable(id, lesson.version) {
+            mutableStateOf(
+                lesson.latest?.unit
+                    ?: if (lesson.changed) ""
+                    else
+                        vm.handbook.chapters.values
+                            .find { t.title.contains(it.topic) }
+                            ?.id
+                            .orEmpty(),
+            )
+        }
+    var replace by remember(id, lesson.version) { mutableStateOf("") }
     var choose by remember { mutableStateOf(false) }
     if (choose) {
         var q by remember { mutableStateOf("") }
@@ -619,6 +672,7 @@ private fun WarmupPage(vm: StudyModel, s: Shelf, id: String) {
                         items(rows, key = { it.id }) { u ->
                             Link(u.topic) {
                                 unit = u.id
+                                replace = ""
                                 choose = false
                             }
                         }
@@ -631,11 +685,22 @@ private fun WarmupPage(vm: StudyModel, s: Shelf, id: String) {
     val review = vm.routes.preview(unit, s.booklets)
     FlowPage(vm, "五分钟预习") {
         Head(t.title, 22)
-        Caption(t.date + " · 选本次上课范围，调课前的记录会保留在下方。")
-        LightAction(vm.handbook.chapters[unit]?.topic ?: "选择对应章节") { choose = true }
-        if (review != null)
-            key(unit) {
-                val w = earlier.find { it.day == t.date && it.unit == unit }
+        Caption(t.course + " · " + t.describe() + " · 课前自评单独记录，不计作正式答卷。")
+        if (!lesson.active) Notice("本次安排已结束或取消，预习不再提醒。")
+        if (lesson.active) {
+            if (lesson.changed) Notice("上课安排已变，旧预习不再提醒。请按新通知重选章节。")
+            LightAction(vm.handbook.chapters[unit]?.topic ?: "选择对应章节") { choose = true }
+        }
+        val w = lesson.current.find { it.unit == unit }
+        val stale =
+            w == null && earlier.any { it.day == t.date && it.unit == unit } && replace != unit
+        if (lesson.active && review != null && s.holdsChapter(review.first.id))
+            Notice("待补章节有未交卷练习，请交卷后再看课前题与解析。")
+        else if (lesson.active && stale) {
+            Caption("今天同一章节已有调课前的尝试。再次作答会替换这一份记录。")
+            LightAction("开始本次预习") { replace = unit }
+        } else if (lesson.active && review != null)
+            key(id, lesson.version, unit) {
                 var reply by rememberSaveable { mutableStateOf(w?.reply.orEmpty()) }
                 var show by rememberSaveable { mutableStateOf(w?.score in setOf("复习", "了解")) }
                 fun keep(score: String) {
@@ -643,8 +708,8 @@ private fun WarmupPage(vm: StudyModel, s: Shelf, id: String) {
                     vm.job { journal { it.put(p) } }
                 }
                 val (base, why) = review
-                val q = base.questions.first()
-                Caption("先查一处基础 · " + why)
+                val q = vm.routes.warmupQuestion(base, s.booklets)
+                Caption("先查一处基础 · " + why + " · 读两分钟，独立试答两分钟，再用一分钟核对")
                 Head(base.topic, 20)
                 Body(base.idea)
                 Body(base.example)
@@ -676,7 +741,8 @@ private fun WarmupPage(vm: StudyModel, s: Shelf, id: String) {
         if (earlier.isNotEmpty()) Section("历次预习")
         earlier.take(50).forEach { q ->
             Body(
-                q.day +
+                (if (q in lesson.current) "" else "调课前 · ") +
+                    q.day +
                     "　" +
                     (vm.handbook.chapters[q.unit]?.topic ?: q.title) +
                     " · " +

@@ -16,8 +16,11 @@ parser.add_argument("--channel", default="chrome")
 parser.add_argument(
     "--prior", type=Path, help="Optional trusted previous Shiwen static ZIP"
 )
+parser.add_argument("--dist", type=Path, default=Path(__file__).resolve().parents[1] / "dist")
 opt = parser.parse_args()
-dist = Path(__file__).resolve().parents[1] / "dist"
+dist = opt.dist.resolve()
+if not (dist / "index.html").is_file() or not (dist / "sw.js").is_file():
+    parser.error("--dist must be a built Shiwen static directory")
 current = {
     p.relative_to(dist).as_posix(): p.read_bytes()
     for p in dist.rglob("*")

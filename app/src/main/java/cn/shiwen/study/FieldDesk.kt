@@ -363,6 +363,19 @@ fun FieldDesk(vm: StudyModel, id: String, stored: FieldSheet) {
                 ) {
                     RateChart(w, old.n, old.weight)
                     Body(old.explanation)
+                    if (preview > 0) Body(w.changes(preview))
+                    var showSummary by remember(preview) { mutableStateOf(false) }
+                    Link(if (showSummary) "收起匿名计数摘要" else "预览匿名计数摘要") {
+                        showSummary = !showSummary
+                    }
+                    if (showSummary) Body(w.summary(preview))
+                    Caption("仅保留编号与统计量，省略地点、日期、原始备注及个人解释。小样本仍需自行核对能否分享。")
+                    LightAction("导出匿名计数摘要") {
+                        if (pending == null) {
+                            pending = preview to w.summary(preview)
+                            export.launch("拾问-匿名计数.txt")
+                        }
+                    }
                     Caption("明文包含截至本轮的计数、地点、条件与失败原因。仅导出允许保留的记录。")
                 }
             },
@@ -392,7 +405,11 @@ suspend fun exportField(
             return@withContext false
         val field =
             store.shelf.value.labs.firstOrNull { it.id == id }?.field ?: return@withContext false
-        if (runCatching { field.output(index) }.getOrNull() != expected) return@withContext false
+        if (
+            runCatching { field.output(index) }.getOrNull() != expected &&
+                runCatching { field.summary(index) }.getOrNull() != expected
+        )
+            return@withContext false
         checkNotNull(ctx.contentResolver.openOutputStream(uri, "wt")).use {
             it.write(expected.toByteArray())
         }

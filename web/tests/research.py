@@ -2,7 +2,7 @@ from playwright.sync_api import expect
 from web_harness import scenario, checkpoint
 
 with scenario("research") as app:
-    ctx = app.browser.new_context(
+    ctx = app.study_context(
         viewport={"width": 390, "height": 844}, has_touch=True, accept_downloads=True
     )
     app.page = p = app.newtab(ctx)
@@ -23,6 +23,7 @@ with scenario("research") as app:
     app.wait_offline_ready()
     ctx.set_offline(True)
     p.locator(".project-options button").filter(has_text="对照原句").click()
+    hit("补充研究信息")
     field("想弄清的问题").fill(data["goal"])
     hit("导入两篇原文")
     for tag, x in zip("甲乙", data["sources"][:2]):
@@ -57,12 +58,13 @@ with scenario("research") as app:
         ).click()
 
     def layout(name):
-        for w in (320, 390, 768, 1280):
-            p.set_viewport_size({"width": w, "height": 850})
-            p.evaluate('document.documentElement.style.fontSize="20px"')
-            assert p.evaluate("document.documentElement.scrollWidth") <= w, (name, w)
-        p.evaluate('document.documentElement.style.fontSize=""')
-        p.set_viewport_size({"width": 390, "height": 844})
+        if not app.record:
+            for w in (320, 390, 768, 1280):
+                p.set_viewport_size({"width": w, "height": 850})
+                p.evaluate('document.documentElement.style.fontSize="20px"')
+                assert p.evaluate("document.documentElement.scrollWidth") <= w, (name, w)
+            p.evaluate('document.documentElement.style.fontSize=""')
+            p.set_viewport_size({"width": 390, "height": 844})
         p.screenshot(path=app.out / (name + ".png"))
 
     for i, x in enumerate(data["sources"]):
@@ -138,10 +140,31 @@ with scenario("research") as app:
     expect(field("本段正文")).to_have_value("入口的指示牌可以缩短用时。")
     layout("editing")
     tab("答辩")
-    field("我的回答").fill("先控制人流量，再比较用时。")
+    own_answer = "先控制人流量，再比较用时。"
+    field("我的回答").fill(own_answer)
+    hit("回看本段与依据")
+    scope = p.get_by_role("region", name="作答时核对依据")
+    expect(scope).to_contain_text("表3")
+    expect(scope).to_contain_text("未观察到变化")
+    hit("收起依据，继续作答")
+    field("提问者").select_option(label="跨专业同学")
+    expect(field("我的回答")).to_have_value("")
+    field("练习段落").select_option(index=1)
+    field("我的回答").fill("另一段未答完的观点")
+    see("已存本机")
+    p.reload(wait_until="networkidle")
+    expect(field("我的回答")).to_have_value("另一段未答完的观点")
+    field("练习段落").select_option(index=0)
+    expect(field("我的回答")).to_have_value("")
+    field("提问者").select_option(label="方法评委")
+    expect(field("我的回答")).to_have_value(own_answer)
+    see("未答完 · 已回看依据")
     p.get_by_role("checkbox", name="下次再练").check()
+    layout("defense")
     hit("记录这一轮")
     see("待重练")
+    expect(field("我的回答")).to_have_value("")
+    checkpoint("per-role and per-paragraph answers resume after offline reload, direct lookup carries a consulted flag")
     tab("对照")
     field("模拟拿走来源").select_option(index=1)
     see("第 1 段 · 发现")
@@ -181,6 +204,19 @@ with scenario("research") as app:
         ):
             assert word in body, word
         assert "S05" not in body and "本周观察了100名学生" not in body
+        assert own_answer not in body and "另一段未答完" not in body
+    def export_ppt(name):
+        hit("预览可编辑 PPT")
+        expect(app.btn("下载可编辑 PPT")).to_be_disabled()
+        p.get_by_role("checkbox", name="我已核实内容、引用权限和署名").check()
+        with p.expect_download(timeout=35000) as transfer:
+            hit("下载可编辑 PPT")
+        assert transfer.value.suggested_filename.endswith(".pptx")
+        file = app.out / name
+        transfer.value.save_as(file)
+        assert file.stat().st_size > 4096 and file.read_bytes().startswith(b"PK")
+
+    export_ppt("presentation.pptx")
     slides = app.newtab(ctx)
     slides.goto((app.out / "presentation.html").resolve().as_uri())
     expect(slides.locator("section")).to_have_count(4)
@@ -202,8 +238,26 @@ with scenario("research") as app:
     tab("检查与导出")
     expect(app.btn("预览报告")).to_be_disabled()
     expect(app.btn("预览演示")).to_be_disabled()
+    expect(app.btn("预览可编辑 PPT")).to_be_disabled()
     see("原件受限、变更或已撤回")
+    see("第 1 段及对应演示页须复核")
+    p.get_by_role("checkbox", name="导出第 1 段").uncheck()
+    expect(app.btn("预览可编辑 PPT")).to_be_enabled()
+    hit("预览报告")
+    expect(p.locator(".ms-proof")).not_to_contain_text("这次记录证明了")
+    expect(p.locator(".ms-proof")).not_to_contain_text("夜间记录")
+    expect(p.locator(".ms-proof")).to_contain_text("入口的的指示牌")
+    p.keyboard.press("Escape")
+    export_ppt("remaining.pptx")
+    checkpoint("live withdrawal blocked the affected paragraph and deck, approved second paragraph exported separately")
     expect(p.get_by_text("下课高峰的入口拥堵", exact=False)).to_have_count(0)
+    tab("答辩")
+    expect(field("我的回答")).to_have_value("另一段未答完的观点")
+    field("练习段落").select_option(index=0)
+    hit("回看本段与依据")
+    expect(scope).to_contain_text("原件受限、变更或已撤回")
+    expect(scope).not_to_contain_text("未观察到变化")
+    expect(scope).not_to_contain_text("表3")
     tab("正文")
     hit("编辑第 1 段")
     expect(field("本段正文")).to_have_value("这次记录证明了所有情况都有帮助。")

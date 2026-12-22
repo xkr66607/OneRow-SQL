@@ -58,7 +58,7 @@
   line-height: 1.65;
   white-space: pre-wrap;
 }
-.guided input,
+.guided input:not([type='checkbox'], [type='radio'], [type='range']),
 .guided textarea {
   display: block;
   width: 100%;

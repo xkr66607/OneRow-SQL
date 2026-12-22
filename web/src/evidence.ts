@@ -233,11 +233,16 @@ export function questions(part: Paragraph, role: string) {
       ? '不用专业术语，怎样用一个反例说清“' + name + '”的边界？'
       : '“' + name + '”中哪条证据最薄弱？拿不到这份资料时，下一步怎么验证？'
 }
-export function preview(p: Project, entries: Entry[], d: Dossier) {
-  const check = paperReview(p, entries, d)
+export function preview(p: Project, entries: Entry[], d: Dossier, only?: readonly string[]) {
+  const all = d.draft.paragraphs
+  const paragraphs = only ? all.filter((x) => only.includes(x.id)) : all
+  if (p.archived || p.kind !== 'research' || (only && only.length !== paragraphs.length))
+    throw Error('稿件或选区已变化，请重新选择。')
+  const check = paperReview(p, entries, d, { ...d.draft, paragraphs })
   if (!check.allow) throw Error('请处理标出的段落后再导出。')
   const used = new Set<string>()
-  const sheets = check.byPart.map(({ number, part, linked, run, alerts }) => {
+  const sheets = check.byPart.map(({ part, linked, run, alerts }) => {
+    const number = all.indexOf(part) + 1
     const refs = [
       ...new Set(
         linked.map((l) => {

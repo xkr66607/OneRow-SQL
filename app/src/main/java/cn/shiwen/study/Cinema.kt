@@ -98,12 +98,8 @@ private fun MovieShelf(vm: StudyModel, s: Shelf) {
         remember(query, s.films) {
             s.films.filter { x ->
                 query.isBlank() ||
-                    x.title.contains(query, true) ||
-                    x.cues.any { it.text.contains(query, true) } ||
-                    x.notes.any {
-                        it.draft.note.contains(query, true) ||
-                            it.draft.question.contains(query, true)
-                    }
+                    x.title.contains(query.trim(), true) ||
+                    x.findFilmHits(query, 1).isNotEmpty()
             }
         }
     Column(Modifier.fillMaxSize()) {
@@ -160,6 +156,33 @@ private fun MovieShelf(vm: StudyModel, s: Shelf) {
                     }
                     IconTouch(Icons.Outlined.Delete, "移除网课 " + movie.title) { remove = movie }
                 }
+                if (query.isNotBlank()) {
+                    var limit by remember(movie.id, query) { mutableIntStateOf(4) }
+                    val hits =
+                        remember(movie, query, limit) { movie.findFilmHits(query, limit + 1) }
+                    hits.take(limit).forEach { hit ->
+                        Link(
+                            Footage.time(hit.span.start, true) + " · " + hit.kind + "　" + hit.line,
+                        ) {
+                            val before = vm.route.nonce
+                            vm.job {
+                                this.movie(movie.id) { current ->
+                                    require(
+                                        current.digest == movie.digest &&
+                                            current.updated == movie.updated,
+                                    )
+                                    current.jumpToHit(hit)
+                                }
+                                if (
+                                    vm.route.nonce == before &&
+                                        shelf.value.films.any { it.id == movie.id }
+                                )
+                                    vm.go(Place.FILM, movie.id)
+                            }
+                        }
+                    }
+                    if (hits.size > limit) Link("更多匹配时间点") { limit += 6 }
+                }
             }
             item {
                 if (list.isEmpty())
@@ -179,6 +202,7 @@ class VideoDeck(private val ctx: Context, val f: Footage) {
     var error by mutableStateOf("")
     var laps by mutableIntStateOf(0)
     var ignored by mutableStateOf(false)
+    var takingNotes by mutableStateOf(false)
     var interval by mutableStateOf(f.window)
     var speed by mutableFloatStateOf(f.speed)
     var loop by mutableStateOf(f.loop)
@@ -448,13 +472,13 @@ fun CutPlayer(
                 key(other) { Box(Modifier.weight(1f)) { DeckView(vm, other, false) } }
         }
         Body(
-            current?.text ?: if (rows.isEmpty()) "可以导入字幕或标记时段" else "这里没有字幕",
+            current?.body ?: if (rows.isEmpty()) "可以导入字幕或标记时段" else "这里没有字幕",
             16,
             PaperWhite,
             Modifier.padding(12.dp),
-            lines = 3,
         )
     }
+    Link(if (d.muted) "恢复原声" else "网课静音") { d.volume(!d.muted) }
     SeekStrip(d, !d.linked)
     fun mark(a: Boolean) {
         val x = d.position
@@ -542,7 +566,8 @@ fun CutPlayer(
 @Composable
 private fun ScreenRoom(vm: StudyModel, s: Shelf, f: Footage) {
     val ctx = LocalContext.current
-    val d = remember(f.id) { VideoDeck(ctx, f) }
+    val silent = LocalComfort.current.quiet
+    val d = remember(f.id) { VideoDeck(ctx, f).apply { muted = silent } }
     var tab by rememberSaveable { mutableIntStateOf(0) }
     var vtt by remember { mutableStateOf(false) }
     val save =
@@ -594,6 +619,14 @@ private fun ScreenRoom(vm: StudyModel, s: Shelf, f: Footage) {
     ) {
         Label(f.title)
         CutPlayer(vm, f, d, rows, other)
+        if (d.takingNotes && s.term.nag) {
+            Caption("已说明在抄笔记，本次播放不再提议记录疑问。")
+            Link("撤销说明") {
+                d.ignored = false
+                d.takingNotes = false
+            }
+            Link("关闭此类提醒") { vm.job { agenda { it.copy(nag = false) } } }
+        }
         if (d.laps >= 3 && !d.ignored && s.term.nag) {
             Notice("这段已循环三次。想记个问题吗？回看不会降低掌握记录。")
             Row(Modifier.horizontalScroll(rememberScrollState())) {
@@ -604,6 +637,7 @@ private fun ScreenRoom(vm: StudyModel, s: Shelf, f: Footage) {
                 }
                 Link("我在抄笔记") {
                     d.ignored = true
+                    d.takingNotes = true
                     vm.notice("本次不再提醒，学习判断不变。")
                 }
                 Link("关闭此类提醒") { vm.job { agenda { it.copy(nag = false) } } }

@@ -64,9 +64,25 @@ def study():
         hit("连接本机")
         expect(field("我刚才试了这一步")).to_have_value(ATTEMPT)
         app.redact = False
+        field("要问的问题").fill("第二周的车费比第一周多几元？")
+        hit("预览发送范围")
+        see("缺少实际金额")
+        expect(app.btn("确认本次发送")).to_be_disabled()
+        assert not payloads
+        hit("修改范围")
+        field("要问的问题").fill("两周分别 9 元和 17 元，第二周多几元？")
+        hit("预览发送范围")
+        expect(app.btn("确认本次发送")).to_be_enabled()
+        assert not payloads
+        hit("修改范围")
+        field("要问的问题").fill(QUESTION)
         hit("预览发送范围")
         see(ATTEMPT)
         see("Ollama / " + model if model else "DeepSeek / deepseek-flash")
+        hit("核对剩余次数")
+        expect(p.get_by_text(re.compile("查询时剩余|网关未设次数上限")).first).to_be_visible()
+        assert not payloads
+        checkpoint("quota check sends no question or student evidence")
         hit("修改范围")
         assert not payloads
         hit("预览发送范围")
@@ -105,6 +121,12 @@ def study():
         field("这一次我会怎么做").fill("左右方向相反，位移要相减。")
         expect(app.btn("提交再看参考")).to_be_disabled()
         hit("我没用帮助")
+        see("草稿已存本机")
+        p.reload(wait_until="networkidle")
+        p.get_by_text("回到题目", exact=True).first.click()
+        expect(field("这一次我会怎么做")).to_have_value("左右方向相反，位移要相减。")
+        expect(app.btn("我没用帮助")).to_have_attribute("aria-pressed", "true")
+        assert "向左的一段取负" not in p.locator(".step-try").inner_text()
         hit("提交再看参考")
         for text in ["位移（米） · 数值相符", "路程（米） · 再核对", "跨日首次打开", "本人报告未用帮助", "向左的一段取负"]:
             see(text)

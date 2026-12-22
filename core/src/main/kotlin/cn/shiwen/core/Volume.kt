@@ -188,6 +188,78 @@ data class Edition(
     }
 }
 
+data class PrintedPage(val i: Int, val file: Int, val print: Int)
+
+data class PageJump(val left: PrintedPage, val right: PrintedPage, val shortBy: Int)
+
+data class PageClues(val labels: Int, val gaps: List<PageJump>)
+
+data class SectionDiff(
+    val section: Subhead,
+    val end: Int,
+    val same: List<Pair<Int, Int>>,
+    val examples: List<Int>,
+)
+
+private val printedPage =
+    Regex(
+        """^(?:第\s*(\d{1,5})\s*页(?:\s*[/，,]?\s*共\s*\d{1,5}\s*页)?|page\s*(\d{1,5})(?:\s*(?:of|/)\s*\d{1,5})?)$""",
+        RegexOption.IGNORE_CASE,
+    )
+
+private fun pageLabel(text: String): Int? {
+    val match = printedPage.matchEntire(text.trim()) ?: return null
+    return match.groupValues[1].ifBlank { match.groupValues[2] }.toIntOrNull()?.takeIf { it > 0 }
+}
+
+// Explicit page labels only. An OCR gap, a date or a formula number is not
+// evidence of a missing physical page.
+fun Edition.pageClues(): PageClues {
+    var previous: PrintedPage? = null
+    val gaps = mutableListOf<PageJump>()
+    var count = 0
+    var i = 0
+    while (i < lines.size) {
+        val file = lines[i].p
+        val first = i++
+        while (i < lines.size && lines[i].p == file) i++
+        val a = pageLabel(lines[first].t)
+        val b = pageLabel(lines[i - 1].t)
+        if (a != null && b != null && a != b) {
+            previous = null
+            continue
+        }
+        val page = a ?: b ?: continue
+        val next = PrintedPage(if (a != null) first else i - 1, file, page)
+        count++
+        previous?.let { prior ->
+            val diff = page - prior.print - (file - prior.file)
+            if (file > prior.file && diff > 0) gaps.add(PageJump(prior, next, diff))
+        }
+        previous = next
+    }
+    return PageClues(count, gaps)
+}
+
+fun Edition.chapterDifferences(other: Edition?): List<SectionDiff> {
+    val matches = mutableMapOf<String, Int>()
+    other?.lines?.forEachIndexed { i, x -> matches.putIfAbsent(canon(x.t), i) }
+    val samples = checkEdition().examples.toSet()
+    return heads.mapIndexed { n, h ->
+        val end = heads.getOrNull(n + 1)?.i ?: lines.size
+        val common = mutableListOf<Pair<Int, Int>>()
+        val examples = mutableListOf<Int>()
+        for (i in h.i until end) {
+            val text = canon(lines[i].t)
+            val match = matches[text]
+            if (i in samples) {
+                if (other != null && match == null) examples.add(i)
+            } else if (match != null && text.length >= 8 && text != h.h) common.add(i to match)
+        }
+        SectionDiff(h, end, common, examples)
+    }
+}
+
 data class MatchLine(val i: Int, val reason: String, val score: Double)
 
 private fun pairs(s: String): Set<String> {
@@ -220,7 +292,36 @@ data class Volume(
     val lock: Boolean = true,
     val focus: Boolean = false,
     val receipts: List<TranslationLog> = emptyList(),
+    val readSections: List<LineSpot> = emptyList(),
+    val readingList: List<LineSpot> = emptyList(),
 ) {
+    private fun startsChapter(s: LineSpot) = valid(s) && editions[s.v].heading(s.i).i == s.i
+
+    fun validReading() =
+        readSections.size <= 18000 &&
+            readingList.size <= 200 &&
+            listOf(readSections, readingList).all {
+                it.size == it.toSet().size && it.all(::startsChapter)
+            }
+
+    private fun alterSelection(
+        list: List<LineSpot>,
+        s: LineSpot,
+        on: Boolean,
+        max: Int,
+    ): List<LineSpot> {
+        require(startsChapter(s))
+        if ((s in list) == on) return list
+        require(!on || list.size < max)
+        return if (on) list + s else list - s
+    }
+
+    fun markRead(s: LineSpot, on: Boolean) =
+        copy(readSections = alterSelection(readSections, s, on, 18000))
+
+    fun pickSection(s: LineSpot, on: Boolean) =
+        copy(readingList = alterSelection(readingList, s, on, 200))
+
     fun valid(s: LineSpot) = editions.getOrNull(s.v)?.lines?.getOrNull(s.i) != null
 
     fun at(s: LineSpot = current) = editions[s.v].lines[s.i]
@@ -366,7 +467,11 @@ data class VolumeIndex(
                 marks = part(rows, "note", notes),
                 receipts = part(rows, "log", logs),
             )
-        require(b.valid(b.current) && b.marks.all { b.valid(it.source) && it.to.all(b::valid) })
+        require(
+            b.valid(b.current) &&
+                b.validReading() &&
+                b.marks.all { b.valid(it.source) && it.to.all(b::valid) },
+        )
         return b
     }
 }

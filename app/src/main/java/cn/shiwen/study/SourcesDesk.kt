@@ -60,8 +60,9 @@ fun SourcesDesk(vm: StudyModel, s: Shelf, p: Project, update: ProjectWriter) {
         Section(if (current.isEmpty()) "两份材料，一起读" else "在原文上圈句")
         if (!added) LightAction(if (current.isEmpty()) "导入两篇原文" else "加一篇原文") { added = true }
         if (added) DocumentInputs(vm, p, s) { added = false }
+        if (!added) ContrastView(vm, s, p, update) { added = true }
         if (current.isNotEmpty()) {
-            Caption("各点一句标共同出处，单点一句可另列采访。点已引用的句子可定位此条。")
+            Caption("从开头最多 20 句试选。也可点下方原文换句，出处稍后再填。")
             current.forEachIndexed { i, pin ->
                 key(pin) {
                     val entry = pin.lookup(s)
@@ -103,7 +104,12 @@ fun SourcesDesk(vm: StudyModel, s: Shelf, p: Project, update: ProjectWriter) {
                                             )
                                             .clickable {
                                                 if (existing != null) {
-                                                    update { it.copy(focusId = existing.id) }
+                                                    update {
+                                                        it.copy(
+                                                            focusId = existing.id,
+                                                            preview = emptyList(),
+                                                        )
+                                                    }
                                                     vm.replace(Place.PROJECT, p.id, "resume")
                                                 } else update { it.tag(point) }
                                             }
@@ -125,6 +131,7 @@ fun SourcesDesk(vm: StudyModel, s: Shelf, p: Project, update: ProjectWriter) {
                             update {
                                 it.copy(
                                     documents = it.documents - pin,
+                                    preview = emptyList(),
                                     highlights = emptyList(),
                                     upstream = "",
                                 )
@@ -150,11 +157,10 @@ fun SourcesDesk(vm: StudyModel, s: Shelf, p: Project, update: ProjectWriter) {
             ProjectText(p.upstream, if (both) "共同出处" else "出处或受访者", max = 240) { v ->
                 update { it.copy(upstream = v) }
             }
-            if (p.goal.isBlank()) Caption("先写下本次要回答的问题。", color = Ochre)
             Action(
                 if (both) "标为同源并保存" else "单独列为证据",
                 Modifier.fillMaxWidth(),
-                enabled = ok && p.goal.isNotBlank() && p.upstream.isNotBlank(),
+                enabled = ok && p.upstream.isNotBlank(),
             ) {
                 val selected = p.highlights
                 vm.job { project(p.id) { if (it.highlights == selected) it.cite() else it } }
@@ -166,6 +172,12 @@ fun SourcesDesk(vm: StudyModel, s: Shelf, p: Project, update: ProjectWriter) {
 
 @Composable
 private fun DocumentInputs(vm: StudyModel, p: Project, s: Shelf, close: () -> Unit) {
+    val fixed =
+        p.displayPins()
+            .singleOrNull()
+            ?.takeIf { p.highlights.isEmpty() || p.singleHighlight() != null }
+            ?.excerpt(s)
+    val limit = if (fixed == null) 2 else 1
     var first by remember { mutableStateOf("") }
     var second by remember { mutableStateOf("") }
     var title1 by remember { mutableStateOf("") }
@@ -226,13 +238,20 @@ private fun DocumentInputs(vm: StudyModel, p: Project, s: Shelf, close: () -> Un
             else
                 Entry(
                     question =
-                        (if (i == 0) title1 else title2).trim().ifBlank { t.trim().take(26) },
+                        (if (i == 0) title1 else title2).trim().ifBlank {
+                            "未命名原文 " + (p.documents.size + i + 1)
+                        },
                     source = t.trim(),
                     course = "研读材料",
                 )
         }
     val count = items.size + pins.size
-    Caption("输入 1 到 2 份有权使用的原文，单份最多五万字。新原文同时存入本机资料库，未确认前请勿离开。")
+    if (fixed == null) Caption("输入 1 到 2 份有权使用的原文，单份最多五万字。新原文同时存入本机资料库，未确认前请勿离开。")
+    else {
+        Label("材料甲 · 已保留 S${fixed.pin.segment + 1}")
+        Body(fixed.text, 14)
+        Caption("补上材料乙。请选择有权使用的原文，最多五万字，同时存入本机资料库。")
+    }
     if (s.real.isNotEmpty()) Link("从个人资料库选择 · ${pins.size}") { library = !library }
     if (library) {
         Field(word, { word = it }, "按题目或课程筛选")
@@ -242,26 +261,30 @@ private fun DocumentInputs(vm: StudyModel, p: Project, s: Shelf, close: () -> Un
                     !it.reviewSource &&
                     !it.sample &&
                     it.source.isNotBlank() &&
+                    p.documents.none { doc -> doc.id == it.id && doc.lookup(s) != null } &&
                     (it.question + it.course).contains(word, true)
             }
             .take(18)
             .forEach { e ->
                 val pin = Pinpoint.from(e)
                 Choose(e.question.take(50), pin in pins) {
-                    pins = if (pin in pins) pins - pin else (pins + pin).takeLast(2)
+                    pins = if (pin in pins) pins - pin else (pins + pin).takeLast(limit)
                 }
             }
     }
-    if (first.isEmpty()) LightAction("甲 · 选 TXT 或 Markdown", enabled = !busy) { choose(0) }
-    Field(title1, { title1 = it }, "材料甲标题", max = 120)
-    Field(first, { first = it }, "材料甲正文", "粘贴原文或从资料库选择", lines = 2, max = 50000)
-    if (second.isEmpty()) LightAction("乙 · 选 TXT 或 Markdown", enabled = !busy) { choose(1) }
-    Field(title2, { title2 = it }, "材料乙标题", max = 120)
-    Field(second, { second = it }, "材料乙正文", "可选", lines = 2, max = 50000)
+    val tag = if (fixed == null) "甲" else "乙"
+    if (first.isEmpty()) LightAction("$tag · 选 TXT 或 Markdown", enabled = !busy) { choose(0) }
+    Field(title1, { title1 = it }, "材料${tag}标题", max = 120)
+    Field(first, { first = it }, "材料${tag}正文", "粘贴原文或从资料库选择", lines = 2, max = 50000)
+    if (fixed == null) {
+        if (second.isEmpty()) LightAction("乙 · 选 TXT 或 Markdown", enabled = !busy) { choose(1) }
+        Field(title2, { title2 = it }, "材料乙标题", max = 120)
+        Field(second, { second = it }, "材料乙正文", "可选", lines = 2, max = 50000)
+    }
     if (error.isNotBlank()) Caption(error, color = Ochre)
-    if (count > 2) Caption("一次最多放入两份原文。")
+    if (count > limit) Caption(if (fixed == null) "一次最多放入两份原文。" else "材料甲已保留。请选择一份资料，或单独粘贴材料乙。")
     Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-        Action("放入对读区", enabled = !busy && count in 1..2) {
+        Action("放入对读区", enabled = !busy && count in 1..limit) {
             if (!busy) {
                 busy = true
                 vm.job {

@@ -130,7 +130,12 @@ data class Term(
     val hush: String = "",
     val draft: String = "",
     val course: String = "",
+    val effective: List<EffectiveRule> = emptyList(),
 ) {
+    init {
+        require(effective.size <= 48 && effective.distinctBy { it.id }.size == effective.size)
+    }
+
     fun set(x: Todo) = copy(tasks = listOf(x) + tasks.filterNot { it.id == x.id })
 
     fun remove(id: String) =
@@ -174,14 +179,30 @@ data class Term(
         course: String,
         today: String = LocalDate.now().toString(),
     ): List<NoticeItem> {
-        return Agenda.proposals(body, today).mapIndexed { i, r ->
-            val names = choices(course, r).filter { Agenda.key(it.title) == Agenda.key(r.title) }
-            val onDate = names.filter { it.date == r.date }
-            val one =
-                if (r.repeat != "1") null
-                else if (onDate.isEmpty()) names.singleOrNull() else onDate.singleOrNull()
-            r.copy(update = one?.id.orEmpty(), link = i > 0 && r.kind == "展示")
-        }
+        return Agenda.proposals(body, today)
+            .filterNot { Agenda.unchanged(it.raw) }
+            .mapIndexed { i, r ->
+                val names =
+                    choices(course, r).filter { Agenda.key(it.title) == Agenda.key(r.title) }
+                val onDate = names.filter { it.date == r.date }
+                val one =
+                    if (r.repeat != "1") null
+                    else if (onDate.isEmpty()) names.singleOrNull() else onDate.singleOrNull()
+                val keepTime =
+                    !one?.time.isNullOrEmpty() &&
+                        r.time.isEmpty() &&
+                        Regex("提前至|提前到|改到|改至|延期至|推迟到").containsMatchIn(r.raw) &&
+                        !Regex("全天|取消时刻").containsMatchIn(r.raw)
+                r.copy(
+                    update = one?.id.orEmpty(),
+                    link = i > 0 && r.kind == "展示",
+                    minutes = one?.minutes?.toString() ?: r.minutes,
+                    place = r.place.ifBlank { one?.place.orEmpty() },
+                    person = r.person.ifBlank { one?.person.orEmpty() },
+                    time = if (keepTime) requireNotNull(one).time else r.time,
+                    reason = if (keepTime) r.reason.replace("暂按全天", "沿用原时刻，请核对") else r.reason,
+                )
+            }
     }
 
     fun conflicts(x: NoticeItem, id: String = ""): List<Todo> {
@@ -453,7 +474,7 @@ object Agenda {
         val title =
             listOf(absolute, relative, week, atTime, location, who)
                 .fold(x) { v, pattern -> pattern.replaceFirst(v, "") }
-                .replace(Regex("每周|改至|延期至|更改为|延到|改到|推迟到|调整为|改为"), "")
+                .replace(Regex("每周|改至|延期至|提前至|提前到|更改为|延到|改到|推迟到|调整为|改为"), "")
                 .replace(Regex("前交(?=.)"), "交")
                 .trim { it.isWhitespace() || it == ',' || it == ':' }
                 .ifBlank { kind(x).takeUnless { it == "其他" }.orEmpty() }
@@ -469,6 +490,10 @@ object Agenda {
             reason = reasons.joinToString(" · "),
         )
     }
+
+    fun unchanged(raw: String) =
+        Regex("(?:不变|照旧|维持原安排|按原计划|保持原定)(?:[！!。.]|$)").containsMatchIn(raw.trim()) &&
+            !Regex("提前|延期|调至|改至|改到|改为|推迟").containsMatchIn(raw)
 
     fun proposals(body: String, today: String): List<NoticeItem> {
         require(validDay(today) && body.length <= 5000)

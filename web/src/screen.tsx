@@ -16,6 +16,12 @@ import {
   type Span,
   type Cue,
   type Take,
+  dueClipQuestion,
+  endToleranceMs,
+  correctCaption,
+  captionBody,
+  attachVoice,
+  outdated,
   capAt,
   shifted,
   time,
@@ -29,13 +35,15 @@ import {
   filmId,
 } from './film.ts'
 import { keepSource, loadSource, transcribe } from './local-track.ts'
+import { reviewCaptions } from './caption-review.ts'
 import { PickMovie } from './films.tsx'
+import { createProject, saveProject, type Project } from './studio.ts'
 import { PlanCuts, Notes, SideBySide, TestLine } from './screen-tasks.tsx'
 
 export type Editor = {
   f: Film
-  update: (patch: Partial<Film>, files?: Map<string, Blob>) => Promise<boolean>
-  seek: (r: Span, play?: boolean, stop?: boolean) => void
+  update: (patch: Partial<Film>, files?: Map<string, Blob>, voice?: Project) => Promise<boolean>
+  seek: (r: Span, play?: boolean, stop?: boolean, retryId?: string) => void
   playList: (rows: Span[]) => void
   pause: () => void
   now: () => number
@@ -57,7 +65,10 @@ function useBlob(b: Blob | null) {
   }, [b])
   return src
 }
+import { useComfort } from './comfort.tsx'
+
 export function Studio({ f: initial }: { f: Film }) {
+  const [silent, mute] = useState(useComfort().quiet)
   const { save, notice, lib } = useApp()
   const repeats = useRef({ start: -1, end: -1, times: 0 })
   const [help, suggest] = useState(false),
@@ -86,6 +97,7 @@ export function Studio({ f: initial }: { f: Film }) {
     [error, fail] = useState('')
   const video = useRef<HTMLVideoElement>(null),
     visited = useRef(new Set<string>()),
+    retry = useRef(''),
     prev = useRef(at)
   const rows = useMemo(() => shifted(f), [f.cues, f.shift, f.duration])
   const row = rows[capAt(rows, at)]
@@ -106,7 +118,7 @@ export function Studio({ f: initial }: { f: Film }) {
       alive = false
     }
   }, [])
-  async function update(patch: Partial<Film>, files?: Map<string, Blob>) {
+  async function update(patch: Partial<Film>, files?: Map<string, Blob>, voice?: Project) {
     if (failed.current) return false
     const next = {
       ...latest.current,
@@ -120,6 +132,18 @@ export function Studio({ f: initial }: { f: Film }) {
       if (failed.current) throw Error('未写入，请先检查本机空间。')
       const films = putFilm(d.films, next, clock.current)
       clock.current = next.updated
+      if (voice) {
+        const old = d.projects.list.find((x) => x.id === voice.id)
+        if (old && (old.archived || old.kind !== 'skill' || old.updated !== voice.updated))
+          throw Error('关联练习已改动，请重新打开。')
+        return {
+          ...d,
+          films,
+          projects: old
+            ? d.projects
+            : { ...saveProject(d.projects, voice), returnTo: '', backPin: null },
+        }
+      }
       return { ...d, films }
     }, files)
     if (!ok) {
@@ -151,12 +175,14 @@ export function Studio({ f: initial }: { f: Film }) {
     if (video.current) video.current.currentTime = t / 1000
   }
   function list(rows: Span[]) {
+    retry.current = ''
     remaining.current = rows
     queued(rows)
   }
-  function seek(r: Span, start = false, stop = true) {
+  function seek(r: Span, start = false, stop = true, retryId = '') {
     const span = { start: r.start, end: r.end }
     list([])
+    if (start) retry.current = retryId
     pause()
     pos(r.start)
     void update({ window: span, pos: r.start, pause: stop, loop: false })
@@ -173,6 +199,15 @@ export function Studio({ f: initial }: { f: Film }) {
     }
     play()
   }
+  function showDue(saved: Film, t: number) {
+    const n = dueClipQuestion(saved.notes, visited.current, prev.current, t, retry.current)
+    if (!n) return false
+    retry.current = ''
+    visited.current.add(n.id)
+    pause()
+    ask(n)
+    return true
+  }
   function sync() {
     const v = video.current
     if (!v) return
@@ -180,19 +215,11 @@ export function Studio({ f: initial }: { f: Film }) {
       t = now()
     move(t)
     if (!v.seeking && !v.paused) {
-      const n = saved.notes.find(
-        (q) =>
-          q.question &&
-          !visited.current.has(q.id) &&
-          prev.current <= q.end &&
-          t >= q.end - 18 &&
-          t - prev.current < 1600,
-      )
-      if (n) {
-        visited.current.add(n.id)
-        v.pause()
-        ask(n)
-      } else if ((saved.loop || saved.pause) && t >= saved.window.end - 22) {
+      if (
+        !showDue(saved, t) &&
+        (saved.loop || saved.pause) &&
+        t >= saved.window.end - endToleranceMs
+      ) {
         if (saved.loop) {
           noteReplay()
           pos(saved.window.start)
@@ -299,6 +326,8 @@ export function Studio({ f: initial }: { f: Film }) {
                   preload="metadata"
                   controls
                   aria-label="当前网课视频"
+                  muted={silent}
+                  onVolumeChange={(e) => mute(e.currentTarget.muted)}
                   src={src}
                   ref={video}
                   onLoadedMetadata={(e) => {
@@ -317,6 +346,7 @@ export function Studio({ f: initial }: { f: Film }) {
                     if (Math.abs(t - latest.current.pos) > 50) void update({ pos: t })
                   }}
                   onEnded={() => {
+                    if (showDue(latest.current, now())) return
                     if (latest.current.loop) {
                       noteReplay()
                       pos(latest.current.window.start)
@@ -324,6 +354,8 @@ export function Studio({ f: initial }: { f: Film }) {
                     } else if (remaining.current.length > 1) playList(remaining.current.slice(1))
                   }}
                   onSeeked={() => {
+                    const window = latest.current.window
+                    if (now() < window.start - 100 || now() > window.end + 100) retry.current = ''
                     move(now())
                     prev.current = now()
                     if (
@@ -335,10 +367,20 @@ export function Studio({ f: initial }: { f: Film }) {
                   }}
                   onTimeUpdate={sync}
                 />
-                <div className="screen-title">
+                <div className="screen-title" role="group" aria-label="当前时间与字幕">
                   <b>{time(at)}</b>
                   <span>
-                    {row ? row.text : f.cues.length ? '这里没有字幕' : '可以导入字幕或标记当前时段'}
+                    {row
+                      ? captionBody(row)
+                          .split('\n')
+                          .map((v, i) => (
+                            <span key={i} style={{ display: 'block' }}>
+                              {v}
+                            </span>
+                          ))
+                      : f.cues.length
+                        ? '这里没有字幕'
+                        : '可以导入字幕或标记当前时段'}
                   </span>
                 </div>
               </div>
@@ -348,6 +390,9 @@ export function Studio({ f: initial }: { f: Film }) {
                   aria-label={playing ? '暂停原片' : '播放原片'}
                 >
                   {playing ? <Pause /> : <Play />}
+                </button>
+                <button aria-pressed={silent} onClick={() => mute(!silent)}>
+                  {silent ? '恢复原声' : '网课静音'}
                 </button>
                 <button onClick={() => mark(true)}>起点</button>
                 <button onClick={() => mark(false)}>终点</button>
@@ -395,7 +440,27 @@ export function Studio({ f: initial }: { f: Film }) {
                   继续原课 <ChevronRight />
                 </button>
               </div>
-              {help && lib.term.nag && (
+              {ignored && lib.term.nag && (
+                <div className="row wrap">
+                  <small role="status">已说明在抄笔记，本次播放不再提议记录疑问。</small>
+                  <button
+                    className="link"
+                    onClick={() => {
+                      dismiss(false)
+                      suggest(repeats.current.times >= 3)
+                    }}
+                  >
+                    撤销说明
+                  </button>
+                  <button
+                    className="link"
+                    onClick={() => void save((l) => ({ ...l, term: { ...l.term, nag: false } }))}
+                  >
+                    关闭此类提醒
+                  </button>
+                </div>
+              )}
+              {help && !ignored && lib.term.nag && (
                 <Banner>
                   这段已循环三次。要标个问题吗？回看不会降低掌握记录。
                   <div className="row wrap">
@@ -483,7 +548,9 @@ function Captions({
   mark: () => void
 }) {
   const { f, rows, update, seek } = e
-  const { notice } = useApp()
+  const { notice, lib, go } = useApp()
+  const [translation, translate] = useState('')
+  const [linking, lock] = useState(false)
   const [q, filter] = useState(''),
     [page, turn] = useState(0)
   const [error, fail] = useState(''),
@@ -492,12 +559,58 @@ function Captions({
     [draft, type] = useState('')
   const input = useRef<HTMLInputElement>(null),
     work = useRef<AbortController | null>(null)
-  const [confirm, preview] = useState<{ rows: Cue[]; message: string } | null>(null)
+  const [confirm, preview] = useState<{
+    rows: Cue[]
+    message: string
+    before: Cue[]
+    offset: number
+  } | null>(null)
+  function propose(raw: Cue[], message: string) {
+    const plan = reviewCaptions(f, raw)
+    preview({ rows: plan.cues, message: message + plan.note, before: f.cues, offset: f.shift })
+  }
+  const stale = !!confirm && (confirm.before !== f.cues || confirm.offset !== f.shift)
   const matches = useMemo(
-    () => rows.filter((r) => r.text.toLowerCase().includes(q.trim().toLowerCase())),
+    () => rows.filter((r) => captionBody(r).toLowerCase().includes(q.trim().toLowerCase())),
     [q, rows],
   )
   useEffect(() => () => work.current?.abort(), [])
+  async function openVoice(c: (typeof rows)[number]) {
+    if (linking || edit >= 0 || !c.corrected) return
+    const prior = lib.projects.list.find((p) => p.id === c.shadow?.project)
+    if (prior && (prior.archived || prior.kind !== 'skill')) {
+      notice('关联的练习已归档或不可用，请先在项目中核对。')
+      return
+    }
+    if (
+      outdated(c) &&
+      !window.confirm(
+        '原句或时间已更改。确认已回听并将跟读入口重新指向这一句？旧录音原样保留，需按新条件重录。',
+      )
+    )
+      return
+    const p = prior ?? createProject('skill', '练清这一句的停顿', '精听跟读')
+    if (!prior) p.draft.condition = '原速 · 同一句'
+    const before = window.location.hash
+    e.pause()
+    lock(true)
+    try {
+      const cues = attachVoice(f, c, p.id)
+      if (
+        (await update(
+          { cues, window: { start: c.start, end: c.end }, pos: c.start, pause: true, loop: false },
+          undefined,
+          p,
+        )) &&
+        before === window.location.hash
+      )
+        go('project/' + p.id)
+    } catch (err) {
+      fail(errorText(err))
+    } finally {
+      lock(false)
+    }
+  }
   async function read(file: File) {
     try {
       fail('')
@@ -505,15 +618,14 @@ function Captions({
       if (file.size > 4 * 1024 * 1024) throw Error('字幕文件请控制在 4 MiB 以内。')
       const raw = new TextDecoder('utf-8', { fatal: true }).decode(await file.arrayBuffer())
       const { rows, skipped } = parseCues(raw, f.duration)
-      preview({
+      propose(
         rows,
-        message:
-          '可读 ' +
+        '可读 ' +
           rows.length +
           ' 句，忽略 ' +
           skipped +
           ' 个不完整或超时段的条目。确认后替换当前字幕，保留片段笔记。',
-      })
+      )
     } catch (x) {
       fail(x instanceof TypeError ? '请使用 UTF-8 编码的字幕文件。' : errorText(x))
     }
@@ -531,15 +643,14 @@ function Captions({
       const next = await transcribe(blob, cut, ctrl.signal, (n) => bar('转写 ' + n + '%'))
       if (ctrl.signal.aborted) return
       const remaining = rows.filter((v) => !overlaps(v, cut))
-      preview({
-        rows: [...remaining, ...next].sort((a, b) => a.start - b.start),
-        message:
-          '草稿 ' +
+      propose(
+        [...remaining, ...next].sort((a, b) => a.start - b.start),
+        '草稿 ' +
           next.length +
           ' 句 · ' +
           spanLabel(cut) +
           '。将替换该时段内字幕，保留其他有效句。请回听校对。',
-      })
+      )
     } catch (x) {
       if (!ctrl.signal.aborted) fail(errorText(x))
     } finally {
@@ -607,6 +718,7 @@ function Captions({
       {confirm && (
         <div className="confirm-track">
           <p>{confirm.message}</p>
+          {stale && <Banner tone="warn">当前字幕或偏移已变化。请放弃草稿后重新导入或转写。</Banner>}
           <p>
             {confirm.rows
               .slice(0, 2)
@@ -619,7 +731,9 @@ function Captions({
             </button>
             <button
               className="primary"
+              disabled={stale}
               onClick={async () => {
+                if (stale) return
                 if (confirm.rows.length > 4500) {
                   fail('超过 4500 句，请分课处理。')
                   return
@@ -684,7 +798,10 @@ function Captions({
               <div key={c.i} aria-current={here === c.i ? 'time' : undefined}>
                 <button className="cue-phrase" onClick={() => seek(c, !!blob)}>
                   <b>{time(c.start)}</b>
-                  <span>{c.text}</span>
+                  <span>
+                    {c.text}
+                    {c.translation && <small style={{ display: 'block' }}>{c.translation}</small>}
+                  </span>
                 </button>
                 <div className="cue-tool">
                   <button
@@ -700,6 +817,7 @@ function Captions({
                     onClick={() => {
                       choose(c.i)
                       type(c.text)
+                      translate(c.translation ?? '')
                     }}
                   >
                     校对
@@ -713,6 +831,19 @@ function Captions({
                     记在这句
                   </button>
                 </div>
+                {!c.corrected && outdated(c) && <small>跟读原句有变化，先回听，再校对字幕。</small>}
+                {edit !== c.i && c.corrected && (
+                  <div className="stack">
+                    {outdated(c) && <small>原句或时间已变，跟读待更新。先回听核对。</small>}
+                    <button
+                      className="link"
+                      disabled={linking || edit >= 0}
+                      onClick={() => openVoice(c)}
+                    >
+                      {c.shadow ? (outdated(c) ? '核对后继续跟读' : '继续两版跟读') : '录两版跟读'}
+                    </button>
+                  </div>
+                )}
                 {edit === c.i && (
                   <div className="stack">
                     <textarea
@@ -722,6 +853,15 @@ function Captions({
                       maxLength={1200}
                       onChange={(e) => type(e.target.value)}
                     />
+                    <textarea
+                      aria-label="对照译文"
+                      rows={2}
+                      maxLength={1200}
+                      value={translation}
+                      onChange={(ev) => translate(ev.target.value)}
+                      placeholder="可选，自己校对的第二语言译文"
+                    />
+                    <small>请对照原声核对两栏。保存后可录两版跟读，练习不会复制视频或字幕。</small>
                     <div className="spread">
                       <button className="link" onClick={() => choose(-1)}>
                         取消
@@ -733,7 +873,7 @@ function Captions({
                           if (
                             await update({
                               cues: f.cues.map((x, i) =>
-                                i === c.i ? { ...x, corrected: true, text: draft.trim() } : x,
+                                i === c.i ? correctCaption(x, draft, translation) : x,
                               ),
                             })
                           )
@@ -780,7 +920,11 @@ function Captions({
             <button
               className="link"
               onClick={() => {
-                if (window.confirm('清除字幕和校对内容？独立摘录和已保存清单不联动删除。'))
+                if (
+                  window.confirm(
+                    '清除字幕和校对内容？跟读入口一起移除，本人录音、独立摘录和清单会保留。',
+                  )
+                )
                   void update({ cues: [], shift: 0 })
               }}
             >

@@ -33,10 +33,7 @@ object Practice {
             (w.response.isNotBlank() || (allowDrawingOnly && w.artwork.isNotBlank())) &&
                 w.response.length <= 6000,
         )
-        val submitted =
-            w.copy(
-                help = w.help.plus(e.draft?.takeIf { e.draftVariant == variant }?.help ?: Aid.NONE),
-            )
+        val submitted = w.inheritAid(e.draft?.takeIf { e.draftVariant == variant })
         val a =
             Attempt(
                 at = at,

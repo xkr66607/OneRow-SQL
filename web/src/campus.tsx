@@ -114,7 +114,7 @@ export function SearchCourses({ value, close }: { value: string; close?: () => v
   return (
     <section className="findbooks">
       <strong>
-        {exams ? '考前练习' : '公共课程'}
+        {exams ? '互动短课练习' : '互动短课'}
         <small> · 只查内置内容</small>
       </strong>
       {scopeQuestion(value) && (

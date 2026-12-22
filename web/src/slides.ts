@@ -25,11 +25,9 @@ export function slides(v: Proof) {
     v.sheets
       .map(
         (s) =>
-          '<section><small>' +
+          '<section><small>第 ' +
           s.number +
-          ' / ' +
-          v.sheets.length +
-          '</small><h2>' +
+          ' 段</small><h2>' +
           h(s.title) +
           '</h2>' +
           para(s.text) +

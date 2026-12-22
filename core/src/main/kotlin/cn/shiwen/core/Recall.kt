@@ -107,7 +107,7 @@ object Recall {
     private val order =
         compareByDescending<Recalled> { it.rank }.thenByDescending { it.at }.thenBy { it.index }
 
-    private fun identical(raw: String) =
+    internal fun identical(raw: String) =
         Normalizer.normalize(raw, Normalizer.Form.NFC)
             .trim()
             .replace(full) { (it.value[0].code - 0xfee0).toChar().toString() }
@@ -151,12 +151,15 @@ object Recall {
     }
 
     fun retire(old: Entry, next: Entry): Entry {
+        if (next.privateRecall != null && !next.retainPrivate(old))
+            return retire(old, next.copy(privateRecall = null))
         if (next.permit == null) return next
         val invalidate =
             old.source != next.source ||
                 old.note != next.note ||
                 old.question != next.question ||
                 old.course != next.course ||
+                old.courseLinks != next.courseLinks ||
                 old.anchor != next.anchor ||
                 !visible(old) ||
                 old.version != next.version ||
@@ -228,7 +231,11 @@ object Recall {
                     a.image.isNotEmpty() -> "图片"
                     else -> "文字"
                 }
-            if (!limit.accepts(e.created, kind, e.course)) continue
+            if (
+                !limit.accepts(e.created, kind, e.course) &&
+                    (mirror || e.courseLinks.none { limit.accepts(e.created, kind, it) })
+            )
+                continue
             val loc =
                 when (kind) {
                     "录音" -> "标记 " + time(a.markMs)
@@ -267,7 +274,7 @@ object Recall {
                 val score =
                     query.rank(
                         e.question +
-                            e.course +
+                            e.courseNames.joinToString(" ") +
                             a.fileLabel +
                             a.classroom?.speaker.orEmpty() +
                             a.classroom?.chapter.orEmpty(),

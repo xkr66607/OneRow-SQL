@@ -1,6 +1,6 @@
 {
   "name": "shiwen-tutor-gateway",
-  "version": "1.0.0-beta.4.2",
+  "version": "1.0.0-beta.5",
   "private": true,
   "description": "Consent-scoped tutoring gateway for the Shiwen Android and web clients",
   "type": "module",
@@ -11,6 +11,7 @@
     "start": "node --env-file-if-exists=.env index.mjs",
     "test": "node --test",
     "studio": "node --env-file-if-exists=.env studio/index.mjs",
+    "study": "node --env-file-if-exists=.env studio/index.mjs --with-web --with-ai",
     "enroll": "node --env-file-if-exists=.env studio/enroll.mjs",
     "setup": "node setup.mjs",
     "setup:deepseek": "node setup.mjs --deepseek",

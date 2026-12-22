@@ -55,6 +55,9 @@ export function database(location, key) {
     PRAGMA secure_delete = ON;
     PRAGMA journal_mode = WAL;
     PRAGMA busy_timeout = 3000;
+    CREATE TABLE IF NOT EXISTS enrollment_passes (
+      ref TEXT PRIMARY KEY, digest TEXT NOT NULL UNIQUE, issued INTEGER NOT NULL, expires INTEGER NOT NULL
+    ) STRICT;
     CREATE TABLE IF NOT EXISTS users (
       id TEXT PRIMARY KEY, handle TEXT NOT NULL UNIQUE, salt TEXT NOT NULL, verifier TEXT NOT NULL, profile BLOB NOT NULL, proof TEXT
     ) STRICT;
@@ -72,6 +75,31 @@ export function database(location, key) {
       user TEXT NOT NULL REFERENCES users(id) ON DELETE CASCADE, access TEXT NOT NULL, PRIMARY KEY(room,user)
     ) STRICT;
     CREATE INDEX IF NOT EXISTS participant ON grants(user);
+    CREATE TABLE IF NOT EXISTS room_origins (
+      room TEXT PRIMARY KEY REFERENCES rooms(id) ON DELETE CASCADE,
+      author TEXT REFERENCES users(id) ON DELETE SET NULL
+    ) STRICT;
+    INSERT OR IGNORE INTO room_origins(room,author) SELECT id,owner FROM rooms WHERE rev=1;
+    CREATE TABLE IF NOT EXISTS room_blocks (
+      room TEXT NOT NULL, viewer TEXT NOT NULL, target TEXT NOT NULL,
+      PRIMARY KEY(room,viewer,target),
+      FOREIGN KEY(room,viewer) REFERENCES grants(room,user) ON DELETE CASCADE,
+      FOREIGN KEY(room,target) REFERENCES grants(room,user) ON DELETE CASCADE
+    ) STRICT;
+    CREATE TABLE IF NOT EXISTS room_mutes (
+      room TEXT NOT NULL, target TEXT NOT NULL, PRIMARY KEY(room,target),
+      FOREIGN KEY(room,target) REFERENCES grants(room,user) ON DELETE CASCADE
+    ) STRICT;
+    CREATE TABLE IF NOT EXISTS room_cases (
+      id TEXT PRIMARY KEY, room TEXT NOT NULL REFERENCES rooms(id) ON DELETE CASCADE,
+      opened INTEGER NOT NULL, info BLOB NOT NULL, evidence BLOB
+    ) STRICT;
+    CREATE INDEX IF NOT EXISTS room_case_items ON room_cases(room,opened);
+    CREATE TABLE IF NOT EXISTS case_access (
+      id TEXT PRIMARY KEY, item TEXT NOT NULL REFERENCES room_cases(id) ON DELETE CASCADE,
+      at INTEGER NOT NULL, detail BLOB NOT NULL
+    ) STRICT;
+    CREATE INDEX IF NOT EXISTS case_history ON case_access(item,at);
     CREATE TABLE IF NOT EXISTS invites (
       id TEXT PRIMARY KEY, room TEXT NOT NULL REFERENCES rooms(id) ON DELETE CASCADE,
       key_hash TEXT NOT NULL UNIQUE, access TEXT NOT NULL,
@@ -84,6 +112,23 @@ export function database(location, key) {
       user TEXT NOT NULL REFERENCES users(id) ON DELETE CASCADE, id TEXT NOT NULL,
       rev INTEGER NOT NULL, op TEXT NOT NULL, box TEXT, updated INTEGER NOT NULL,
       PRIMARY KEY(user,id)
+    ) STRICT;
+    CREATE TABLE IF NOT EXISTS libraries (
+      user TEXT PRIMARY KEY REFERENCES users(id) ON DELETE CASCADE,
+      rev INTEGER NOT NULL, op TEXT NOT NULL, parts INTEGER NOT NULL,
+      updated INTEGER NOT NULL, floor INTEGER NOT NULL
+    ) STRICT;
+    CREATE TABLE IF NOT EXISTS library_chunks (
+      user TEXT NOT NULL REFERENCES users(id) ON DELETE CASCADE, op TEXT NOT NULL,
+      position INTEGER NOT NULL, rev INTEGER NOT NULL, parts INTEGER NOT NULL,
+      box TEXT NOT NULL, updated INTEGER NOT NULL, PRIMARY KEY(user,op,position)
+    ) STRICT;
+    CREATE INDEX IF NOT EXISTS pending_chunks ON library_chunks(updated);
+    CREATE TABLE IF NOT EXISTS account_resets (
+      user TEXT PRIMARY KEY REFERENCES users(id) ON DELETE CASCADE, digest TEXT NOT NULL UNIQUE, created INTEGER NOT NULL
+    ) STRICT;
+    CREATE TABLE IF NOT EXISTS allowances (
+      user TEXT PRIMARY KEY REFERENCES users(id) ON DELETE CASCADE, date INTEGER NOT NULL, used INTEGER NOT NULL
     ) STRICT;
     CREATE TABLE IF NOT EXISTS events (
       id INTEGER PRIMARY KEY, user TEXT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
@@ -150,8 +195,31 @@ export function database(location, key) {
     run('DELETE FROM devices WHERE seen<=? OR created<=?', now - 12 * hour, now - 7 * day)
     run('DELETE FROM rooms WHERE expires<=?', now)
     run('DELETE FROM invites WHERE expires<=?', now)
+    run('DELETE FROM enrollment_passes WHERE expires<=?', now)
+    run(`DELETE FROM library_chunks WHERE updated<=? AND NOT EXISTS (
+          SELECT 1 FROM libraries l WHERE l.user=library_chunks.user AND l.op=library_chunks.op)`,now-hour)
   }
   return { one, all, run, atomic, seal, open, event, prune, close: () => db.close() }
+}
+
+// Only a local administrator may issue or revoke passes. No remote issuance endpoint.
+export function issueEnrollment(db, now = Date.now()) {
+  return db.atomic(() => {
+    db.run('DELETE FROM enrollment_passes WHERE expires<=?', now)
+    limit(db.one('SELECT count(*) AS n FROM enrollment_passes').n < 64)
+    const ref = randomBytes(6).toString('hex')
+    const value = randomBytes(16).toString('hex')
+    const expires = now + 30 * minute
+    db.run('INSERT INTO enrollment_passes VALUES(?,?,?,?)', ref, sha('enroll.v1/' + value), now, expires)
+    return { ref, code: value.match(/.{4}/g).join('-'), expires }
+  })
+}
+export function unclaimed(db, now = Date.now()) {
+  return db.all('SELECT ref,issued,expires FROM enrollment_passes WHERE issued<=? AND expires>? ORDER BY issued', now, now)
+}
+export function cancelEnrollment(db, ref) {
+  requireThat(typeof ref === 'string' && /^[0-9a-f]{12}$/.test(ref))
+  return db.run('DELETE FROM enrollment_passes WHERE ref=?', ref).changes === 1
 }
 
 const derive = promisify(scrypt)
@@ -194,12 +262,21 @@ export function sessions(db, now, maxAccounts, joinKey) {
   }
   async function account(b, secret, erase) {
     const freshAccount = b.action === 'register'
-    const prior = erase ? auth(secret, now()) : null
-    const handle = erase
+    const issue = b.action === 'resetCode'
+    const reset = b.action === 'recover'
+    const prior = erase || issue ? auth(secret, now()) : null
+    const handle = prior
       ? one('SELECT handle FROM users WHERE id=?', prior.user).handle
       : text(b.login, 36).toLowerCase()
-    const label = erase ? '' : text(b.device, 40)
-    if (freshAccount && joinKey) {
+    const label = prior || reset ? '' : text(b.device, 40)
+    let passDigest
+    if (freshAccount && joinKey === null) {
+      const code = text(b.enroll, 100).replace(/[- ]/g, '').toLowerCase()
+      allowed(/^[0-9a-f]{32}$/.test(code))
+      passDigest = sha('enroll.v1/' + code)
+      const at = now()
+      allowed(one('SELECT ref FROM enrollment_passes WHERE digest=? AND issued<=? AND expires>?', passDigest, at, at))
+    } else if (freshAccount && joinKey) {
       const given = sha(text(b.enroll, 100))
       allowed(timingSafeEqual(Buffer.from(given), Buffer.from(sha(joinKey))))
     }
@@ -212,7 +289,8 @@ export function sessions(db, now, maxAccounts, joinKey) {
         b.password.isWellFormed(),
     )
     const entry = one('SELECT id,salt,verifier FROM users WHERE handle=?', handle)
-    const salt = freshAccount ? randomBytes(16).toString('base64url') : entry?.salt || fake
+    if (reset) requireThat(typeof b.recovery==='string' && /^[\w-]{43}$/.test(b.recovery))
+    const salt = (freshAccount || reset) ? randomBytes(16).toString('base64url') : entry?.salt || fake
     const key = sha(handle)
     for (const [k, v] of failures) if (v.until <= now()) failures.delete(k)
     limit((failures.get(key)?.count || 0) < 6 && failures.size < 3000 && busy < 2)
@@ -235,9 +313,24 @@ export function sessions(db, now, maxAccounts, joinKey) {
       const at = now()
       db.prune(at)
       const user = entry?.id || id()
+      if (reset) {
+        const record = one('SELECT digest FROM account_resets WHERE user=?',user)
+        const matches = timingSafeEqual(Buffer.from(sha(b.recovery)),Buffer.from(record?.digest || sha(fake)))
+        deny(matches && entry && record)
+        deny(run('DELETE FROM account_resets WHERE user=? AND digest=?',user,record.digest).changes===1)
+        deny(run('UPDATE users SET salt=?,verifier=? WHERE id=? AND verifier=?',salt,hash.toString('base64url'),user,entry.verifier).changes===1)
+        run('DELETE FROM devices WHERE user=?',user)
+        event(user,at,'passwordChanged')
+        failures.delete(key)
+        return {ok:true}
+      }
       if (freshAccount) {
         deny(!entry && !one('SELECT id FROM users WHERE handle=?', handle))
         limit(one('SELECT count(*) AS n FROM users').n < maxAccounts)
+        // The password derivation above yields. Recheck expiry and consume within the account transaction.
+        if (passDigest) {
+          allowed(run('DELETE FROM enrollment_passes WHERE digest=? AND issued<=? AND expires>?', passDigest, at, at).changes === 1)
+        }
         run(
           'INSERT INTO users VALUES(?,?,?,?,?,NULL)',
           user,
@@ -255,6 +348,13 @@ export function sessions(db, now, maxAccounts, joinKey) {
         )
       }
       failures.delete(key)
+      if (issue) {
+        deny(auth(secret,at).user===user)
+        const recovery=token()
+        run('INSERT INTO account_resets VALUES(?,?,?) ON CONFLICT(user) DO UPDATE SET digest=excluded.digest,created=excluded.created',user,sha(recovery),at)
+        event(user,at,'resetIssued')
+        return {recovery}
+      }
       if (erase) {
         deny(auth(secret, at).user === user)
         erase(user, at)

@@ -1,4 +1,5 @@
 import { z } from 'zod'
+import { effectiveList } from './effective.ts'
 
 export const detailKinds = ['交付', '展示', '阅读', '上课', '考试', '其他'] as const
 const date = z.iso.date().refine((s) => s >= '2000-01-01' && s <= '2100-12-31')
@@ -55,6 +56,7 @@ const log = z.object({
 export const termSchema = z
   .object({
     tasks: z.array(event).max(2400),
+    effective: effectiveList.optional(),
     blocked: z.array(id).max(20000),
     heads: z.boolean(),
     focus: timer.nullable(),
@@ -211,8 +213,9 @@ function item(raw: string, today: string, after: string): Candidate {
     .replace(atTime, '')
     .replace(location, '')
     .replace(who, '')
-    .replace(/每周|改至|延期至|更改为|延到|改到|推迟到|调整为|改为|之前|前交(?=.)/g, (m) =>
-      m === '前交' ? '交' : '',
+    .replace(
+      /每周|改至|延期至|提前至|提前到|更改为|延到|改到|推迟到|调整为|改为|之前|前交(?=.)/g,
+      (m) => (m === '前交' ? '交' : ''),
     )
     .replace(/[\s,:]+$/g, '')
     .replace(/^[\s,:]+/g, '')
@@ -290,14 +293,41 @@ export function conflicts(tasks: Todo[], e: Pick<Todo, 'time' | 'date' | 'minute
       start < dueMs(x) + x.minutes * 60000,
   )
 }
+// "展示照旧" states a constraint, not a second item to create or reschedule.
+export function unchangedNotice(raw: string) {
+  return (
+    /(?:不变|照旧|维持原安排|按原计划|保持原定)(?:[！!。.]|$)/u.test(raw.trim()) &&
+    !/(?:提前|延期|调至|改至|改到|改为|推迟)/u.test(raw)
+  )
+}
 export type Proposal = Candidate & { update: string; checked: boolean; link: boolean }
 export function edits(term: Term, course: string, body: string, today?: string): Proposal[] {
-  return proposals(body, today).map((c, i) => ({
-    ...c,
-    update: c.repeat > 1 ? '' : matching(term, course, c).one?.id || '',
-    checked: false,
-    link: i > 0 && c.kind === '展示',
-  }))
+  return proposals(body, today)
+    .filter((c) => !unchangedNotice(c.raw))
+    .map((c, i) => {
+      const prior = c.repeat === 1 ? matching(term, course, c).one : null
+      const keepTime =
+        !!prior?.time &&
+        !c.time &&
+        /(?:提前至|提前到|改到|改至|延期至|推迟到)/u.test(c.raw) &&
+        !/全天|取消时刻/u.test(c.raw)
+      return {
+        ...c,
+        ...(prior
+          ? {
+              minutes: prior.minutes,
+              place: c.place || prior.place,
+              person: c.person || prior.person,
+            }
+          : {}),
+        ...(keepTime
+          ? { time: prior!.time, reason: c.reason.replace('暂按全天', '沿用原时刻，请核对') }
+          : {}),
+        update: prior?.id || '',
+        checked: false,
+        link: i > 0 && c.kind === '展示',
+      }
+    })
 }
 export function revise(
   x: Todo,

@@ -28,6 +28,7 @@ class AppliedFlows {
     private var prepared = false
     private var prior = Campus()
     private var priorIndex = ReaderIndex()
+    private var initialFilmNotes = emptySet<String>()
     private val created = mutableSetOf<String>()
 
     private fun until(fn: () -> Boolean) = app.waitUntil(12000, fn)
@@ -60,9 +61,10 @@ class AppliedFlows {
                 latest.booklets.isEmpty(),
         )
         priorIndex = latest.reader
+        initialFilmNotes = latest.items.filter { it.movie != null }.map { it.id }.toSet()
         prior = starting
         prepared = true
-        node(hasText("开始这一课"))
+        until { vm.contentReady }
     }
 
     @After
@@ -79,7 +81,7 @@ class AppliedFlows {
             store.journal { Growth() }
             store.agenda { Term() }
             latest.films.forEach { store.removeMovie(it.id) }
-            latest.real.filter { it.movie != null }.forEach { created.add(it.id) }
+            latest.real.filter { it.movie != null && it.id !in initialFilmNotes }.forEach { created.add(it.id) }
             latest.booklets.forEach { store.removeBooklet(it.id) }
             latest.labs.forEach { store.removeLab(it.id) }
             latest.notes.forEach { store.removeNote(it.unit) }
@@ -104,11 +106,7 @@ class AppliedFlows {
 
     private fun hit(s: String, partial: Boolean = false) {
         val n = node(hasText(s, partial) and hasClickAction())
-        runCatching { n.performScrollTo() }
-        app.waitForIdle()
-        assertTrue("Button off screen: $s", n.isDisplayed())
-        n.assertIsEnabled().performClick()
-        app.waitForIdle()
+        app.tapVisible(n,s)
     }
 
     private fun see(s: String) = node(hasText(s, substring = true))
@@ -220,7 +218,10 @@ class AppliedFlows {
         assertTrue(fresh.transfer)
         assertTrue(fresh.data != Rate().data)
         field("我的答案", fresh.result)
+        until { latest.labs.first().rate?.reply == fresh.result }
         hit("提交作答")
+        until { latest.labs.first().rate?.verdict != Verdict.OPEN }
+        assertEquals(Verdict.ASK, db().labs.first().rate?.verdict)
         see("提交解释")
         hit(fresh.labels[if (fresh.target == Base.LAST) 1 else 0])
         hit("提交解释")
@@ -263,7 +264,8 @@ class AppliedFlows {
     fun compareMyReportsRestoreSecondOfThreeAndRespectWithdrawnSource() {
         hit("我的实验")
         hit("用原文对读")
-        fill(0, "全校是否可自由进入实验园")
+        hit("补充研究信息")
+        field("想弄清的问题", "全校是否可自由进入实验园")
         hit("导入两篇原文")
         field("材料甲标题", "期刊甲")
         field("材料甲正文", "校办称只开放北门。志愿者说查验工牌。")
@@ -337,10 +339,126 @@ class AppliedFlows {
     }
 
     @Test
+    fun ownFormulaOneHintIntervalsMatricesAndSampledVoltage() {
+        val e = Entry(
+            question = "定积分与几何面积为什么不同？",
+            source = "设 y=x²−1 在 [−2,2] 上积分。上下两侧的部分分别处理。",
+        )
+        created.add(e.id)
+        runBlocking { store.insert(e) }
+        app.runOnIdle { vm.go(Place.GUIDE,e.id) }
+        field("我试到哪一步","我把所有部分的面积直接加起来了。")
+        hit("只给一步提示")
+        hit("用原句改条件")
+        hit("核对后采用这些条件")
+        until { latest.labs.firstOrNull()?.experiment?.input?.fields?.get(0)=="x^2-1" }
+        field("切点横坐标","0")
+        hit("计算并核对")
+        see("请先预测")
+        fun runOne(prediction:String,n:Int) {
+            field("预测这次的变化",prediction)
+            hit("计算并核对")
+            until { latest.labs.single().experiment?.history?.size==n }
+            assertEquals(n,db().labs.single().experiment?.history?.size)
+        }
+        runOne("正负相抵后净面积更小",1)
+        see("定积分 1.333333 · 几何面积 4 · 斜率 0")
+        field("积分终点","1")
+        runOne("少了一块正面积",2)
+        see("只改了 积分终点")
+        hit("看下一步")
+        see("原函数代入")
+        hit("退一步")
+        hit("回看上一轮")
+        see("第 1 / 2 轮")
+        hit("回到原题")
+        see("我把所有部分的面积直接加起来了。")
+        hit("继续原句实验")
+        see("第 2 / 2 轮")
+        hit("两次矩阵变换")
+        field("矩阵 A（逐行 4 个数）","1 1\n0 1")
+        field("矩阵 B（逐行 4 个数）","2,0,0,1")
+        field("向量 x","1")
+        field("向量 y","2")
+        runOne("先剪切再拉伸的终点更靠右",3)
+        see("BAp (6, 2) · ABp (4, 2)")
+        field("向量 y","0")
+        runOne("这个特定向量可能相同",4)
+        see("不能据此断定")
+        hit("RC 波形与频谱")
+        field("电阻（kΩ）","1")
+        field("电容（μF）","1")
+        field("正弦频率（Hz）","100")
+        field("采样率（Hz）","200")
+        field("本人等间隔输出电压（V，可选）","0 1 0 -1 0 1 0 -1")
+        field("预测这次的变化","不能识别")
+        hit("计算并核对")
+        see("可能混叠")
+        field("采样率（Hz）","1600")
+        runOne("样本应在 400 Hz 附近",5)
+        repeat(3) { hit("看下一步") }
+        see("样本最强非直流频点 400 Hz")
+        hit("带着差异追问")
+        val question = "为什么模拟值和我录入的电压不同？"
+        field("准备追问",question)
+        hit("确认存为本机疑问")
+        until { latest.real.any { it.question==question } }
+        val result = db().real.first{ it.question==question }
+        created.add(result.id)
+        assertTrue(result.protected)
+        assertTrue(result.source.contains("模拟输出峰值"))
+        assertFalse(result.source.contains("上下两侧"))
+        assertEquals(1,db().entry(e.id)?.guidance?.single()?.step)
+    }
+
+    @Test
+    fun changedCodeHasDifferentHintAndIndependentlyVerifiedTransfer() {
+        val samples = listOf(
+            Triple("月报只计第二区间。for (int k = 1; k < 6; k++) { paid += rent[k]; }","下标跟着第一个月就是 0。","第一次进入循环体"),
+            Triple("for t in range(2,8):\n    count += late[t]", "每次只保留了当天的迟到人数。","更新前的值换成另一个数")
+        )
+        for ((index, sample) in samples.withIndex()) {
+            val (src,attempt,cue)=sample
+            val e=Entry(question="这段循环怎么算？",source=src)
+            created.add(e.id)
+            runBlocking { store.insert(e) }
+            app.runOnIdle { vm.item(e.id) }
+            hit("分步辅导")
+            field("我试到哪一步",attempt)
+            hit("只给一步提示")
+            see(cue)
+            hit("换个情境试试")
+            see("本机出题 · 未调用模型")
+            hit("现在试一道")
+            see("六个托盘")
+            app.onAllNodes(hasText("第一轮读下标",true)).assertCountEquals(0)
+            val generated = requireNotNull(db().entry(e.id)?.chat?.last())
+            assertFalse(generated.viaGateway)
+            val c = requireNotNull(generated.probe?.calculation)
+            val trays=Regex("""\[([^\]]+)\]""").find(generated.next)!!.groupValues[1].split(",").map{it.trim().toInt()}
+            val prompt=Regex("""已有 (\d+) 件，从下标 (\d+)""").find(generated.next)!!.groupValues
+            val start=prompt[2].toInt()
+            assertEquals(c.a,start)
+            var total=prompt[1].toInt()
+            for(i in start..start+1) total+=trays[i]
+            field("第二轮读取的下标",(start+1).toString())
+            field("第二轮结束时的累计值",(total+index).toString())
+            field("这一次我会怎么做","每轮只移动一行，从上轮小计继续加。")
+            hit("我没用帮助")
+            hit("提交再看参考")
+            see("第二轮读取的下标 · 数值相符")
+            see("第二轮结束时的累计值 · " + if(index==0)"数值相符" else "再核对")
+            see("第一轮读下标")
+            app.runOnIdle { vm.home() }
+        }
+    }
+
+    @Test
     fun sharedExampleCanResumeAndCheckBothNumbersOffline() {
         Assume.assumeTrue(!latest.profile.enabled && latest.real.isEmpty())
         val initial = latest.real.map { it.id }.toSet()
         try {
+            hit("试用示例")
             hit("用例题试试")
             see("分开负半轴和正半轴")
             hit("从这一步开始")
@@ -370,10 +488,38 @@ class AppliedFlows {
             field("路程（米）", (calc.a + calc.b).toString())
             field("这一次我会怎么做", "位移看方向，路程要相加。")
             hit("我用过帮助")
+            see("草稿已存本机")
+            hit("关闭")
+            val (item, turn) = requireNotNull(StepChecks.next(db(), day()))
+            val scratchKey = requireNotNull(StepScratch.key(item, turn))
+            val paused = runBlocking(Dispatchers.IO) { store.db.scratch(scratchKey) }
+            assertEquals("位移看方向，路程要相加。", paused.text)
+            assertEquals(true, paused.help)
+            assertEquals((calc.a - calc.b).toString(), paused.first)
+            assertEquals((calc.a + calc.b).toString(), paused.second)
+            assertNull(turn.probe?.submitted)
+            assertEquals("", turn.probe?.response)
+            hit("回到题目")
+            see("位移看方向，路程要相加。")
+            hit("清空草稿")
+            hit("确认清空")
+            see("未交内容自动存入本机")
+            hit("关闭")
+            assertFalse(runBlocking(Dispatchers.IO) { store.db.scratch(scratchKey).hasInput })
+            hit("回到题目")
+            field("位移（米）", (calc.a - calc.b).toString())
+            field("路程（米）", (calc.a + calc.b).toString())
+            field("这一次我会怎么做", "左右方向相反，路程相加。")
+            hit("我用过帮助")
+            see("草稿已存本机")
+            hit("关闭")
+            hit("回到题目")
+            see("左右方向相反，路程相加。")
             hit("提交再看参考")
             see("位移（米） · 数值相符")
             see("路程（米） · 数值相符")
             see("本人报告用过帮助")
+            assertEquals(StepScratch(),runBlocking(Dispatchers.IO) { store.db.scratch(scratchKey) })
             see("当日已看题")
             hit("关闭")
             assertNull(StepChecks.next(db(), day() + 2))
@@ -388,6 +534,215 @@ class AppliedFlows {
                     .map { it.id },
             )
         }
+    }
+
+    @Test
+    fun foregroundLibraryFromWebBackToWeb() {
+        val args = InstrumentationRegistry.getArguments()
+        val port = args.getString("pairedLibraryPort")?.toIntOrNull() ?: 0
+        val link = args.getString("pairedExchangePort")?.toIntOrNull() ?: 0
+        Assume.assumeTrue(
+            "Run web/tests/library_device.py",
+            port in 1024..65535 && link in 1024..65535,
+        )
+        val data = latest
+        val db = store.db
+        val prior =
+            runBlocking(Dispatchers.IO) {
+                db.readableDatabase
+                    .rawQuery(
+                        "SELECT 1 FROM meta WHERE id='library.owner' UNION ALL SELECT 1 FROM media WHERE id='library/base' LIMIT 1",
+                        null,
+                    )
+                    .use { it.moveToFirst() }
+            }
+        Assume.assumeTrue(
+            "Use a clean replica",
+            !prior &&
+                vm.studio == null &&
+                portableRows(data).rows.isEmpty() &&
+                data.workbook == Workbook(),
+        )
+        val values =
+            runBlocking(Dispatchers.IO) {
+                java.net
+                    .URL("http://127.0.0.1:$link/once")
+                    .openConnection(java.net.Proxy.NO_PROXY)
+                    .apply {
+                        connectTimeout = 4000
+                        readTimeout = 4000
+                    }
+                    .getInputStream()
+                    .bufferedReader()
+                    .use { it.readLines() }
+            }
+        require(values.size == 3)
+        val id = java.util.UUID.fromString(values[2]).toString()
+        var bound = ""
+        try {
+            app.runOnIdle { vm.go(Place.STUDIO) }
+            field("共读服务地址", "http://127.0.0.1:" + port)
+            field("个人账号", "replicate-test")
+            field("独立密码", values[0])
+            // This check deliberately adopts an existing device library.
+            toggle("沿用本机库（仅个人设备）")
+            toggle("我信任此服务")
+            hit("登录服务")
+            until { vm.studio != null }
+            val seat = requireNotNull(vm.studio)
+            bound = replicaHash(seat.me.user + "\n" + seat.client.endpoint)
+            hit("自动同步学习库")
+            field("学习恢复码", values[1])
+            toggle("这是我的私人设备")
+            hit("解锁并开启自动同步")
+            until { seat.library != null }
+            until { seat.library!!.status.at > 0 }
+            val arrived = db()
+            val resolver = args.getString("pairedReview")
+            if (resolver in listOf("web", "android")) {
+                pairedReview(seat,id,link,values[1],requireNotNull(resolver))
+                return
+            }
+            assertEquals("相同半径不能决定端点", arrived.entry(id)?.note)
+            assertEquals("正端点单独验算", arrived.workbook.notes.single().body)
+            val pending = arrived.workbook.drafts.single()
+            assertEquals(1, pending.index)
+            assertEquals("浏览器先标出积分区域。", pending.items.first().answer)
+            val version = seat.library!!.status.rev
+            app.runOnIdle { vm.item(id) }
+            val paper = args.getString("pairedPaper") == "true"
+            if (paper) {
+                val source = checkNotNull(arrived.entry(id))
+                assertEquals(14, PaperRelay.page(source))
+                assertTrue(PaperRelay.allowed(source))
+                assertEquals("幂级数求出收敛半径后还要单独查两个端点。", source.source)
+                assertTrue(source.attempts.isEmpty() && source.plans.isEmpty())
+                hit("对照本机课件")
+                hit("候选 · ", true)
+                see("请对照两处文字")
+                hit("核对后加入笔记草稿")
+                see("已核对讲义")
+            }
+            val finalNote =
+                if (paper) {
+                    val draft = node(hasSetTextAction() and hasText("已核对讲义", substring = true))
+                    val text = draft.fetchSemanticsNode()
+                        .config[androidx.compose.ui.semantics.SemanticsProperties.EditableText].text
+                    assertTrue(text.startsWith("相同半径不能决定端点\n已核对讲义《无穷级数与收敛区间》"))
+                    text + "\n安卓把负端点代回交错级数"
+                } else "安卓把负端点代回交错级数"
+            field("整理思路", finalNote)
+            hit("保存笔记")
+            until { latest.entry(id)?.note == finalNote }
+            app.runOnIdle { vm.home(Place.COURSES) }
+            field("搜课程、教材、章节或笔记", "高数幂级数")
+            hit("幂级数")
+            field("写下条件或还没想明白的地方", "左边收敛，右边发散")
+            until { latest.workbook.notes.singleOrNull()?.body == "左边收敛，右边发散" }
+            app.runOnIdle { vm.go(Place.WORKBOOK, "calculus") }
+            hit("继续未交卷", true)
+            hit("上一题")
+            see("浏览器先标出积分区域。")
+            fill(0, "改换次序前画出区域和截线。")
+            until { latest.workbook.drafts.single().items.first().answer == "改换次序前画出区域和截线。" }
+            repeat(pending.items.size - 1) { hit("下一题") }
+            hit("交卷")
+            hit("确认交卷")
+            until { latest.workbook.sheets.size == 1 && latest.workbook.drafts.isEmpty() }
+            assertEquals(pending.id, db().workbook.sheets.single().id)
+            until { seat.library!!.status.rev > version && !seat.library!!.status.busy }
+            app.runOnIdle { vm.go(Place.STUDIO) }
+            hit("学习库同步 · 查看")
+            val priorTime = seat.library!!.status.at
+            hit("立即核对")
+            until { seat.library!!.status.at > priorTime }
+            assertTrue(seat.library!!.status.conflicts.isEmpty())
+            assertEquals("左边收敛，右边发散", db().workbook.notes.single().body)
+            hit("停止同步并上锁")
+            until { seat.library == null }
+            app.runOnIdle { vm.go(Place.STUDIO, "device") }
+            hit("退出本机登录")
+            until { vm.studio == null }
+        } finally {
+            app.runOnIdle {
+                vm.studio = null
+                vm.home()
+            }
+            app.waitForIdle()
+            runBlocking(Dispatchers.IO) {
+                if (latest.entry(id) != null) store.delete(id)
+                store.workbook { data.workbook }
+                store.settings { data.profile }
+                db.transaction {
+                    val claimed =
+                        db.readableDatabase
+                            .rawQuery("SELECT 1 FROM meta WHERE id='library.owner'", null)
+                            .use { it.moveToFirst() }
+                    if (claimed && bound.isNotBlank()) {
+                        db.claimLibrary(bound)
+                        db.eraseMedia("library/base")
+                        db.writableDatabase.delete("meta", "id=?", arrayOf("library.owner"))
+                    }
+                }
+            }
+        }
+    }
+
+    @Test
+    fun teamModelUsesAnEphemeralAccountAndNoSavedToken() {
+        val args = InstrumentationRegistry.getArguments()
+        val port = args.getString("teamTestPort")?.toIntOrNull() ?: 0
+        Assume.assumeTrue("Run web/tests/team_device.py", port in 1024..65535)
+        val password = HandoffLock.create()
+        val before = latest.profile
+        Assume.assumeTrue(
+            "Blank gateway and no other login",
+            vm.studio == null && !before.enabled && before.token.isEmpty(),
+        )
+        app.runOnIdle { vm.go(Place.STUDIO) }
+        hit("注册")
+        field("共读服务地址", "http://127.0.0.1:" + port)
+        field("服务注册口令", requireNotNull(args.getString("teamTestEnroll")))
+        field("组内称呼", "测试学员")
+        field("个人账号", "native-test")
+        field("独立密码", password)
+        toggle("沿用本机库（仅个人设备）")
+        toggle("我信任此服务")
+        hit("创建个人账号")
+        until { vm.studio != null }
+        hit("连接账号模型")
+        until { vm.studio?.attachedModel?.provider == "DeepSeek" }
+        assertEquals(before, db().profile)
+        val e =
+            Entry(
+                question = "为什么这个定积分是零，面积却不为零？",
+                source = "y=x 在 [−1,1] 的定积分为 0。分开负半轴和正半轴，两块直角三角形面积各为 1/2，总面积 1。",
+            )
+        created.add(e.id)
+        runBlocking { store.insert(e) }
+        app.runOnIdle { vm.item(e.id) }
+        hit("分步辅导")
+        field("我试到哪一步", "我把两个三角形的面积直接相加，得到 1。")
+        hit("让 AI 看这一步")
+        hit("预览发送范围")
+        see("我的尝试")
+        hit("取消")
+        assertTrue(db().entry(e.id)!!.chat.isEmpty())
+        hit("预览发送范围")
+        hit("发送一次")
+        app.waitUntil(100000) { latest.entry(e.id)?.chat?.lastOrNull()?.probe != null }
+        see("还有一道新题")
+        hit("留到明天")
+        see("已留到")
+        val reply = requireNotNull(db().entry(e.id)?.chat?.lastOrNull())
+        assertEquals(day() + 1, reply.probe?.due)
+        assertTrue(reply.quotes.isNotEmpty() && reply.quotes.all { it in Tutor.lines(e).take(2) })
+        assertEquals(before.token, db().profile.token)
+        assertFalse(db().profile.enabled)
+        app.runOnIdle { vm.go(Place.STUDIO, "device") }
+        hit("退出本机登录")
+        until { vm.studio == null }
+        assertFalse(vm.tutorProfile(latest.profile).enabled)
     }
 
     @Test
@@ -410,8 +765,21 @@ class AppliedFlows {
                 source = "y=x 在 [−1,1] 的定积分为 0。分开负半轴和正半轴，两块直角三角形面积各为 1/2，总面积 1。",
             )
         val work = "我把两个三角形的面积直接相加，得到 1。"
+        val styleCheck=args.getString("memoryStyle")=="true"
+        val past=Entry(question="比较两条河流",source="同一测站的水位。")
         created.add(entry.id)
         try {
+            if(styleCheck){
+                created.add(past.id)
+                runBlocking {
+                    store.settings{it.copy(memoryAllowed=true)}
+                    store.insert(past)
+                }
+                app.runOnIdle{vm.item(past.id)}
+                field("只记住这一句","先用生活类比，保密代号橙树不应出现。")
+                hit("更新记忆")
+                until{latest.entry(past.id)?.memo?.contains("橙树")==true}
+            }
             runBlocking { store.insert(entry) }
             app.runOnIdle { vm.item(entry.id) }
             hit("分步辅导")
@@ -426,8 +794,39 @@ class AppliedFlows {
             until { latest.profile.enabled }
             hit("让 AI 看这一步")
             see(work)
+            field("想问什么？", "第二周的车费比第一周多几元？")
             hit("预览发送范围")
+            see("缺少实际金额")
+            node(hasText("发送一次") and hasClickAction()).assertIsNotEnabled()
+            hit("取消")
+            field("想问什么？", "两周分别 9 元和 17 元，第二周多几元？")
+            hit("预览发送范围")
+            node(hasText("发送一次") and hasClickAction()).assertIsEnabled()
+            hit("取消")
+            field("想问什么？", entry.question)
+            if(styleCheck){
+                hit("这次用生活类比")
+                hit("加入")
+                see("取消本次使用")
+                hit("预览发送范围")
+                see("讲解方式 · 请用日常类比")
+                runBlocking { store.settings{it.copy(memoryAllowed=false)} }
+                see("记忆已更新或关闭")
+                app.onAllNodes(hasText("发送一次")).assertCountEquals(0)
+                assertTrue(db().entry(entry.id)!!.chat.isEmpty())
+                runBlocking{
+                    store.settings{it.copy(memoryAllowed=true)}
+                    store.saveReminder(requireNotNull(store.shelf.value.entry(past.id)),"改成两个条件对比，橙树不应出现。")
+                }
+                hit("这次用对照两种情况")
+                hit("加入")
+                see("取消本次使用")
+            }
+            hit("预览发送范围")
+            if(styleCheck)see("讲解方式 · 请用两个只改变一个条件的情况")
             see("我的尝试 · $work")
+            hit("核对剩余次数")
+            node(hasText("查询时剩余", true) or hasText("网关未设次数上限", true))
             hit("取消")
             assertTrue(db().entry(entry.id)!!.chat.isEmpty())
             hit("预览发送范围")
@@ -469,6 +868,13 @@ class AppliedFlows {
             assertFalse(p.usedHelp)
             assertEquals(before.attempts, done.attempts)
             assertNull(StepChecks.next(Shelf(listOf(done), profile = latest.profile), day() + 2))
+            if(styleCheck){
+                assertTrue(done.chat.none{it.text.contains("橙树")})
+                runBlocking{store.restrict(past.id,true)}
+                assertEquals("",db().items.first{it.id==past.id}.memo)
+                runBlocking{store.restrict(past.id,false)}
+                assertEquals("",db().entry(past.id)?.memo)
+            }
         } finally {
             runBlocking { store.settings { original } }
         }
@@ -559,6 +965,72 @@ class AppliedFlows {
         createdClips.add(uri)
         checkNotNull(cr.openOutputStream(uri)).use { it.write(clipFixture(name)) }
         return runBlocking { LocalVideo.open(ctx, uri) }
+    }
+
+    @Test
+    fun shadowFromCorrectedMovie() {
+        Assume.assumeTrue(
+            Build.VERSION.SDK_INT >= 29 &&
+                InstrumentationRegistry.getArguments().getString("clipFixture") == "true",
+        )
+        val movie = newClip("morning.mp4")
+        val cues = Footage.parse(clipFixture("room.srt").decodeToString(), movie.duration).first
+        runBlocking { store.addMovie(movie.copy(cues = cues)) }
+        fun line() = latest.films.single().cues.first()
+        // The route changes before the file is verified and the VideoView is attached.
+        // Exercise each return through the prepared player, including search jumps.
+        fun awaitPlayer() {
+            until { vm.route.place == Place.FILM }
+            until { app.onAllNodes(hasText("本机转写") and isEnabled()).fetchSemanticsNodes().isNotEmpty() }
+            app.waitForIdle()
+        }
+        app.runOnIdle { vm.go(Place.FILM, movie.id) }
+        awaitPlayer()
+        hit("校对")
+        field("校对字幕", "第一章 图书馆的变化")
+        field("对照译文", "Our library has changed.")
+        hit("保存校对")
+        until { line().checked }
+        field("查字幕", "changed")
+        see("匹配 1 句")
+        hit("录两版跟读")
+        see("回到原声")
+        val project = db().projects.single()
+        assertEquals(project.id, line().shadow!!.project)
+        assertTrue(project.origin == null && project.draft.ref == null)
+        assertFalse(project.toString().contains("library"))
+        hit("回到原声")
+        awaitPlayer()
+        hit("推迟 0.5 秒")
+        see("跟读待更新")
+        hit("核对后继续跟读")
+        hit("已回听，继续")
+        see("回到原声")
+        assertEquals(project.id, db().projects.single().id)
+        assertEquals(1000L, line().shadow!!.span.start)
+        app.runOnIdle { vm.go(Place.FILMS) }
+        field("检索视频和笔记", "library has changed")
+        hit("已校对字幕", true)
+        awaitPlayer()
+        assertEquals(1000L, db().films.single().position)
+        hit("继续两版跟读")
+        see("回到原声")
+        val current = db().films.single()
+        val track = Footage.parse(current.vtt(), current.duration).first
+        val same = current.reviewCaptions(track)
+        assertEquals(1, same.kept)
+        runBlocking { store.movie(current.id) { it.copy(cues = same.cues, shift = 0) } }
+        assertEquals("Our library has changed.", db().films.single().cues.first().translation)
+        val changed = latest.films.single().reviewCaptions(
+            track.mapIndexed { i, cue -> if (i == 0) cue.copy(text = "图书馆扩建") else cue },
+        )
+        assertEquals(1, changed.pending)
+        runBlocking { store.movie(current.id) { it.copy(cues = changed.cues) } }
+        see("原句或时间待更新")
+        assertEquals(project.id, line().shadow!!.project)
+        runBlocking { store.removeMovie(movie.id) }
+        see("原片或字幕关联不可用")
+        assertEquals(project.id, db().projects.single().id)
     }
 
     @Test
@@ -669,6 +1141,186 @@ class AppliedFlows {
         app.waitForIdle()
         n.assertIsEnabled().performClick()
         app.waitForIdle()
+    }
+
+    private fun withFreshPreferences(block: () -> Unit) {
+        val context = InstrumentationRegistry.getInstrumentation().targetContext
+        val flags = context.getSharedPreferences("display-v1", android.content.Context.MODE_PRIVATE)
+        Assume.assumeTrue("Do not replace existing display preferences", flags.all.isEmpty())
+        try {
+            block()
+        } finally {
+            flags.edit().clear().commit()
+        }
+    }
+
+    @Test
+    fun focusAidsAndPreferences() = withFreshPreferences {
+        val original = latest.campus
+        app.runOnIdle { vm.go(Place.ME) }
+        hit("显示与操作偏好")
+        toggle("大号文字")
+        toggle("减少动态效果")
+        toggle("按钮轻触反馈")
+        hit("还剩 1 分钟时")
+        app.runOnIdle { vm.go(Place.AGENDA, "focus") }
+        see("计时不用摄像头和麦克风")
+        field("这次要做什么", "用自己的话讲一遍梯度下降")
+        field("自定分钟", "1")
+        hit("开始专注")
+        see("快到时间了")
+        node(hasContentDescription("专注剩余时间", substring = true))
+        node(hasContentDescription("本次专注进度"))
+        hit("临时查词")
+        field("临时查找概念", "gradient descent")
+        see("梯度下降 · gradient descent")
+        hit("收起并清除查词")
+        hit("临时查词")
+        app.onAllNodes(hasText("gradient descent")).assertCountEquals(0)
+        hit("播放轻白噪音")
+        see("关闭白噪音")
+        hit("暂停专注")
+        until { latest.term.focus?.started == 0L }
+        app.onAllNodes(hasText("关闭白噪音")).assertCountEquals(0)
+        hit("关闭收尾提醒")
+        app.runOnIdle { vm.go(Place.ME) }
+        hit("显示与操作偏好")
+        node(hasContentDescription("大号文字")).assertIsOn()
+        node(hasContentDescription("减少动态效果")).assertIsOn()
+        node(hasContentDescription("按钮轻触反馈")).assertIsOff()
+        hit("恢复默认并清除本机偏好")
+        node(hasContentDescription("大号文字")).assertIsOff()
+        app.runOnIdle { vm.go(Place.AGENDA, "focus") }
+        hit("接着计时")
+        until { (latest.term.focus?.started ?: 0L) > 0L }
+        app.onAllNodes(hasText("快到时间了", substring = true)).assertCountEquals(0)
+        hit("结束临时专注")
+        until { latest.term.focus == null }
+        assertTrue(db().term.sessions.isEmpty())
+        assertEquals(original, latest.campus)
+    }
+
+    @OptIn(ExperimentalTestApi::class)
+    @Test
+    fun keyboardAnswerWithLargeText() = withFreshPreferences {
+        app.runOnIdle { vm.go(Place.ME) }
+        hit("显示与操作偏好")
+        toggle("大号文字")
+        toggle("减少动态效果")
+        fun enter(label: String) {
+            val target = node(hasText(label) and hasClickAction())
+            val input = InstrumentationRegistry.getInstrumentation()
+            for (index in 0 until 80) {
+                if (target.fetchSemanticsNode().config.getOrElse(androidx.compose.ui.semantics.SemanticsProperties.Focused) { false }) break
+                input.sendKeyDownUpSync(android.view.KeyEvent.KEYCODE_TAB)
+                app.waitForIdle()
+                if (label == "提交答案") {
+                    val reason = latest.campus.session?.reasons?.first().orEmpty()
+                    check('\t' !in reason) { "Keyboard focus trapped by rationale input after ${index + 1} Tab presses" }
+                }
+            }
+            target.assertIsFocused().assertIsEnabled().assertIsDisplayed()
+            input.sendKeyDownUpSync(android.view.KeyEvent.KEYCODE_ENTER)
+            app.waitForIdle()
+        }
+        app.runOnIdle { vm.lesson(vm.catalog.topic("lin1")!!) }
+        enter("直接练习")
+        enter("开始独立练习")
+        enter("无解，相减得到矛盾")
+        fill(0, "两式相减为 0 = 1")
+        until { latest.campus.session?.reasons?.first() == "两式相减为 0 = 1" }
+        enter("提交答案")
+        see("答卷回顾")
+        until { latest.campus.records.size == 1 }
+        val attempt = db().campus.records.single()
+        assertFalse(attempt.hinted)
+        assertEquals("两式相减为 0 = 1", attempt.reason)
+    }
+
+    @Test
+    fun replayCanBeCorrected() = withFreshPreferences {
+        Assume.assumeTrue(
+            Build.VERSION.SDK_INT >= 29 &&
+                InstrumentationRegistry.getArguments().getString("clipFixture") == "true"
+        )
+        val original = latest.campus
+        app.runOnIdle { vm.go(Place.ME) }
+        hit("显示与操作偏好")
+        toggle("网课默认静音")
+        toggle("大号文字")
+        val movie = newClip("morning.mp4")
+        val cues = Footage.parse(clipFixture("room.srt").decodeToString(), movie.duration).first
+        runBlocking { store.addMovie(movie.copy(cues = cues)) }
+        app.runOnIdle { vm.go(Place.FILM, movie.id) }
+        until { app.onAllNodes(hasText("本机转写") and isEnabled()).fetchSemanticsNodes().isNotEmpty() }
+        see("恢复原声")
+        field("查字幕", "三人")
+        hit("循环听")
+        app.waitUntil(24000) { app.onAllNodes(hasText("我在抄笔记")).fetchSemanticsNodes().isNotEmpty() }
+        hit("暂停")
+        hit("我在抄笔记")
+        see("已说明在抄笔记")
+        hit("撤销说明")
+        hit("我在抄笔记")
+        hit("关闭此类提醒")
+        until { !latest.term.nag }
+        app.runOnIdle { vm.go(Place.AGENDA, "focus") }
+        node(hasContentDescription("反复回看时提供学习建议")).assertIsOff()
+        toggle("反复回看时提供学习建议")
+        until { latest.term.nag }
+        assertEquals(original, latest.campus)
+        assertTrue(db().term.sessions.isEmpty())
+    }
+
+    @Test
+    fun readingFilterAndRoute() {
+        app.runOnIdle { vm.go(Place.SOURCES) }
+        field("跨库关键词", "回归入门 十分钟内可下载的中文材料")
+        see("搜索词已限定")
+        see("回归入门与残差")
+        hit("加入路线")
+        see("本机自编")
+        hit("核对后加入路线")
+        until { latest.growth.routes.isNotEmpty() }
+        val step = db().growth.routes.single().steps.single()
+        assertEquals("rprob6", step.unit)
+        assertTrue(step.minutes in 1..10)
+    }
+
+    @Test
+    fun changedLessonNeedsFreshPreview() {
+        val chapter = vm.handbook.chapters.getValue("rcal4")
+        val t = Todo(chapter.topic, "高数课", "上课", "2031-04-10", "09:00", basis = listOf(Basis(body = "合成通知")))
+        runBlocking { store.agenda { it.set(t) } }
+        app.runOnIdle { vm.go(Place.PRECLASS, t.id) }
+        see("目录前一章")
+        field("我的课前尝试", "应当连续")
+        hit("核对课前题")
+        hit("还要复习")
+        until { latest.growth.previews.singleOrNull()?.score == "复习" }
+        runBlocking { store.agenda { it.set(t.revise(t.edit().copy(time = "14:00"))) } }
+        see("旧预习不再提醒")
+        see("选择对应章节")
+        assertEquals("应当连续", db().growth.previews.single().reply)
+    }
+
+    @Test
+    fun receiptDoesNotMeanPersonalCompletion() {
+        val t = Todo("交作业", "课程", "交付", "2031-04-10", "10:00", basis = listOf(Basis(body = "班级通知")))
+        runBlocking { store.agenda { it.set(t) } }
+        app.runOnIdle { vm.go(Place.AGENDA, t.id) }
+        hit("核对学校平台状态")
+        hit("已接收")
+        hit("仅保存回执摘记")
+        until { latest.term.tasks.single().receiptView().state == "已接收" }
+        assertEquals(0L, db().term.tasks.single().done)
+        hit("标记完成")
+        until { latest.term.tasks.single().done > 0L }
+        hit("清除摘记")
+        until { latest.term.tasks.single().receiptView().note == null }
+        val result = db().term.tasks.single()
+        assertTrue(result.done > 0L)
+        assertEquals(t.basis, result.basis)
     }
 
     @Test
@@ -953,8 +1605,33 @@ class AppliedFlows {
             txt,
             checkNotNull(cr.openInputStream(uri)).bufferedReader().use { it.readText() },
         )
+        field("本次数量", "0")
+        field("观察秒数", "60")
+        field("观察时间与条件", "雨后同向，实测零人")
+        hit("记下本次观察")
+        hit("更低")
+        hit("验证预测")
+        field("我的解释与还需核实的条件", "补测时临时限流，仍需换天核实。")
+        hit("保存对照与解释")
+        until { draft().snapshots.size == 2 }
+        app.runOnIdle { vm.back() }
+        reach("校园双时段观察")
+        hit("校园双时段观察")
+        hit("回看第 2 次", true)
+        see("补测了甲时段一")
+        see("只把本次假设占比改到 50%")
+        hit("预览匿名计数摘要")
+        see("已排除失败记录 2 次")
+        hit("关闭对照")
+        val summary = db().labs.single().field!!.summary(1)
+        assertTrue(runBlocking { exportField(ctx, store, snapshot.id, 1, summary, uri) })
+        val output = checkNotNull(cr.openInputStream(uri)).bufferedReader().use { it.readText() }
+        assertEquals(summary, output)
+        assertTrue(listOf("6.75 / 5.333", "4.5 / 6.5", "9 / 10").all { it in output })
+        assertFalse(listOf("食堂", "刷卡机", "暴雨", "临时限流", "同向", "平峰", "人次").any { it in output })
         runBlocking { store.removeLab(snapshot.id) }
         assertFalse(runBlocking { exportField(ctx, store, snapshot.id, 0, txt, uri) })
+        assertFalse(runBlocking { exportField(ctx, store, snapshot.id, 1, summary, uri) })
     }
 
     @Test
@@ -1085,6 +1762,57 @@ class AppliedFlows {
     }
 
     @Test
+    fun ownPicturesLinkFindAndDetach() {
+        val blue = Entry(course = "春季形态学", question = "白鲸引导卡", anchor = Anchor(image = uid()))
+        val red = Entry(course = "秋季形态学", question = "燕子回迁", anchor = Anchor(image = uid()))
+        val masked = blue.copy(id = uid(), question = "不许外带", protected = true, anchor = Anchor(image = uid()))
+        val frame = blue.copy(id = uid(), question = "边角线", anchor = Anchor(image = uid()))
+        runBlocking {
+            for (e in listOf(blue, red, masked, frame)) {
+                val b = android.graphics.Bitmap.createBitmap(320, 240, android.graphics.Bitmap.Config.ARGB_8888)
+                b.eraseColor(if (e == red) 0xffe34337.toInt() else 0xff325faa.toInt())
+                val ink = android.graphics.Paint().apply { color = android.graphics.Color.WHITE }
+                val pen = android.graphics.Canvas(b)
+                if (e == frame) pen.drawRect(9f, 7f, 311f, 233f, ink)
+                else pen.drawRect(45f, 55f, 275f, 68f, ink)
+                val bytes = java.io.ByteArrayOutputStream()
+                check(b.compress(android.graphics.Bitmap.CompressFormat.PNG, 100, bytes))
+                b.recycle()
+                store.insert(e, bytes.toByteArray())
+                created += e.id
+            }
+        }
+        app.runOnIdle { vm.item(blue.id) }
+        hit("关联其它课程")
+        field("关联课程名称", "动物行为")
+        hit("添加关联")
+        until { latest.entry(blue.id)?.courseLinks == listOf("动物行为") }
+        app.runOnIdle { vm.go(Place.RECALL) }
+        hit("凭颜色找图")
+        see("白鲸引导卡")
+        see("边角线")
+        app.onAllNodesWithText("不许外带", substring = true).assertCountEquals(0)
+        hit("只找可能是蓝色背景的图")
+        see("可能为背景")
+        app.onAllNodesWithText("边角线").assertCountEquals(0)
+        hit("红色")
+        see("燕子回迁")
+        app.onAllNodesWithText("白鲸引导卡").assertCountEquals(0)
+        hit("蓝色")
+        hit("课程与日期")
+        field("课程包含", "动物行为")
+        see("1 张符合 · 已查 1 张")
+        hit("白鲸引导卡")
+        hit("也关联到 动物行为")
+        hit("移除关联 动物行为")
+        until { latest.entry(blue.id)?.courseLinks?.isEmpty() == true }
+        val fresh = checkNotNull(db().entry(blue.id))
+        assertFalse(fresh.pictureIn(RecallFilter(course = "动物行为")))
+        assertTrue(fresh.pictureIn(RecallFilter(course = "春季形态学")))
+        assertTrue(store.db.read(fresh.anchor.image).isNotEmpty())
+    }
+
+    @Test
     fun recallAndWithdraw() {
         val first = Entry(question = "北区走访", source = "受访者姓名暂不公开。试点样本量为32人。名单待查。")
         val south =
@@ -1107,6 +1835,13 @@ class AppliedFlows {
         hit("关闭")
         hit("同文核对")
         see("1 组相同正文")
+        see("第 2 句 · 试点样本量为32人。")
+        see("第 2 句 · 试点样本量为37人。")
+        app.onAllNodes(hasText("保密访谈",true)).assertCountEquals(0)
+        field("在相似材料中筛选","南区")
+        see("没有足够相似且有差异的材料")
+        field("在相似材料中筛选","")
+        see("第 2 句 · 试点样本量为37人。")
         hit("问旧笔记")
         for ((i, e) in listOf(first, south).withIndex()) {
             if (i == 1) hit("管理授权")
@@ -1409,6 +2144,13 @@ class AppliedFlows {
         see("重复句 1")
         see("可疑字符 1")
         see("未找到整句相同的例题 · 1")
+        hit("加入互补清单")
+        until { book().readingList == listOf(LineSpot(1, 0)) }
+        hit("我已读完本节")
+        until { book().readSections == listOf(LineSpot(1, 0)) }
+        hit("移出清单")
+        until { book().readingList.isEmpty() }
+        assertEquals(2, db().volumes.single().editions.size)
         back()
         hit("回旧版原句")
         see("一维时先核对导数")
@@ -1540,6 +2282,18 @@ class AppliedFlows {
         see("第二次测量没有仪器校对")
         val room = vm.route.id
         hit("成员与邀请")
+        awaitLine("确认接管")
+        hit("确认接管")
+        hit("接管房间")
+        awaitLine("关闭并删除房间")
+        hit("分工")
+        see("已完成 · 小树")
+        hit("成员与邀请")
+        hit("移交项目")
+        hit("发起移交")
+        awaitLine("撤销移交")
+        progress("returning")
+        awaitLine("退出房间")
         hit("退出房间")
         hit("确认")
         see("还没有参与的共读")
@@ -1587,6 +2341,120 @@ class AppliedFlows {
         hit("退出本机登录")
         until { vm.studio == null }
         assertTrue(db().real.none { it.question.contains("船闸观测") || it.source.contains("风向偏南") })
+    }
+
+    @Test
+    fun paperRowsRetest() {
+        hit("拍照提问")
+        hit("多页推导草稿")
+        field("草稿名称", "行间纠正·独立复核")
+        hit("打开空白纸")
+        see("推导草稿")
+        val id = latest.items.single { it.question == "行间纠正·独立复核" }.id
+        created.add(id)
+        fun book() = latest.entry(id)!!.ink!!
+        hit("第1行")
+        hit("推导")
+        field("这步算式", "(x+1)^2\nx^2+1")
+        hit("拆成 2 行待核")
+        until { book().steps.size == 2 }
+        assertTrue(book().steps.none { it.checked })
+        hit("确认这行文字")
+        until { book().active!!.checked }
+        hit("2 · 推导")
+        hit("确认这行文字")
+        until { book().steps.all { it.checked } }
+        app.onAllNodes(hasText("找到一处不相等", true)).assertCountEquals(0)
+        hit("边写边查")
+        see("交叉乘出来的项")
+        hit("这两行无需相等")
+        see("这两行分开记录")
+        hit("恢复相邻试算")
+        see("找到一处不相等")
+        hit("独立训练")
+        until { book().mode == "独立训练" }
+        app.onAllNodes(hasText("找到一处不相等", true)).assertCountEquals(0)
+        hit("交卷并试算")
+        see("首次交卷")
+        hit("边写边查")
+        hit("只改这一步")
+        field("修正后这一行","x^2+2*x+1")
+        hit("确认改字并复核")
+        see("本次试算未见差异")
+        hit("独立训练")
+        hit("交卷并试算")
+        until { book().active!!.submissions.size == 2 }
+        assertEquals(listOf("x^2+1","x^2+2*x+1"),book().active!!.submissions.map{it.text})
+        hit("边写边查")
+        hit("第2行")
+        hit("分录")
+        field("本笔分录","借 库存商品 120.01\n贷 银行存款 120.00")
+        hit("拆成 2 行待核")
+        until { book().steps.size == 4 }
+        hit("确认这行文字")
+        until { book().active!!.checked }
+        hit("4 · 分录")
+        hit("确认这行文字")
+        see("相差 0.01 元")
+        hit("只改这一步")
+        field("修正后这一行","贷 银行存款 120.01")
+        hit("确认改字并复核")
+        see("借贷合计相等")
+    }
+
+    @Test
+    fun bridgeImageKeepsThreeLenses() {
+        // A new synthetic drawing authored inside this test. No camera or outside image.
+        val bridge = Entry(course = "观察练习", question = "桥面与支点", anchor = Anchor(image = uid()))
+        val image = android.graphics.Bitmap.createBitmap(640, 360, android.graphics.Bitmap.Config.ARGB_8888)
+        image.eraseColor(android.graphics.Color.WHITE)
+        val canvas = android.graphics.Canvas(image)
+        val pen = android.graphics.Paint().apply { color = 0xff35584e.toInt() }
+        canvas.drawRect(10f, 120f, 630f, 145f, pen)
+        listOf(110f, 310f, 510f).forEach { x -> canvas.drawRect(x, 145f, x + 25f, 290f, pen) }
+        pen.color = 0xff996633.toInt()
+        canvas.drawRect(290f, 122f, 335f, 143f, pen)
+        val bytes = java.io.ByteArrayOutputStream()
+        check(image.compress(android.graphics.Bitmap.CompressFormat.PNG, 100, bytes))
+        image.recycle()
+        runBlocking { store.insert(bridge, bytes.toByteArray()) }
+        created += bridge.id
+        app.runOnIdle { vm.go(Place.INK, bridge.id) }
+        hit("圈这里")
+        val surface = node(hasContentDescription("连续书写画布"))
+        surface.performScrollTo()
+        app.waitForIdle()
+        surface.performTouchInput {
+            swipe(percentOffset(.09f, .25f), percentOffset(.89f, .82f), 280)
+        }
+        fun active() = latest.entry(bridge.id)?.ink?.active
+        until { active() != null }
+        val id = active()!!.id
+        hit("现场观察")
+        hit("桥梁")
+        field("直接看见或听见的", "桥面下有三条竖线")
+        field("我的猜想", "可能是三处支点")
+        hit("材料")
+        see("单张照片不能确认")
+        assertTrue(active()!!.fact().fact.isEmpty())
+        field("直接看见或听见的", "中间有棕色覆盖层")
+        field("我的猜想", "可能是补漆")
+        field("还要验证什么", "查养护记录")
+        hit("建筑史")
+        field("还要验证什么", "查修缮记载")
+        until { active()?.fact()?.check == "查修缮记载" }
+        hit("原记录")
+        hit("继续推导草稿", true)
+        see("查修缮记载")
+        assertTrue(active()!!.fact().fact.isEmpty())
+        hit("材料")
+        see("可能是补漆")
+        hit("结构受力")
+        see("可能是三处支点")
+        val kept = db().entry(bridge.id)!!.ink!!.active!!
+        assertEquals(id, kept.id)
+        assertEquals(3, kept.notes.size)
+        assertTrue(kept.notes.none { it.fact.contains("可能") })
     }
 
     @Test
@@ -1679,6 +2547,83 @@ class AppliedFlows {
         assertTrue(duplicate.protected)
         assertTrue(duplicate.anchor.image.isEmpty())
         until { vm.route.place == Place.GUIDE }
+    }
+
+    @Test
+    fun correctedVoiceSchedulesOnePresentation() {
+        Assume.assumeTrue(
+            "Use tools/test-voice-notice.ps1 with an isolated emulator",
+            InstrumentationRegistry.getArguments().getString("noticeVoice") == "true",
+        )
+        val fd = InstrumentationRegistry.getInstrumentation().uiAutomation
+            .executeShellCommand("cat /data/local/tmp/shiwen-notice-16k.pcm")
+        val pcm = android.os.ParcelFileDescriptor.AutoCloseInputStream(fd).use { it.limited(1000000) }
+        require(pcm.size in 64000..950000)
+        val lecture = Lecture(title="课堂观察",duration=pcm.size.toLong()/32,ended=true)
+        val item=Entry(course=lecture.title,question="汇报时间",anchor=Anchor(
+            recording=lecture.id,markMs=1000,classroom=ClassMarker("老师明确要求")))
+        created.add(item.id)
+        try {
+            app.runOnIdle { vm.go(Place.AGENDA, "notice") }
+            field("所属课程或项目",lecture.title)
+            field("通知原文","2031年4月10日19:30提交观察日志")
+            hit("拆开核对")
+            toggle("已核对第 1 项")
+            hit("保存勾选的 1 项")
+            until { latest.term.tasks.size==1 }
+            val submission=db().term.tasks.single()
+            assertEquals("2031-04-10",submission.date)
+            runBlocking(Dispatchers.IO) {
+                store.lecture(lecture)
+                for(i in pcm.indices step 32000) store.db.part(lecture.id,i/32000,pcm.copyOfRange(i,minOf(pcm.size,i+32000)))
+                store.insert(item)
+            }
+            app.runOnIdle { vm.item(item.id) }
+            hit("本机转写这段")
+            until { app.onAllNodes(hasText("转写草稿 · 请校对")).fetchSemanticsNodes().isNotEmpty() }
+            val voiceDraft = node(hasSetTextAction() and (hasText("转写草稿 · 请校对") or hasAnyDescendant(hasText("转写草稿 · 请校对"))))
+            val original=voiceDraft.fetchSemanticsNode().config[androidx.compose.ui.semantics.SemanticsProperties.EditableText].text
+            assertTrue(original.isNotBlank())
+            android.util.Log.i("ScheduleVoice", "synthetic fixture -> "+original.take(180))
+            field("转写草稿 · 请校对","2031年4月14日下午3点展示观察日志")
+            hit("确认并附到材料")
+            hit("用这句排日程")
+            see("只从这句已校对的录音提取")
+            hit("拆开核对")
+            assertEquals(1,db().term.tasks.size)
+            toggle("已核对第 1 项")
+            hit("保存勾选的 1 项")
+            until { latest.term.tasks.size==2 }
+            val talk=db().term.ordered().last()
+            assertEquals("展示",talk.kind)
+            assertEquals("15:00",talk.time)
+            assertEquals(item.id,talk.basis.single().from)
+            assertTrue(talk.basis.single().body.isEmpty())
+            hit("拆通知")
+            field("通知原文","提交观察日志提前至2031年4月8日，展示时间不变。")
+            hit("拆开核对")
+            see("保持原安排 · 展示时间不变")
+            see("沿用原时刻")
+            see("原定")
+            assertEquals(submission,db().term.ordered().first())
+            toggle("已核对第 1 项")
+            hit("保存勾选的 1 项")
+            until { latest.term.ordered().first().date=="2031-04-08" }
+            val (early,intact)=db().term.ordered()
+            assertEquals(talk,intact)
+            assertEquals(submission.id,early.id)
+            assertEquals(submission.time,early.time)
+            assertEquals(2,early.basis.size)
+            assertEquals(submission.date,early.history.single().date)
+            app.runOnIdle { vm.go(Place.AGENDA,talk.id) }
+            see("学校是否收到提交")
+            hit(item.question)
+            see("2031年4月14日下午3点展示观察日志")
+            assertEquals(item.id,vm.route.id)
+        } finally {
+            app.runOnIdle { vm.home() }
+            runBlocking { store.deleteLecture(lecture.id) }
+        }
     }
 
     @Test
@@ -1815,5 +2760,85 @@ class AppliedFlows {
         } finally {
             runBlocking { store.settings { it.copy(toolPins = emptyList()) } }
         }
+    }
+
+    private fun pairedReview(
+        seat: StudioSession, id: String, link: Int, phrase: String, resolver: String
+    ) {
+        val start = requireNotNull(seat.library).status.rev
+        val first = requireNotNull(db().entry(id))
+        assertEquals("127",first.answer)
+        assertTrue(first.attempts.isEmpty())
+        fun lock() {
+            until { seat.library?.status?.busy==false }
+            hit("停止同步并上锁")
+            until { seat.library==null }
+        }
+        fun unlock(){
+            field("学习恢复码",phrase)
+            toggle("这是我的私人设备")
+            hit("解锁并开启自动同步")
+            until { seat.library!=null }
+            app.waitUntil(30000){ seat.library!!.status.let { !it.busy && (it.at>0 || it.conflicts.isNotEmpty()) } }
+        }
+        lock()
+        app.runOnIdle { vm.item(id) }
+        hit("先自己试试")
+        field("我的答案","172")
+        hit("提示一步")
+        hit("提交作答")
+        see("结果有误")
+        hit("回到疑问")
+        field("整理思路","手机补记要对照北坡而不是南坡")
+        hit("保存笔记")
+        until { latest.entry(id)?.note?.startsWith("手机补记")==true }
+        val answer = requireNotNull(db().entry(id)).attempts.single()
+        assertEquals(Aid.HINT,answer.submitted.help)
+        assertEquals("172",answer.submitted.initialAnswer?.response)
+        app.runOnIdle { vm.go(Place.STUDIO) }
+        hit("自动同步学习库")
+        if(resolver=="web") {
+            unlock()
+            app.waitUntil(25000){seat.library!!.status.let { it.rev>start && !it.busy }}
+        }
+        // Signal only the synthetic submission ID. No login or recovery key goes in the URL.
+        runBlocking(Dispatchers.IO) {
+            java.net.URL("http://127.0.0.1:$link/saved/"+answer.id)
+                .openConnection(java.net.Proxy.NO_PROXY)
+                .apply { connectTimeout=4500; readTimeout=70000 }
+                .getInputStream().use { assertEquals(1,it.read()) }
+        }
+        if(resolver=="android") {
+            unlock()
+            hit("核对版本 ·",true)
+            see("同一张挖空卡")
+            see("提交内容　117")
+            see("提交内容　172")
+            hit("两份都留")
+        } else {
+            until { !seat.library!!.status.busy }
+            hit("立即核对")
+        }
+        app.waitUntil(30000){latest.entry(id)?.attempts?.size==2 && seat.library!!.status.let { !it.busy && it.rev>=start+2 }}
+        val rev = seat.library!!.status.rev
+        repeat(2) {
+            lock()
+            unlock()
+            assertEquals(rev, seat.library!!.status.rev)
+            assertTrue(seat.library!!.status.conflicts.isEmpty())
+            val all = db().items.filter { it.source==first.source }
+            val joined=all.single()
+            assertEquals(id,joined.id)
+            assertTrue(joined.note.contains("书桌记录") && joined.note.contains("手机补记"))
+            assertEquals(setOf("117","172"),joined.attempts.map { it.submitted.response }.toSet())
+            assertEquals(answer,joined.attempts.single { it.id==answer.id })
+            assertEquals(Aid.NONE,joined.attempts.single { it.id!=answer.id }.submitted.help)
+            assertNotNull(joined.due)
+            assertEquals(1,all.count{it.due!=null})
+        }
+        lock()
+        app.runOnIdle { vm.go(Place.STUDIO, "device") }
+        hit("退出本机登录")
+        until { vm.studio==null }
     }
 }

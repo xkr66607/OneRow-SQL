@@ -282,11 +282,11 @@ private fun PadList(
         }
     }
     if (tips.size > count) Link("再读十份") { count += 10 }
-    if (drop.isNotBlank())
+    val draftToDrop = drop
+    if (draftToDrop.isNotBlank())
         Confirm("丢弃本机草稿？", "未同步内容将永久消失。", "丢弃", true, { drop = "" }) {
             w.submit {
-                local.remove(drop)
-                drop = ""
+                local.remove(draftToDrop)
                 refresh++
             }
         }
@@ -339,18 +339,7 @@ private fun WritePage(w: StudioWork, s: Shelf, x: WritingState, done: () -> Unit
     }
     Section("版本 " + latest.base + " · " + page.device, "接力稿列表") { back() }
     if (latest.base == 0 && x.remote == null) {
-        val choices =
-            s.real.filter {
-                it.accessible &&
-                    !it.hidden &&
-                    !it.protected &&
-                    !it.reviewSource &&
-                    it.movie == null &&
-                    it.links.isEmpty() &&
-                    it.question.length <= 160 &&
-                    it.source.length <= 12000 &&
-                    it.anchor.recording.isBlank()
-            }
+        val choices = s.real.filter { it.canSeedPad() }
         if (choices.isNotEmpty()) {
             Link(if (selected) "收起选择" else "从本机选一份普通文字材料") { selected = !selected }
             if (selected) {

@@ -1350,12 +1350,27 @@ h1 {
   text-wrap: pretty;
 }
 
-/* A short phone keeps one labelled search field instead of two search targets. */
+/* On short phones use the header action. Give its icon a label only where it fits. */
+@media (max-width: 720px) {
+  .mobilebrand .row > button,
+  .mobilebrand .wordmark {
+    min-height: 44px;
+    white-space: nowrap;
+    flex-shrink: 0;
+  }
+  .mobilebrand { flex-wrap: wrap; }
+}
+@media (max-width: 720px) and (min-height: 796px) {
+  .wrapmain:has(.home-title) .mobilebrand button[aria-label='搜索'] {
+    display: none;
+  }
+}
 @media (max-width: 720px) and (max-height: 795px) {
   .heading.welcome.home-title .searchbtn {
     display: none;
   }
-  .wrapmain:has(.home-title) .mobilebrand button[aria-label='搜索'] {
+  @media (min-width: 422px) {
+    .wrapmain:has(.home-title) .mobilebrand button[aria-label='搜索'] {
     width: auto;
     gap: 7px;
     padding: 0 14px;
@@ -1368,6 +1383,7 @@ h1 {
     content: '搜课程和资料';
     font-size: 13px;
     white-space: nowrap;
+    }
   }
   .dashboard .maincol {
     gap: 12px;

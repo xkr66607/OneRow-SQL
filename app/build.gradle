@@ -11,14 +11,21 @@ android {
         applicationId 'cn.shiwen.study'
         minSdk 26
         targetSdk 35
-        versionCode 106
-        versionName '1.0.0-beta.4.2'
+        versionCode 107
+        versionName '1.0.0-beta.5'
         testInstrumentationRunner 'androidx.test.runner.AndroidJUnitRunner'
         ndk { abiFilters 'arm64-v8a', 'x86_64', 'armeabi-v7a' }
         vectorDrawables.useSupportLibrary = true
     }
     buildTypes {
-        debug { applicationIdSuffix '.debug' }
+        debug {
+            // Reserve a separate sandbox for cross-device checks on a shared test emulator.
+            if (project.hasProperty('firstRunTest') && project.hasProperty('replicaTest')) {
+                throw new GradleException('Choose only one isolated test application')
+            }
+            applicationIdSuffix project.hasProperty('firstRunTest') ? '.first' :
+                (project.hasProperty('replicaTest') ? '.replica' : '.debug')
+        }
         release {
             minifyEnabled false
             proguardFiles getDefaultProguardFile('proguard-android-optimize.txt'), 'proguard-rules.pro'
@@ -29,6 +36,7 @@ android {
     sourceSets.main.assets.srcDir(rootProject.file('courses'))
     sourceSets.main.assets.srcDir(rootProject.file('resources'))
     sourceSets.main.assets.srcDir(rootProject.file('activities'))
+    sourceSets.main.assets.srcDir(layout.buildDirectory.dir('generated/shiwen'))
     compileOptions {
         sourceCompatibility JavaVersion.VERSION_17
         targetCompatibility JavaVersion.VERSION_17
@@ -38,6 +46,12 @@ android {
         jniLibs.useLegacyPackaging = true
     }
 }
+// Keep the new syllabi separate from the pre-existing introductory course assets.
+def packCurriculum = tasks.register('packCurriculum', Sync) {
+    from(rootProject.file('curriculum')) { include '*.json' }
+    into(layout.buildDirectory.dir('generated/shiwen/curriculum'))
+}
+tasks.named('preBuild').configure { dependsOn(packCurriculum) }
 kotlin { compilerOptions { jvmTarget = org.jetbrains.kotlin.gradle.dsl.JvmTarget.JVM_17 } }
 
 dependencies {

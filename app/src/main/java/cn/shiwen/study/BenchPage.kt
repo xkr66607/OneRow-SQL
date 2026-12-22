@@ -46,7 +46,9 @@ fun BenchPage(vm: StudyModel, s: Shelf, r: Route) {
             else
                 FlowPage(
                     vm,
-                    if (item.field != null) "双时段观察" else if (item.loop != null) "循环推演" else "同比与环比",
+                    if (item.experiment != null) "改条件做实验"
+                    else if (item.field != null) "双时段观察"
+                    else if (item.loop != null) "循环推演" else "同比与环比",
                     actions = {
                         Link("所有实验") {
                             if (vm.stack.dropLast(1).lastOrNull()?.place == Place.LABS) vm.back()
@@ -54,13 +56,20 @@ fun BenchPage(vm: StudyModel, s: Shelf, r: Route) {
                         }
                     },
                 ) {
+                    item.experiment?.let { ExperimentDesk(vm, s, item, it) }
                     if (item.field != null) FieldDesk(vm, item.id, item.field!!)
-                    if (item.loop != null) RunTrace(vm, item.id, item.loop!!)
-                    if (item.rate != null) ChangeChart(vm, item.id, item.rate!!)
-                    ProjectText(item.name, "实验名称", max = 80) { v ->
-                        vm.job { lab(item.id) { it.copy(name = v) } }
+                    item.loop?.let { loop ->
+                        val python = loop.python
+                        if (python != null) PythonLoopDesk(vm, item.id, python)
+                        else RunTrace(vm, item.id, loop)
                     }
-                    Caption("上次写入本机 · " + formatTime(item.updated, "HH:mm:ss"))
+                    if (item.rate != null) ChangeChart(vm, item.id, item.rate!!)
+                    if (item.loop?.python == null)
+                        ProjectText(item.name, "实验名称", max = 80) { v ->
+                            vm.job { lab(item.id) { it.copy(name = v) } }
+                        }
+                    if (item.loop?.python?.runs?.isEmpty() != true)
+                        Caption("上次写入本机 · " + formatTime(item.updated, "HH:mm:ss"))
                 }
         }
     }
@@ -69,11 +78,10 @@ fun BenchPage(vm: StudyModel, s: Shelf, r: Route) {
 @Composable
 private fun BenchList(vm: StudyModel, s: Shelf) {
     var remove by remember { mutableStateOf("") }
-    if (remove.isNotBlank())
+    val labToRemove = remove
+    if (labToRemove.isNotBlank())
         Confirm("删除这组实验？", "将移除这次的预测与复盘记录。", "删除实验", true, { remove = "" }) {
-            val id = remove
-            vm.job { removeLab(id) }
-            remove = ""
+            vm.job { removeLab(labToRemove) }
         }
     Column(Modifier.fillMaxSize()) {
         Header(vm, "我的实验")
@@ -86,6 +94,11 @@ private fun BenchList(vm: StudyModel, s: Shelf) {
                 Body("每组实验分别保留输入、预测和改动。", color = Sub)
             }
             item {
+                LineItem("改条件做实验", Icons.Outlined.AutoStories, "曲线与面积、运动、矩阵与电路", Celery to Pine) {
+                    vm.newLab(LabNote(experiment = Experiment()))
+                }
+            }
+            item {
                 Panel(bg = Night, onClick = { vm.newLab(LabNote(loop = Loop())) }) {
                     Caption("PYTHON　/　逐轮推演", color = Lime)
                     Head("跑一段循环", 21, color = PaperWhite)
@@ -95,6 +108,7 @@ private fun BenchList(vm: StudyModel, s: Shelf) {
                         color = Color(0xffc6ebdf),
                         fontSize = 17.sp,
                     )
+                    PythonLoopAction(vm)
                 }
             }
             item {
@@ -129,7 +143,13 @@ private fun BenchList(vm: StudyModel, s: Shelf) {
                     ) {
                         Label(l.name.ifBlank { "未命名实验" })
                         Caption(
-                            (l.field?.let { it.a + " / " + it.b + " · " + it.history.size + " 次" }
+                            (l.experiment?.let {
+                                it.input.mode.title + " · " + it.history.size + " 轮"
+                            }
+                                ?: l.field?.let {
+                                    it.a + " / " + it.b + " · " + it.history.size + " 次"
+                                }
+                                ?: l.loop?.python?.let { "仅本机 · ${it.runs.size} 次推演" }
                                 ?: l.loop?.let { "第 ${it.index} 轮 · " + it.input.take(30) }
                                 ?: l.rate
                                     ?.let { it.which + " · " + it.data.joinToString(" / ") }
@@ -354,10 +374,12 @@ private fun RunTrace(vm: StudyModel, id: String, stored: Loop) {
     ProjectText(w.note, "复盘一行", "哪步忘了上轮结果？", 2, max = 600) { v -> change { it.copy(note = v) } }
     if (w != stored) Caption("正在保存本次推演…")
     Caption("本地按固定求和程序推演，默认一步一轮，使用十进制计算，不运行任意代码。")
+    PythonLoopAction(vm)
 }
 
 @Composable
 private fun ChangeChart(vm: StudyModel, id: String, stored: Rate) {
+    val focus = LocalFocusManager.current
     var r by remember(id) { mutableStateOf(stored) }
     fun change(block: (Rate) -> Rate) {
         val next = block(r)
@@ -449,6 +471,7 @@ private fun ChangeChart(vm: StudyModel, id: String, stored: Rate) {
             }
             Row(horizontalArrangement = Arrangement.spacedBy(9.dp)) {
                 Action("提交解释", enabled = r.follow.isNotBlank() || r.chosen != null) {
+                    focus.clearFocus(force = true)
                     change { it.checkAnswer() }
                 }
                 Link("保留为待核实") { change { it.copy(verdict = Verdict.LIMIT) } }
@@ -461,6 +484,7 @@ private fun ChangeChart(vm: StudyModel, id: String, stored: Rate) {
                 change { it.copy(why = v) }
             }
             Action("提交作答", Modifier.fillMaxWidth(), enabled = r.valid) {
+                focus.clearFocus(force = true)
                 change { if (it.verdict == Verdict.OPEN) it.checkAnswer() else it }
             }
         }
@@ -501,6 +525,7 @@ private fun ChangeChart(vm: StudyModel, id: String, stored: Rate) {
         )
         Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
             Action("验证变化", enabled = moved != null && moved != amounts[0]) {
+                focus.clearFocus(force = true)
                 change { it.copy(show = true) }
             }
             if (amounts[0] != 100_000L)

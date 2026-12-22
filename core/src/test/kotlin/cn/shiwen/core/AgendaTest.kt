@@ -13,6 +13,28 @@ class AgendaTest {
         t.accept(subject, t.suggest(text, subject, today).map { it.copy(checked = true) }, b)
 
     @Test
+    fun deadlineMovesButVoicePresentationDoesNot() {
+        val first = accept(Term(), "2031年4月10日19:30提交观察日志").term
+        val audio = Basis("录音", from = "voice-episode-1", version = "4.1")
+        val both = accept(first, "2031年4月14日下午3点展示观察日志", audio).term
+        val (hand, talk) = both.ordered()
+        val correction = "提交观察日志提前至2031年4月8日，展示时间不变。"
+        val row = both.suggest(correction, subject, today).single()
+        assertFalse(row.checked)
+        assertEquals(hand.id, row.update)
+        assertEquals(hand.time, row.time)
+        val moved = accept(both, correction).term
+        val (newHand, same) = moved.ordered()
+        assertEquals(talk, same)
+        assertEquals("", same.basis.single().body)
+        assertEquals(audio.from, same.basis.single().from)
+        assertEquals("2031-04-08", newHand.date)
+        assertEquals(2, newHand.basis.size)
+        assertEquals(hand.date, newHand.history.single().date)
+        assertTrue(moved.suggest("展示照旧", subject, today).isEmpty())
+    }
+
+    @Test
     fun handoffAndRevision() {
         val s = accept(Term()).term
         val (a, b) = s.ordered()

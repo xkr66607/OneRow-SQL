@@ -129,6 +129,7 @@ with scenario("academy") as app:
     assert all(t["title"] in content for t in data["lessons"]) and note not in content
     app.goto("today")
     app.hit("考前练习")
+    app.hit("短课组卷 5 科 · 15 节")
     app.hit("期中模拟")
     app.hit("B 卷")
     app.hit("清空选择")
@@ -224,6 +225,7 @@ with scenario("academy") as app:
     p.reload(wait_until="networkidle")
     app.see("首页布局 · 任务优先")
     app.hit("找课程学")
+    app.hit("互动短课 5 科 · 15 节")
     p.locator(".booklist .course-line").first.click()
     app.hit("考前练习")
     app.see("期末模拟")
@@ -236,7 +238,7 @@ with scenario("academy") as app:
         for f in (root / "courses").glob("*.json")
     ]
     routes = (
-        ["today", "courses", "exam/linear", "history", "review"]
+        ["today", "courses", "shorts", "exam/linear", "history", "review"]
         + ["course/" + b["id"] for b in courses]
         + ["learn/" + t["id"] for b in courses for t in b["lessons"]]
     )
@@ -251,8 +253,10 @@ with scenario("academy") as app:
                     if dest.startswith("learn/")
                     else ".planner"
                     if dest.startswith("exam/")
-                    else ".booklist"
+                    else ".sw-finder"
                     if dest == "courses"
+                    else ".booklist"
+                    if dest == "shorts"
                     else ".chapters"
                     if dest.startswith("course/")
                     else ".recap"

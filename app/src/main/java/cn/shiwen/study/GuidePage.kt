@@ -19,10 +19,17 @@ import kotlinx.coroutines.*
 
 @Composable
 fun GuidePage(vm: StudyModel, e: Entry, modelEnabled: Boolean) {
+    val memoryShelf by vm.store.shelf.collectAsState()
+    val reminder =
+        remember(memoryShelf, e) { TeachingMemory.candidates(memoryShelf, e).firstOrNull() }
     val guide = vm.guide
     var s by
         remember(e.id) {
-            mutableStateOf(e.guidance.firstOrNull { it.current(e) } ?: Guidance.new(e))
+            mutableStateOf(
+                e.guidance.firstOrNull { it.id == vm.route.opt && it.current(e) }
+                    ?: e.guidance.firstOrNull { it.current(e) }
+                    ?: Guidance.new(e),
+            )
         }
     var brief by remember { mutableStateOf(false) }
     var modal by remember { mutableStateOf(false) }
@@ -123,6 +130,24 @@ fun GuidePage(vm: StudyModel, e: Entry, modelEnabled: Boolean) {
             }
         }
     FlowPage(vm, "分步辅导", actions = { Link("历次 · " + e.guidance.size) { history = !history } }) {
+        val origin = e.anchor.inkReturn
+        if (origin != null && e.protected && !brief) {
+            val current by vm.store.shelf.collectAsState()
+            val source = current.entry(origin.owner)
+            if (origin.resolve(e, source) == null) Caption("原稿已变更或不可用，保留这份已确认的副本。")
+            else
+                LightAction("回到原稿这一步", enabled = pending == 0 && !failed) {
+                    val open = vm.route
+                    vm.job {
+                        edit(origin.owner) { owner ->
+                            val selected =
+                                checkNotNull(origin.resolve(shelf.value.entry(e.id), owner))
+                            owner.copy(ink = selected)
+                        }
+                        if (vm.route == open) vm.go(Place.INK, origin.owner)
+                    }
+                }
+        }
         if (history) {
             Section("我的讨论", "另开一轮") { reset(Guidance.new(e)) }
             e.guidance.forEach { v ->
@@ -173,7 +198,10 @@ fun GuidePage(vm: StudyModel, e: Entry, modelEnabled: Boolean) {
                     lines = 2,
                     max = 600,
                 )
-            if (guide.scope(s.question)) Notice("本机无法确认本班考查内容，请核对任课老师的通知。", tone = Sand)
+            if (guide.scope(s.question)) {
+                Notice("本机无法确认本班考查内容，请核对任课老师的通知。", tone = Sand)
+                key(s.id) { NoticeLookup(vm, memoryShelf.workbook) }
+            }
             if (lines.isNotEmpty())
                 Link(if (line == null) "找原文依据" else "换一句") {
                     change(s, Aid.EXAMPLE)
@@ -213,7 +241,7 @@ fun GuidePage(vm: StudyModel, e: Entry, modelEnabled: Boolean) {
                     pending == 0
             ) {
                 Link("让 AI 看这一步") {
-                    if (vm.store.shelf.value.profile.enabled)
+                    if (vm.tutorProfile(vm.store.shelf.value.profile).enabled)
                         vm.go(Place.TALK, e.id, "step-" + s.id)
                     else vm.go(Place.AI_SETTINGS)
                 }
@@ -284,6 +312,38 @@ fun GuidePage(vm: StudyModel, e: Entry, modelEnabled: Boolean) {
                                     practice = true
                                 } finally {
                                     pending--
+                                }
+                            }
+                        }
+                    }
+                }
+                if (
+                    s.step > 0 &&
+                        !brief &&
+                        !failed &&
+                        !e.waitingForCheck &&
+                        s.current(e) &&
+                        saved &&
+                        pending == 0
+                )
+                    ExperimentDoor(vm, e, s, memoryShelf.labs)
+                if (!brief && s.tried.isNotBlank() && reminder != null) {
+                    val style = TeachingStyle.suggest(reminder.memo)
+                    Panel(bg = Bud, gap = 6) {
+                        Caption("曾在「${reminder.question.take(36)}」记下 · v${reminder.version}")
+                        Body(reminder.memo)
+                        Link("这次用${style.label}") {
+                            if (TeachingMemory.current(vm.store.shelf.value, e, reminder)) {
+                                when (style) {
+                                    TeachingStyle.ANALOGY ->
+                                        change(s.copy(compare = true, pick = key), Aid.EXAMPLE)
+                                    TeachingStyle.CONTRAST ->
+                                        change(s.copy(contrast = true, pick = key), Aid.EXAMPLE)
+                                    TeachingStyle.STEPS ->
+                                        change(
+                                            s.copy(step = maxOf(1, s.step), pick = key),
+                                            Aid.HINT,
+                                        )
                                 }
                             }
                         }

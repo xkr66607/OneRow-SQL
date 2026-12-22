@@ -6,7 +6,7 @@ import {
   board,
   acknowledgement,
   launched,
-  roles,
+  roleName,
   types,
   nickname,
   conclusions,
@@ -15,6 +15,10 @@ import {
   type Note,
 } from './studio-client.ts'
 import type { Seat } from './studio.tsx'
+import { ReportButton, CaseHistory, RoomActions } from './room-safety.tsx'
+import { DisciplineDesk } from './discipline-desk.tsx'
+import { MyContribution } from './my-contribution-panel.tsx'
+import { QuestionAttempt, QuestionPartners } from './nearby-question.tsx'
 import type { z } from 'zod'
 
 type Mutate = (action: string, payload?: Record<string, unknown>) => Promise<boolean>
@@ -29,18 +33,80 @@ function Members({
   s,
 }: Desk & { invite: () => void; s: z.infer<typeof launched> | null }) {
   const owner = b.access === 'owner'
+  const transfer = b.offer
+  const target = b.members.find((m) => m.user === transfer?.user)
   return (
     <div className="studio-columns">
       <section className="sheet stack">
         <h2>谁能看，谁能写</h2>
+        {transfer && target && (owner || target.user === user) && (
+          <div className="studio-invite stack">
+            <b>
+              {owner ? '等 ' + nickname(target.alias, target.user) + ' 接管' : '邀请你接管本组项目'}
+            </b>
+            <small>
+              仅移交本房间。保留原文、分工、批注和到期日，旧邀请码全部失效。原发起人保留批注权限，个人资料不移交。
+              {date(transfer.expires)} 前有效。
+            </small>
+            <div className="row wrap">
+              {!owner && (
+                <button
+                  className="primary"
+                  disabled={busy}
+                  onClick={() => {
+                    if (
+                      confirm('接管「' + b.title + '」？你将负责成员管理、分工、合并与关闭房间。')
+                    )
+                      void send('acceptTransfer', { transfer: transfer.id })
+                  }}
+                >
+                  确认接管
+                </button>
+              )}
+              <button
+                className="outline"
+                disabled={busy}
+                onClick={() => void send('cancelTransfer', { transfer: transfer.id })}
+              >
+                {owner ? '撤销移交' : '婉拒移交'}
+              </button>
+            </div>
+          </div>
+        )}
         {b.members.map((m) => (
           <div className="studio-item" key={m.user}>
             <div>
               <b>{nickname(m.alias, m.user)}</b>
               <small>
-                {roles[m.access]} {m.user === user ? ' · 我' : ''}
+                {roleName(m.access, b.discussionOnly)} {m.user === user ? ' · 我' : ''}
               </small>
             </div>
+            <RoomActions member={m} b={b} send={send} busy={busy} user={user} />
+            {owner &&
+              !transfer &&
+              !b.safety?.muted.includes(m.user) &&
+              b.mode === 'room' &&
+              !b.discussionOnly &&
+              m.access === 'edit' && (
+                <button
+                  className="link"
+                  disabled={busy}
+                  onClick={() => {
+                    if (
+                      confirm(
+                        '把「' +
+                          b.title +
+                          '」移交给 ' +
+                          nickname(m.alias, m.user) +
+                          '？对方须在 24 小时内且房间到期前接管。届时旧邀请作废，你仅能批注和认领，不能再关闭房间。个人资料不随项目移交。',
+                      )
+                    )
+                      void send('offerTransfer', { user: m.user })
+                  }}
+                >
+                  移交项目
+                </button>
+              )}
             {owner && m.user !== user && (
               <button
                 className="link studio-danger"
@@ -61,13 +127,21 @@ function Members({
             )}
           </div>
         ))}
-        <p>
-          成员可阅读全部共读段落与小组批注。仅发起人能邀请、分工和合并。不开放
-          AI、下载或私人资料访问。
-        </p>
-        <small>
-          退出或被移除后，已授权合并的署名内容和完成的任务保留到房间关闭。未合并批注会撤回，未完成任务重新开放。无法收回别人已留存的副本。
-        </small>
+        {b.discussionOnly ? (
+          <small>
+            成员只能看这一段和评议批注，不开放其他资料、下载、分工、合并或移交。退出或被移除后撤回本人批注，无法收回已留存的副本。
+          </small>
+        ) : (
+          <>
+            <p>
+              成员可阅读全部共读段落与小组批注。仅发起人能邀请、分工和合并。不开放
+              AI、房间内容下载或私人资料访问。可写成员可在共同稿导出本人的参与统计和另写的说明。
+            </p>
+            <small>
+              退出或被移除后，已授权合并的署名内容和完成的任务保留到房间关闭。未合并批注会撤回，未完成任务重新开放。无法收回别人已留存的副本。
+            </small>
+          </>
+        )}
         <button
           className="outline studio-danger"
           disabled={busy}
@@ -76,7 +150,9 @@ function Members({
               confirm(
                 owner
                   ? '永久关闭房间？将清除正文、批注、全部任务与邀请，其他成员也无法访问。'
-                  : '退出并撤回未合并批注？仍会保留已并入的成果与已完成任务。',
+                  : b.discussionOnly
+                    ? '退出并撤回我的评议批注？'
+                    : '退出并撤回未合并批注？仍会保留已并入的成果与已完成任务。',
               )
             )
               void send(owner ? 'close' : 'leave')
@@ -90,7 +166,7 @@ function Members({
           <h2>双方确认后开放</h2>
           {s && b.invites.some((v) => v.id === s.invite) && (
             <div className="studio-draft stack">
-              <span>一次性邀请码 · {roles[s.access]}</span>
+              <span>一次性邀请码 · {roleName(s.access, b.discussionOnly)}</span>
               <code className="studio-code">{s.code}</code>
               <button
                 className="link"
@@ -113,7 +189,7 @@ function Members({
                 {v.user ? nickname(v.alias, v.user) + ' 申请加入' : '待接收 · ' + v.id.slice(0, 8)}
               </b>
               <small>
-                {roles[v.access]} · {date(v.expires)} 截止
+                {roleName(v.access, b.discussionOnly)} · {date(v.expires)} 截止
               </small>
               {v.user && (
                 <button
@@ -127,7 +203,7 @@ function Members({
                           '？将开放 ' +
                           b.lines.length +
                           ' 段原文和组内批注。权限为' +
-                          roles[v.access] +
+                          roleName(v.access, b.discussionOnly) +
                           '。',
                       )
                     )
@@ -229,7 +305,7 @@ function Notes({
                   : '仅讨论，离开时撤回'}
             </small>
             <div className="row wrap">
-              {b.access !== 'read' && (
+              {b.access !== 'read' && !b.safety?.muted.includes(user) && !b.safety?.heldRows.includes(row) && (
                 <button className="link" disabled={busy} onClick={() => reply(n.id)}>
                   回复
                 </button>
@@ -243,6 +319,7 @@ function Notes({
                   署名并入
                 </button>
               )}
+              <ReportButton b={b} user={user} send={send} busy={busy} row={row} note={n} />
               {!n.merged && (n.user === user || b.access === 'owner') && (
                 <button
                   className="link"
@@ -340,6 +417,9 @@ export default function BoardPage({ seat, id }: { seat: Seat; id: string }) {
     }
   }, [refresh])
   useEffect(() => {
+    if (ticket && !b?.invites.some((v) => v.id === ticket.invite)) issue(null)
+  }, [b, ticket])
+  useEffect(() => {
     if (!b) return
     const t = setTimeout(
       () => {
@@ -422,7 +502,11 @@ export default function BoardPage({ seat, id }: { seat: Seat; id: string }) {
   const owner = b.access === 'owner',
     writer = b.access !== 'read',
     card = b.mode === 'card'
-  const tabs = card ? ['只看题面', '成员与邀请'] : ['对读', '成员与邀请', '分工', '共同稿']
+  const tabs = card
+    ? (b.nearby ? [owner ? '发送内容' : '独立作答', owner ? '当面核对' : '接收与退出'] : ['只看题面', '成员与邀请'])
+    : b.discussionOnly
+      ? ['单段评议', '成员与邀请']
+      : ['对读', '成员与邀请', '分工', '共同稿', ...(b.workshop ? ['跨科协作'] : [])]
   const desk = { b, user: s.user, send, busy: pending }
   const parentNote = b.notes.find((x) => x.id === parent)
   return (
@@ -430,10 +514,12 @@ export default function BoardPage({ seat, id }: { seat: Seat; id: string }) {
       <div className="studio-banner">
         <div>
           <small>
-            {roles[b.access]} · {date(b.expires)} 到期
+            {roleName(b.access, b.discussionOnly)} · {date(b.expires)} 到期
           </small>
           <h2>{b.title}</h2>
-          <p>{b.source} · 固定版本</p>
+          <p>
+            {b.discussionOnly ? '仅限确认的这一段 · 不开放原件或整稿' : b.source + ' · 固定版本'}
+          </p>
         </div>
         <button className="link" onClick={refresh}>
           <RefreshCw />
@@ -446,12 +532,20 @@ export default function BoardPage({ seat, id }: { seat: Seat; id: string }) {
           <button key={t} aria-pressed={i === tab} onClick={() => show(i)}>
             {i === 1 && <UsersRound />}
             {t}
-            {i === 1 && b.invites.some((v) => v.user) ? ' · 待核对' : ''}
+            {i === 1 &&
+              (b.offer?.user === s.user
+                ? ' · 待接管'
+                : b.invites.some((v) => v.user)
+                  ? ' · 待核对'
+                  : '')}
           </button>
         ))}
       </div>
+      <CaseHistory {...desk} />
       {tab === 0 &&
-        (card ? (
+        (b.nearby ? (
+          <QuestionAttempt key={id} b={b} invite={() => show(1)} />
+        ) : card ? (
           <div className="sheet stack">
             <small>本次只收到了题面。</small>
             <blockquote className="studio-quote">{b.lines[0]}</blockquote>
@@ -459,23 +553,34 @@ export default function BoardPage({ seat, id }: { seat: Seat; id: string }) {
         ) : (
           <div className="studio-columns">
             <article className="studio-reading sheet">
-              <h2>原文 · {b.lines.length} 段</h2>
-              {b.lines.map((v, i) => (
-                <button
-                  className="studio-line"
-                  key={i}
-                  aria-pressed={row === i + 1}
-                  onClick={() => pick(i + 1)}
-                >
-                  <small>§{i + 1}</small>
-                  <span>{v}</span>
-                </button>
-              ))}
+              <h2>{b.discussionOnly ? '待评原段' : '原文 · ' + b.lines.length + ' 段'}</h2>
+              {b.discussionOnly ? (
+                <blockquote className="studio-quote">{b.lines[0]}</blockquote>
+              ) : (
+                b.lines.map((v, i) => (
+                  <button
+                    className="studio-line"
+                    key={i}
+                    aria-pressed={row === i + 1}
+                    onClick={() => pick(i + 1)}
+                  >
+                    <small>§{i + 1}</small>
+                    <span>{v}</span>
+                  </button>
+                ))
+              )}
             </article>
             <div className="stack studio-margin" ref={marker}>
-              <h2>§{row} 的批注</h2>
-              <blockquote className="studio-quote">{b.lines[row - 1]}</blockquote>
-              {writer && (
+              <h2>{b.discussionOnly ? '给作者的批注' : '§' + row + ' 的批注'}</h2>
+              {!b.discussionOnly && (
+                <blockquote className="studio-quote">{b.lines[row - 1]}</blockquote>
+              )}
+              <ReportButton key={row} {...desk} row={row} />
+              {b.safety?.heldRows.includes(row) ? (
+                <Banner tone="warn">本段已暂停展示和互动。可在其他段落继续学习。</Banner>
+              ) : b.safety?.muted.includes(s.user) ? (
+                <Banner tone="warn">你在本组已被禁言，仍可阅读或退出。</Banner>
+              ) : writer && (
                 <div className="sheet stack">
                   <div className="studio-tabs">
                     {(Object.keys(types) as Note['kind'][]).map((v) => (
@@ -488,6 +593,18 @@ export default function BoardPage({ seat, id }: { seat: Seat; id: string }) {
                     <button className="link" onClick={() => reply('')}>
                       取消回复 {parentNote?.alias || '已撤回批注'}
                     </button>
+                  )}
+                  {b.discussionOnly && (
+                    <small>
+                      {
+                        {
+                          support: '哪一句能支持这项判断？适用范围是什么？',
+                          limit: '哪个条件变了，结论就未必成立？',
+                          question: '需要作者补充哪个时间、样本或出处？',
+                          connection: '从你的专业看，什么关系相似？哪里不一样？',
+                        }[kind]
+                      }
+                    </small>
                   )}
                   <Input
                     label={kind === 'connection' ? '类比依据' : '我的批注'}
@@ -502,14 +619,18 @@ export default function BoardPage({ seat, id }: { seat: Seat; id: string }) {
                   {kind === 'connection' && (
                     <Input label="类比何时失效" value={why} set={limit} multi={2} max={460} />
                   )}
-                  <label className="studio-check">
-                    <input
-                      type="checkbox"
-                      checked={keep}
-                      onChange={(e) => allow(e.target.checked)}
-                    />
-                    同意署名并入。合并后到房间关闭前保留，退出也不会撤回。
-                  </label>
+                  {b.discussionOnly ? (
+                    <small>同室成员可见。请勿粘贴受限材料或个人信息。</small>
+                  ) : (
+                    <label className="studio-check">
+                      <input
+                        type="checkbox"
+                        checked={keep}
+                        onChange={(e) => allow(e.target.checked)}
+                      />
+                      同意署名并入。合并后到房间关闭前保留，退出也不会撤回。
+                    </label>
+                  )}
                   <button
                     className="primary"
                     disabled={
@@ -527,7 +648,7 @@ export default function BoardPage({ seat, id }: { seat: Seat; id: string }) {
                           kind,
                           text: body,
                           row,
-                          keep,
+                          keep: !b.discussionOnly && keep,
                           parent,
                         })
                       ) {
@@ -562,11 +683,13 @@ export default function BoardPage({ seat, id }: { seat: Seat; id: string }) {
               新成员权限
               <select value={access} aria-label="新成员权限" onChange={(e) => role(e.target.value)}>
                 <option value="read">仅读</option>
-                <option value="edit">批注与认领</option>
+                <option value="edit">{roleName('edit', b.discussionOnly)}</option>
               </select>
             </label>
           )}
-          <Members {...desk} s={ticket} invite={() => send('invite', { access })} />
+          {b.nearby ? (
+            <QuestionPartners key={b.id + (b.invites[0]?.id ?? '')} d={desk} ticket={ticket} />
+          ) : <Members {...desk} s={ticket} invite={() => send('invite', { access })} />}
         </>
       )}
       {tab === 2 && (
@@ -655,7 +778,13 @@ export default function BoardPage({ seat, id }: { seat: Seat; id: string }) {
           ))}
         </div>
       )}
+      {tab === 3 && writer && !card && !b.discussionOnly && (
+        <MyContribution key={s.user + b.rev} seat={seat} b={b} refresh={refresh} />
+      )}
       {tab === 3 && <Contributions b={b} open={pick} />}
+      {tab === 4 && b.workshop && (
+        <DisciplineDesk key={id + b.workshop.topic} {...desk} w={b.workshop} row={row} read={pick} />
+      )}
     </>
   )
 }

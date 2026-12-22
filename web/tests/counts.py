@@ -85,4 +85,27 @@ with scenario("counts") as app:
     checkpoint(
         "offline collection, failure and retake, reload draft, sign reversal, fixed weight, preserved output and 8 large-text widths"
     )
+    p.keyboard.press("Escape")
+    field("本次数量").fill("0")
+    field("观察秒数").fill("60")
+    field("观察时间与条件").fill("雨后同向，实测零人")
+    hit("记下本次观察")
+    hit("更低")
+    hit("验证预测")
+    field("我的解释与还需核实的条件").fill("补测时临时限流，仍需换天核实。")
+    hit("保存对照与解释")
+    see("已记录本次对照")
+    see("已存本机")
+    p.reload(wait_until="networkidle")
+    p.get_by_text("回看第 2 次", exact=False).click()
+    see("补测了甲时段一")
+    see("只把本次假设占比改到 50%")
+    with p.expect_download() as out:
+        hit("导出匿名计数摘要")
+    data = out.value.path().read_text(encoding="utf-8-sig")
+    for text in ("0 次 / 60 秒", "已排除失败记录 2 次", "6.75 / 5.333", "4.5 / 6.5", "9 / 10"):
+        assert text in data, text
+    for hidden in ("食堂", "刷卡机", "暴雨", "临时限流", "同向", "平峰", "人次"):
+        assert hidden not in data, hidden
+    checkpoint("retake with observed zero, saved second snapshot, changed rates versus changed weights, summary without free text")
     ctx.close()

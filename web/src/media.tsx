@@ -90,6 +90,7 @@ export async function recognize(
   sheet: Sheet,
   r: Rect | undefined,
   onProgress: (s: string) => void,
+  sampling?: { scale?: number; invert: boolean },
 ) {
   const { createWorker, OEM, PSM } = await import('tesseract.js')
   const c = sheet.canvas
@@ -97,11 +98,12 @@ export async function recognize(
     y = (r?.y ?? 0) * c.height,
     w = (r?.w ?? 1) * c.width,
     h = (r?.h ?? 1) * c.height
-  const scale = Math.min(2.5, 2600 / Math.max(w, h))
+  const scale = Math.min(2.5, 2600 / Math.max(w, h), sampling?.scale ?? 2.5)
   const input = base(w * scale + 30, h * scale + 30),
     ctx = input.getContext('2d')!
   ctx.fillStyle = 'white'
   ctx.fillRect(0, 0, input.width, input.height)
+  if (sampling?.invert) ctx.filter = 'invert(1)'
   ctx.drawImage(c, x, y, w, h, 15, 15, w * scale, h * scale)
   // Preflight asset availability before starting a worker (missing languages otherwise stall initialization).
   await Promise.all(
@@ -314,7 +316,7 @@ function AudioClip({ file, m, entry }: { file: Blob; m: Attachment; entry?: Entr
     return () => URL.revokeObjectURL(u)
   }, [file])
 
-  const { edit, notice } = useApp()
+  const { edit, notice, go } = useApp()
   const [progress, report] = useState<number | null>(null)
   const [cues, put] = useState<Cue[]>([])
   const [warning, warn] = useState('')
@@ -550,6 +552,22 @@ function AudioClip({ file, m, entry }: { file: Blob; m: Attachment; entry?: Entr
                     <time>{clock(c.start)}</time>
                   </button>
                   <p>{c.text}</p>
+                  {entry &&
+                    !entry.local &&
+                    !entry.archived &&
+                    !entry.verify &&
+                    !entry.attempts.at(-1)?.dispute && (
+                      <button
+                        className="link"
+                        onClick={() =>
+                          go(
+                            'agenda/notice~' + entry.id + '~' + entry.lecture!.verified!.indexOf(c),
+                          )
+                        }
+                      >
+                        用这句排日程
+                      </button>
+                    )}
                 </div>
               ))}
             </details>

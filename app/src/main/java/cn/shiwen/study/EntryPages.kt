@@ -29,10 +29,25 @@ import kotlinx.coroutines.*
 @Composable
 fun Detail(vm: StudyModel, s: Shelf, e: Entry) {
     val pinned = s.profile.pinned == e.id
-    val history = remember(e, s.profile.enabled) { Dialogue.history(e, s.profile.enabled) }
+    val history =
+        remember(e, vm.tutorProfile(s.profile).enabled) {
+            Dialogue.history(e, vm.tutorProfile(s.profile).enabled)
+        }
     var confirm by remember { mutableStateOf("") }
     var note by rememberSaveable(e.id) { mutableStateOf(e.note) }
-    var memo by rememberSaveable(e.id) { mutableStateOf(e.memo) }
+    val relay = PaperRelay.allowed(e)
+    var baseNote by rememberSaveable(e.id) { mutableStateOf(e.note) }
+    val changedElsewhere = relay && baseNote != e.note && note != e.note && note != baseNote
+    LaunchedEffect(e.id, e.note, relay) {
+        if (relay && (note == baseNote || note == e.note)) {
+            baseNote = e.note
+            note = e.note
+        }
+    }
+    var memo by
+        remember(e.id, e.memo, e.version, e.note, e.course, s.profile.memoryAllowed) {
+            mutableStateOf(e.memo)
+        }
     var addSource by remember { mutableStateOf(false) }
     var content by rememberSaveable(e.id) { mutableStateOf(e.source) }
     var repeatChoice by remember { mutableStateOf(false) }
@@ -100,6 +115,7 @@ fun Detail(vm: StudyModel, s: Shelf, e: Entry) {
             if (pinned) Chip("已固定", Celery, Pine)
         }
         Head(e.question, if (e.question.length > 60) 18 else 24)
+        RelatedCourses(vm, s, e)
         if (e.accessible && !e.hidden && !e.reviewSource)
             LineItem(
                 if (e.guidance.isEmpty()) "分步辅导" else "继续分步辅导",
@@ -185,6 +201,8 @@ fun Detail(vm: StudyModel, s: Shelf, e: Entry) {
                 }
                 if (e.anchor.fileLabel.isNotBlank() && show)
                     Caption(e.anchor.fileLabel + " · " + formatTime(e.created))
+                if (show && e.accessible && e.anchor.fileLabel.startsWith("课堂视频 · "))
+                    VideoOrigin(vm, e.id)
                 if (e.anchor.image.isNotBlank() && (show || e.kind == Kind.COVER))
                     StoredPage(vm, e, !show && e.kind == Kind.COVER) { openSource() }
                 if (show && e.canAnnotate())
@@ -197,7 +215,10 @@ fun Detail(vm: StudyModel, s: Shelf, e: Entry) {
                 if (e.source.isNotBlank()) {
                     if (!show)
                         Caption(if (e.draft != null) "打开依据会记录本次作答查看过讲解。" else "原文已折叠。练习时提交后再核对答案。")
-                    else Body(e.source, 14, Sub, lines = 5)
+                    else {
+                        Body(e.source, 14, Sub, lines = 5)
+                        PassageActions(vm, s, e, note = note)
+                    }
                 }
                 if (recording != null) {
                     LineItem(
@@ -314,16 +335,42 @@ fun Detail(vm: StudyModel, s: Shelf, e: Entry) {
         }
         Panel {
             Label("我的笔记")
-            if (!e.sample) MethodActions(vm, s, e, note = note)
+            if (changedElsewhere) {
+                Notice("另一端的笔记已更新，你的草稿还在。请核对新版再保存。")
+                Body(e.note)
+                val merged = PaperRelay.append(note, e.note)
+                if (merged.length <= 8000)
+                    Link("保留两边的文字") {
+                        note = merged
+                        baseNote = e.note
+                    }
+                Link("放弃草稿并采用新版") {
+                    note = e.note
+                    baseNote = e.note
+                }
+            } else {
+                if (relay && show) key(e.id, e.version) { RelayDesk(vm, s, e, note) { note = it } }
+                if (!e.sample) MethodActions(vm, s, e, note = note)
+            }
             Field(note, { note = it }, "整理思路", "记下今天最关键的一步。", 3, max = 8000)
-            if (note != e.note) Link("保存笔记") { vm.edit(e) { it.copy(note = note) } }
+            if (note != e.note && !changedElsewhere)
+                Link("保存笔记") {
+                    val draft = note
+                    vm.edit(e) { old ->
+                        if (relay) check(old.note == e.note && PaperRelay.allowed(old))
+                        old.copy(note = draft)
+                    }
+                }
             if (e.note.isNotBlank()) Caption("已保存 · 仅本人可见")
-            if (s.profile.memoryAllowed && !e.sample && !e.protected) {
+            if (s.profile.memoryAllowed && TeachingMemory.eligible(e)) {
                 Separation()
                 Label("允许伙伴稍后提醒我")
                 Field(memo, { memo = it }, "只记住这一句", "例如 用图形解释导数更容易理解。", 2, max = 250)
-                if (e.memo != memo) Link("更新记忆") { vm.edit(e) { it.copy(memo = memo.trim()) } }
-                Caption("由你明确写下，复用时仍会询问。不会自动上传。")
+                if (memo.isNotBlank())
+                    Caption("建议讲法 · ${TeachingStyle.suggest(memo).label}，使用前会再问你。")
+                if (note != e.note) Caption("先保存笔记，再确认记忆。")
+                else if (e.memo != memo.trim()) Link("更新记忆") { vm.job { saveReminder(e, memo) } }
+                Caption("只在本机的同一课程使用。撤回、修订或归档来源会同时移除提醒。")
             }
         }
         Panel(pad = 12, gap = 4) {
@@ -377,7 +424,7 @@ fun Detail(vm: StudyModel, s: Shelf, e: Entry) {
         "unprotect" ->
             Confirm(
                 "解除本机限制？",
-                "不会自动上传。之后仍要预览并确认每次发送范围。",
+                "解除后可用于引用或同步。其他受保护的副本需分别解除。发送给模型仍要逐次预览并确认。",
                 "解除限制",
                 close = { confirm = "" },
             ) {
@@ -476,6 +523,12 @@ fun SourcePage(vm: StudyModel, s: Shelf, e: Entry) {
             if (lc != null && lc.ended && lc.duration > 0L) AudioWindow(vm, e, lc)
             if (e.source.isNotBlank()) {
                 Head("已保存原文", 19)
+                PassageActions(
+                    vm,
+                    s,
+                    e,
+                    segment = pin?.takeIf { it.lookup(s)?.id == e.id }?.segment ?: 0,
+                )
                 if (e.sample && e.anchor.pageCount > 1)
                     Caption("示例讲义第 ${e.anchor.page} 页 · ${e.anchor.selected}")
                 SelectionContainer {
@@ -559,7 +612,7 @@ fun MakeCard(vm: StudyModel, e: Entry, r: Route, enabled: Boolean) {
                                     check(
                                         Dialogue.suggestion(
                                             source,
-                                            current.profile.enabled,
+                                            vm.tutorProfile(current.profile).enabled,
                                             r.opt,
                                         ) == suggestion,
                                     )

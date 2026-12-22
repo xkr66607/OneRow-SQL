@@ -74,9 +74,18 @@ const volume = z
     lock: z.boolean(),
     focus: z.boolean(),
     receipts: z.array(receipt).max(2000),
+    readSections: z.array(spot).max(18000).optional(),
+    readingList: z.array(spot).max(200).optional(),
   })
   .refine((b) => {
     const valid = (s: Spot) => !!b.editions[s.v]?.lines[s.i]
+    if (b.readSections?.length || b.readingList?.length) {
+      const allowed = new Set(b.editions.flatMap((e, v) => e.heads.map((h) => v + '/' + h.i)))
+      for (const group of [b.readSections ?? [], b.readingList ?? []]) {
+        const ids = new Set(group.map((s) => s.v + '/' + s.i))
+        if (ids.size !== group.length || [...ids].some((id) => !allowed.has(id))) return false
+      }
+    }
     return (
       b.title.trim() &&
       valid(b.now) &&

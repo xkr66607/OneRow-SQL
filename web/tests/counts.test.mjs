@@ -6,6 +6,8 @@ import {
   captureCount,
   checkCount,
   countText,
+  countSummary,
+  countChanges,
   freezeCount,
   measure,
   validReading,
@@ -45,11 +47,22 @@ test('a missed reading blocks the pair until a retake, previous observation is a
     })
   d = freezeCount({ ...checkCount({ ...d, guess: '更高' }), why: '观察时长的比例不同。' })
   const first = countText(d, 0)
+  const summary = countSummary(d, 0)
   assert.equal(freezeCount(d), d)
   d = captureCount({ ...d, skip: true, cell: 0, reason: '大雨中断' })
   assert.ok(!measure(d))
   assert.ok(!validReading({ ...d, seconds: '60', condition: '雨后' }))
   d = captureCount({ ...d, events: '0', seconds: '60', condition: '雨后' })
+  const later = freezeCount({ ...checkCount({ ...d, guess: '更低' }), weight: 0, why: '个人笔记' })
+  const report = countSummary(later, 1)
+  assert.equal(countSummary(later, 0), summary)
+  assert.match(report, /补测了甲时段一/)
+  assert.match(report, /4\.5 \/ 6\.5/)
+  assert.match(report, /9 \/ 10/)
+  assert.doesNotMatch(report, /北门|南门|大雨|正向|同向|平峰|雨后|个人笔记|人次/)
+  const edited = freezeCount({ ...later, weight: 100, why: '只改假设' })
+  assert.match(countChanges(edited, 2), /没有新增有效观察/)
+  assert.throws(() => countSummary(edited, 9))
   assert.equal(activeRows(d)[0].events, 0)
   assert.equal(d.revealed, false)
   assert.equal(measure(d).data[0][0], 0)

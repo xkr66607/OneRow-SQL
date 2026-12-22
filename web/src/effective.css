@@ -1,0 +1,89 @@
+.rule-line {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.8rem;
+  flex-wrap: wrap;
+  border-top: 1px solid #ceded4;
+  border-bottom: 1px solid #ceded4;
+  padding: 0.45rem 0.25rem;
+  overflow-wrap: anywhere;
+}
+.rule-line b {
+  color: #805112;
+}
+.rule-pair {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 15rem), 1fr));
+  gap: 0.85rem;
+  min-width: 0;
+}
+.rule-quote,
+.rule-fields,
+.rule-job,
+.rule-history {
+  display: grid;
+  align-content: start;
+  gap: 0.55rem;
+  min-width: 0;
+  padding: 0.95rem;
+  border: 1px solid #d6e3da;
+  border-radius: 1rem;
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+.rule-quote.prior {
+  background: #faf5ee;
+  border-color: #ebdfcf;
+}
+.rule-quote.fresh,
+.rule-history {
+  background: #eff5ec;
+}
+.rule-quote p,
+.rule-fields p,
+.rule-history p {
+  margin: 0.1rem 0;
+  white-space: pre-wrap;
+  line-height: 1.7;
+}
+.rule-quote mark {
+  background: #efdbc2;
+  color: #703808;
+  font-weight: 650;
+}
+.rule-quote.fresh mark {
+  background: #b9e8c8;
+  color: #104535;
+}
+.rule-quote .link,
+.rule-job .link {
+  display: block;
+  max-width: 100%;
+  white-space: normal;
+  overflow-wrap: anywhere;
+  text-align: left;
+}
+.rule-fields legend {
+  padding-inline: 0.45rem;
+  font-weight: 700;
+  color: #1a5448;
+}
+.rule-fields .field,
+.rule-fields select,
+.rule-pair input {
+  min-width: 0;
+  width: 100%;
+  max-width: 100%;
+}
+.rule-fields select {
+  text-overflow: ellipsis;
+}
+.rule-targets {
+  display: grid;
+  gap: 0.65rem;
+  max-height: 16rem;
+  overflow: auto;
+  overscroll-behavior: contain;
+  overflow-wrap: anywhere;
+}

@@ -10,6 +10,7 @@ import {
   GitCompareArrows,
 } from 'lucide-react'
 import { useApp, Modal, Banner } from './ui.tsx'
+import { beginRetrieval, terms, dueIndex, onOpen } from './retrieval.ts'
 import { sentences, location, stamp, type Entry } from './model.ts'
 import {
   anchor,
@@ -25,8 +26,9 @@ import {
 import { topicBy, type Topic } from './catalog.ts'
 import { useStudy } from './campus.tsx'
 
+export { PassageActions, TextActions } from './passage-actions.tsx'
 export const pathInfo = {
-  memory: { icon: Layers, name: '帮我记住', desc: '把三个概念放进房间，或用卡片回忆。' },
+  memory: { icon: Layers, name: '帮我记住', desc: '点一个词练回忆，也能用卡片或空间联想。' },
   skill: { icon: AudioLines, name: '对比两次尝试', desc: '对齐两次的条件和结果，只练一个难点。' },
   research: {
     icon: GitCompareArrows,
@@ -76,13 +78,21 @@ export function MethodPicker({
   async function make(kind: Activity) {
     if (before && !(await before())) return
     const p = createProject(kind, '', topic?.id, personal ? anchor(entry, i) : null)
-    await add(p)
+    if (kind === 'memory' && p.origin && rows[i]) {
+      const word = terms(rows[i].text)[0]
+      if (word) return add(beginRetrieval(p.origin, p.topic, [word]))
+    }
+    await add(
+      kind === 'research' && p.origin
+        ? { ...p, preview: [p.origin], sources: [{ ...p.origin, segment: 0 }] }
+        : p,
+    )
   }
   return (
     <>
       <button className="link moreways" onClick={() => show(true)}>
         <Waypoints />
-        {entry ? '用这份资料继续' : topic ? '换个学法' : '开始一个项目'}
+        {entry?.local ? '另建空白项目' : entry ? '用这份资料继续' : topic ? '换个学法' : '开始一个项目'}
         <ChevronRight />
       </button>
       {open && (
@@ -141,9 +151,40 @@ export function MethodPicker({
     </>
   )
 }
-export function ProjectLink() {
-  const { go, lib } = useApp()
-  const active = lib.projects.list.find((p) => !p.archived)
+export function ProjectLink({ reviewOnly = false }: { reviewOnly?: boolean }) {
+  const { go, lib, save } = useApp()
+  const waiting = lib.projects.list.flatMap((p) => {
+    if (p.archived || !p.retrieval || !lookup(lib.entries, p.origin)) return []
+    const i = dueIndex(p.retrieval)
+    return i < 0 ? [] : [{ p, due: p.retrieval.cues[i].due }]
+  })
+  if (reviewOnly) waiting.sort((a, b) => a.due.localeCompare(b.due) || a.p.updated - b.p.updated)
+  const due = waiting[0]?.p
+  const active = due ?? lib.projects.list.find((p) => !p.archived)
+  async function review(p: Project) {
+    const r = p.retrieval
+    const next = r && onOpen(r, true)
+    if (next && next !== r) {
+      const ok = await save((d) => {
+        const last = d.projects.list.find((x) => x.id === p.id)
+        if (last?.updated !== p.updated || !lookup(d.entries, p.origin))
+          throw Error('资料或练习有变化，请刷新后再试。')
+        return {
+          ...d,
+          projects: saveProject(d.projects, { ...p, retrieval: next }),
+        }
+      })
+      if (!ok) return
+    }
+    go('project/' + p.id)
+  }
+  if (reviewOnly) return due ? (
+    <button className="soft" onClick={() => review(due)}>
+      <Waypoints aria-hidden />
+      <span>到期回忆 · 先独立试试</span>
+      {waiting.length > 1 && <small>{waiting.length} 组</small>}
+    </button>
+  ) : null
   return (
     <section className="study-paths">
       <div className="sectionhead">
@@ -153,11 +194,17 @@ export function ProjectLink() {
         </button>
       </div>
       {active ? (
-        <button className="queueitem" onClick={() => go('project/' + active.id)}>
+        <button className="queueitem" onClick={() => review(active)}>
           <Waypoints />
           <span>
-            <b>继续 · {labels[active.kind]}</b>
-            <small>{stamp(active.updated)} · 只在本机</small>
+            <b>
+              {due
+                ? '到期回忆 · 先独立试试'
+                : active.retrieval
+                  ? '继续 · 主动回忆'
+                  : '继续 · ' + labels[active.kind]}
+            </b>
+            <small>{stamp(active.updated)} · 已存本机</small>
           </span>
           <ArrowRight />
         </button>
@@ -193,7 +240,10 @@ export function ReturnPoint() {
       <button
         className="link"
         onClick={async () => {
-          if (await link('')) go('project/' + p.id + (p.kind === 'research' ? '/resume' : ''))
+          const paired =
+            route === 'item' && id === pin?.id && window.location.hash.endsWith('/pair')
+          if (await link(''))
+            go('project/' + p.id + (p.kind === 'research' ? (paired ? '/pair' : '/resume') : ''))
         }}
       >
         <ArrowLeft />

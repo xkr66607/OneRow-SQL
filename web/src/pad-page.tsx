@@ -5,6 +5,7 @@ import { initial } from './model.ts'
 import type { Seat } from './studio.tsx'
 import { StudioError } from './studio-client.ts'
 import {
+  canSeedPad,
   createPad,
   recovery,
   unlock,
@@ -63,16 +64,7 @@ function Writing({
   const live = useRef(p)
   live.current = p
   const item = p.item
-  const entries = lib.entries.filter(
-    (e) =>
-      !e.local &&
-      !e.archived &&
-      !e.verify &&
-      e.kind !== 'audio' &&
-      !e.film &&
-      e.prompt.length <= 160 &&
-      e.text.length <= 12000,
-  )
+  const entries = lib.entries.filter(canSeedPad)
   const error = useCallback(
     (e: unknown) => {
       if (!alive.current) return

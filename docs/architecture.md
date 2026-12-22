@@ -1,5 +1,14 @@
 # 拾问的技术结构与数据边界
 
+## Beta 5 运行路径
+
+- 课程内容共用 [curriculum](../curriculum) 的自编数据和逐条依据。Web 构建时准备分课文件，安卓随包发布。本机读取指定版本，按课程、版本和章节区分答题与批注。个人教学班再限定选题范围。[课程清单](beta5/curriculum.md)
+- 计算和核对分别在 TypeScript 与 Kotlin 进行。讲义上下标排版保留原文位置，数字输入只转换半角和支持的负号，公式与数值要求分开检查。学习行为按尝试记录，来源变更要先复查。[实验](beta5/experiment.md) · [回忆](beta5/recall.md)
+- 网页记录使用 IndexedDB，安卓按资料库保存。录课、长文、实作文件、普通资料、加密同步和可导出档案各有范围。[数据](beta5/data.md) · [网络中断](beta5/network-checks.md)
+- 服务端可分别运行个人网关、账号和协作服务，或以团队服务同时提供网页与模型。登记、登录、授权和请求次数由服务端校验。客户端仅发送获准的片段。[账号](beta5/account.md) · [模型](beta5/model.md) · [权限](beta5/access-checks.md)
+
+## 与旧格式兼容
+
 Beta 4.1 在两端的单课交换中加入[按段对照与逐节选择](beta4/notes.md)。单课文件格式保持不变，接收端依据当前笔记计算差异。
 
 Beta 4 的版本撤回、播放器、长文、选课、加密接力与保密夹见[数据和安全设计](beta4/data.md)。服务端有两条独立路径，按次发送的模型网关和[共读与接力服务](beta4/studio.md)。两者均可关闭。
@@ -25,7 +34,7 @@ flowchart LR
 
 - [core](../core/src/main/kotlin/cn/shiwen/core) 是纯 Kotlin 规则层。它不需要 Android、模型或数据库。题目、答卷、授助、引用、计划和修订均为可序列化数据。测试可以固定日期和材料版本。
 - [app](../app/src/main/java/cn/shiwen/study) 是 Kotlin + Jetpack Compose 的 Android 客户端。ViewModel 管页面栈和异步操作，Store 以互斥锁和 SQLite 事务串行提交，成功后才更新 StateFlow。采集、前台录音、作答、资料、复习和学习足迹读取同一份数据。
-- [server](../server) 是无状态的可选模型网关。客户端本地完成材料选择，确认后只发问题、教学方式、最多四段原文及编号。模型无访问本机文件、账户或成绩的工具权限。
+- [server](../server) 里单独提供模型网关。学习账号与共读服务另有持久存储。客户端本地完成材料选择，确认后只发问题、教学方式、最多四段原文及编号。模型无访问本机文件、账户或成绩的工具权限。
 - [测试目录](../app/src/androidTest/java/cn/shiwen/study) 包含真实界面点击、PDF 渲染、语音和 OCR、资料更正及网关联调。另有 [JVM 规则测试](../core/src/test/kotlin/cn/shiwen/core) 和 [服务测试](../server/test)。
 
 ## 数据与算法

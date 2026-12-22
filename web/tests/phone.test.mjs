@@ -44,6 +44,16 @@ const trial = {
   revisions: [{ previous: 1, keyBefore: '旧值', keyAfter: '新值', explanation: '复核图例' }],
 }
 
+test('derived Android text keeps owner ids but adds no private quotes to the dependency map', async () => {
+  const other = crypto.randomUUID()
+  const { entries } = await readAndroid(
+    raw([{ ...trial, links: [{ ownerId: other, quote: '仅供原件阅读' }], upstream: [other] }]),
+  )
+  assert.deepEqual(entries[0].upstream, [other])
+  assert.equal(entries[0].local, true)
+  assert.doesNotMatch(JSON.stringify(entries), /仅供原件阅读/)
+})
+
 test('phone text becomes a private web question, with history outside the web score', async () => {
   const { entries, skipped } = await readAndroid(raw([trial]))
   assert.equal(skipped, 0)

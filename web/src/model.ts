@@ -41,7 +41,12 @@ const transfer = z.object({
   lesson: z.string().max(64).optional(),
 })
 export type Transfer = z.infer<typeof transfer>
+import { captureInitial, inheritHelp, readyToSend } from './answer-evidence.ts'
 const draft = z.object({
+  initialAnswer: z.object({ response: line, why: line, dictated: z.boolean(), pictured: z.boolean() }).optional(),
+  dictated: z.boolean().optional(),
+  artwork: z.uuid().optional(),
+  detached: z.boolean().optional(),
   response: line,
   why: line,
   help: aid,
@@ -50,6 +55,8 @@ const draft = z.object({
   opened: millis,
 })
 const attempt = draft.extend({
+  mistake: z.string().max(24).optional(),
+  takeaway: z.string().max(260).optional(),
   id: key,
   at: millis,
   version: z.number().int().positive(),
@@ -88,17 +95,47 @@ export type Permission = z.infer<typeof permit>
 
 export const calculation = z
   .object({
-    kind: z.enum(['motion', 'area', 'share']),
+    kind: z.enum(['motion', 'area', 'share', 'loop']),
     a: z.number().int().min(1).max(100),
     b: z.number().int().min(1).max(200),
   })
   .strict()
+  .refine((x) => x.kind !== 'loop' || x.a <= 4)
+// A protected exercise stores only offsets and outcomes. Never add a free-text field here.
+const privateCue = z
+  .strictObject({
+    segment: z.int().min(0).max(50000),
+    begin: z.int().min(0).max(639),
+    end: z.int().min(1).max(640),
+    due: date,
+    hint: z.boolean(),
+    log: z.array(z.strictObject({ at: millis, help: z.boolean(), right: z.boolean() })).max(40),
+  })
+  .refine((x) => x.end > x.begin && x.end - x.begin <= 120)
+export type PrivateCue = z.infer<typeof privateCue>
 export const recordSchema = z.object({
   permit: permit.optional(),
+  privateRecall: z
+    .strictObject({
+      version: z.int().positive(),
+      revision: z.int().positive(),
+      cues: z.array(privateCue).min(1).max(64),
+    })
+    .optional(),
   ink: ink.optional(),
+  inkReturn: z
+    .strictObject({
+      owner: key,
+      version: z.int().positive(),
+      revision: z.int().positive(),
+      step: z.uuid(),
+      edit: z.int().positive(),
+    })
+    .optional(),
   lecture: lectureMark.optional(),
   id: key,
   restoredFrom: key.optional(),
+  upstream: z.array(key).max(64).optional(),
   sourceRevision: z.number().int().positive().optional(),
   film: filmPin.optional(),
   guidance: z.array(guideSchema).max(40).optional(),
@@ -112,6 +149,7 @@ export const recordSchema = z.object({
   created: millis,
   updated: millis,
   course: z.string().max(48),
+  courseLinks: z.array(z.string().trim().min(1).max(48)).max(12).optional(),
   prompt: line,
   text: long,
   kind,
@@ -188,9 +226,11 @@ export type Plans = z.infer<typeof plans>
 export type Aid = z.infer<typeof aid>
 export type Kind = z.infer<typeof kind>
 export type Mode = 'diagnose' | 'explain' | 'hint' | 'transfer' | 'card'
+import { workbookSchema, emptyWorkbook } from './workbook.ts'
 export const stateSchema = z
   .object({
     format: z.literal(1),
+    workbook: workbookSchema.default(emptyWorkbook),
     projects: projectsSchema.default(emptyProjects),
     films: filmSchema.default(emptyFilms),
     term: termSchema.default(emptyTerm),
@@ -235,6 +275,7 @@ export type Library = z.infer<typeof stateSchema>
 export const newId = () => crypto.randomUUID()
 export const fresh = (): Library => ({
   format: 1,
+  workbook: emptyWorkbook(),
   projects: emptyProjects(),
   films: emptyFilms(),
   term: emptyTerm(),
@@ -354,7 +395,9 @@ export function resume(d: Library) {
   )
 }
 export function allCourses(d: Library) {
-  return Array.from(new Set([...d.courses, ...d.entries.map((e) => e.course)]))
+  return Array.from(
+    new Set([...d.courses, ...d.entries.filter((e) => !e.local).flatMap(courseNames)]),
+  )
 }
 export const aidLabel = { none: '未用提示', hint: '用过提示', read: '看过原文或讲解' }
 export const selfLabel = { pass: '已理解', retry: '还想再练', open: '待自评' }
@@ -380,6 +423,9 @@ export function begin(e: Entry, variation = hasSecond(e)): Draft {
 export function withHelp(d: Draft, level: Aid): Draft {
   return {
     ...d,
+    ...(d.help === 'none' && level !== 'none' && (d.response.trim() || d.why.trim() || d.artwork)
+      ? { initialAnswer: captureInitial(d) }
+      : {}),
     help:
       level === 'read' || d.help === 'read'
         ? 'read'
@@ -416,7 +462,9 @@ function evaluate(e: Entry, variation: boolean, value: string): Mark {
   return value.trim() === e.term.trim() ? 'pass' : 'retry'
 }
 export function submit(e: Entry, d: Draft, at = Date.now()): Entry {
-  if (e.verify || !d.response.trim() || (d.variation && !e.transfer))
+  d = inheritHelp(e, d)
+  if (e.verify || e.archived || e.attempts.at(-1)?.dispute || !readyToSend(e, d) ||
+    d.prompt !== (d.variation ? e.transfer?.prompt : e.prompt))
     throw Error('请检查这次作答和材料版本')
   const verdict = evaluate(e, d.variation, d.response)
   const a: Attempt = {
@@ -538,8 +586,11 @@ export function sentences(text: string) {
     .flatMap((s) => s.trim().match(/[\s\S]{1,320}/gu) || [])
     .map((s, i) => ({ id: 'S' + (i + 1), text: s }))
 }
+export function courseNames(e: Entry) {
+  return [e.course, ...(e.courseLinks ?? [])]
+}
 export function trackText(e: Entry) {
-  return [e.prompt, e.course, e.text, e.note, e.sourceName, e.media?.name]
+  return [e.prompt, ...courseNames(e), e.text, e.note, e.sourceName, e.media?.name]
     .filter(Boolean)
     .join(' ')
     .toLowerCase()

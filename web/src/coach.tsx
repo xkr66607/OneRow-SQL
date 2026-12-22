@@ -1,7 +1,9 @@
+import { amountMessage, missingAmount } from '../../server/learning/evidence.mjs'
 import { useState, useEffect, useRef } from 'react'
 import { authorise, settle, type Receipt } from './privacy.ts'
 import { nearby, drillFrom } from './catalog.ts'
 import { Match } from './campus.tsx'
+import { ModelAllowance } from './model-allowance.tsx'
 import { Send } from 'lucide-react'
 import { ModelLink } from './model-link.tsx'
 import { localProvider } from './step-check.ts'
@@ -194,9 +196,11 @@ export function ChatReview({
           <h3>
             {c.provider === localProvider
               ? '本机提示'
-              : c.provider === '网关规则换题'
-                ? '换题检查'
-                : '模型回答'}
+              : c.provider === '网关规则辅导 · 模型提示未采用'
+                ? '规则提示'
+                : c.provider === '网关规则换题'
+                  ? '换题检查'
+                  : '模型回答'}
           </h3>
           <p className="prose">{c.answer}</p>
         </div>
@@ -260,6 +264,9 @@ export function ChatReview({
   )
 }
 
+import { MemoryChoice, useChoices } from './companion-panel.tsx'
+import { withStyle, type Reminder } from './companion.ts'
+import { deviceMemory } from './storage.ts'
 export function Coach({
   entry: e,
   close,
@@ -288,6 +295,26 @@ export function Coach({
   const ctrl = useRef<AbortController | null>(null)
   const [proposal, propose] = useState<Transfer>()
   const selected = source.filter((v) => picked.includes(v.id))
+  const [preference, choose] = useState<Reminder>()
+  const choices = useChoices(e)
+  const invalid =
+    !!preference &&
+    !choices.some(
+      ({ reminder: r }) =>
+        r.id === preference.id &&
+        r.saved === preference.saved &&
+        r.style === preference.style &&
+        r.note === preference.note,
+    )
+  const outgoing = withStyle(q, invalid ? undefined : preference)
+  useEffect(() => {
+    if (invalid) {
+      choose(undefined)
+      review(false)
+      fail('这条记忆已修改、关闭或撤回。请重新核对发送范围。')
+    }
+  }, [invalid])
+  const gap = missingAmount({ mode, question: q, sources: selected })
   function cancel() {
     ctrl.current?.abort()
     close()
@@ -300,6 +327,9 @@ export function Coach({
       e.verify ||
       e.archived ||
       !confirm ||
+      invalid ||
+      outgoing.length > 600 ||
+      gap ||
       busy ||
       ctrl.current ||
       (check && !attempt.trim())
@@ -325,7 +355,32 @@ export function Coach({
       if (!(await save((d) => authorise(d, e, ticket))))
         throw Error('发送前复核失败，没有发出请求。请重新选择。')
       if (ac.signal.aborted) return
-      const response = await ask(server, mode, q, selected, ac.signal, check ? attempt : undefined)
+      if (preference) {
+        const fresh = await deviceMemory()
+        if (
+          !fresh.enabled ||
+          !fresh.rows.some(
+            (r) =>
+              r.id === preference.id &&
+              r.saved === preference.saved &&
+              r.style === preference.style &&
+              r.note === preference.note,
+          )
+        ) {
+          review(false)
+          choose(undefined)
+          throw Error('记忆已更改，这次没有发送。')
+        }
+        if (ac.signal.aborted) return
+      }
+      const response = await ask(
+        server,
+        mode,
+        outgoing,
+        selected,
+        ac.signal,
+        check ? attempt : undefined,
+      )
       if (ac.signal.aborted) return
       final = 'ok'
       const chat = {
@@ -409,6 +464,9 @@ export function Coach({
         <>
           <Banner>还没有连接模型。疑问已在本地保存，可先用本机提示和内置短课。</Banner>
           <ModelLink compact />
+          <button className="outline" onClick={() => go('studio')}>
+            用学习账号连接团队模型
+          </button>
           {step && (
             <button className="primary" onClick={cancel}>
               回到本机提示
@@ -425,7 +483,9 @@ export function Coach({
           <span className="pill">
             {answer.provider === '网关规则换题'
               ? '网关规则换题 · 使用虚构数据'
-              : '模型生成 · ' + answer.provider}
+              : answer.provider.startsWith('网关规则')
+                ? answer.provider
+                : '模型生成 · ' + answer.provider}
           </span>
           <ChatReview entry={e} chat={current} response />
           {!check && !current.pending && current.source && answer.next && answer.reference && (
@@ -457,6 +517,7 @@ export function Coach({
           {!confirm ? (
             <>
               <ModelLink compact />
+              {error && <Banner tone="bad">{error}</Banner>}
               <div className="tabs step-tabs">
                 {(['diagnose', 'hint', 'explain', 'transfer'] as Mode[]).map((t) => (
                   <button aria-pressed={mode === t} key={t} onClick={() => select(t)}>
@@ -464,6 +525,17 @@ export function Coach({
                   </button>
                 ))}
               </div>
+              <MemoryChoice
+                entry={e}
+                chosen={preference}
+                apply={(r) => {
+                  choose(r)
+                  fail('')
+                }}
+              />
+              {outgoing.length > 600 && (
+                <Banner tone="bad">附加讲法后超过 600 字。请精简问题或取消本次使用。</Banner>
+              )}
               <Input label="要问的问题" multi={2} value={q} set={question} max={600} />
               {check && (
                 <>
@@ -495,13 +567,19 @@ export function Coach({
                       }
                     />
                     <span>{s.id}</span>
-                    {s.text}
+                    <span className="source-quote">{s.text}</span>
                   </label>
                 ))}
               </div>
               <button
                 className="primary"
-                disabled={!q.trim() || !picked.length || (check && !attempt.trim())}
+                disabled={
+                  !q.trim() ||
+                  invalid ||
+                  outgoing.length > 600 ||
+                  !picked.length ||
+                  (check && !attempt.trim())
+                }
                 onClick={() => review(true)}
               >
                 预览发送范围
@@ -510,7 +588,7 @@ export function Coach({
           ) : (
             <>
               <span className="pill">{modes[mode]}</span>
-              <strong>{q}</strong>
+              <strong className="prose">{outgoing}</strong>
               {check && (
                 <div className="step-preview">
                   <small>我的尝试 · 本次将发送</small>
@@ -533,9 +611,11 @@ export function Coach({
                     : '网关可能转交给模型服务商并计费。'}
                 收到回答后会留下帮助记录，不会改写成绩。
               </Banner>
+              <ModelAllowance server={server} busy={busy} />
               {error && <Banner tone="bad">{error}</Banner>}
+              {gap && <Banner tone="bad">{amountMessage}</Banner>}
               <div className="row wrap">
-                <button className="primary" disabled={busy} onClick={send}>
+                <button className="primary" disabled={busy || gap || invalid} onClick={send}>
                   {busy ? <Spinner /> : <Send />}
                   {busy ? '等待模型…' : '确认本次发送'}
                 </button>

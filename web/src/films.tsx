@@ -1,4 +1,5 @@
-import { useEffect, useRef, useState } from 'react'
+import { Fragment, useEffect, useRef, useState } from 'react'
+import { findFilmHits, jumpToHit, type FilmHit } from './film-search.ts'
 import { FileVideo2, Film as FilmIcon, Play, Trash2, ArrowRight, CloudOff } from 'lucide-react'
 import { Title, Banner, useApp, errorText } from './ui.tsx'
 import { time, filmId, newFilm, putFilm, dropFilm, type Film } from './film.ts'
@@ -121,17 +122,46 @@ export function PickMovie({ link, done }: { link?: Film; done?: (source: Blob) =
   )
 }
 
+function TimeMatches({ film, query }: { film: Film; query: string }) {
+  const { save, go } = useApp()
+  const [limit, more] = useState(4)
+  const hits = findFilmHits(film, query, limit + 1)
+  async function open(hit: FilmHit) {
+    const current = location.hash
+    const ok = await save((lib) => ({
+      ...lib,
+      films: putFilm(lib.films, jumpToHit(film, hit), film.updated),
+    }))
+    if (ok && current === location.hash) go('film/' + film.id)
+  }
+  if (!hits.length) return null
+  return (
+    <div className="film-hits">
+      {hits.slice(0, limit).map((h, i) => (
+        <button key={i} onClick={() => open(h)}>
+          <small>
+            {time(h.start, true)} · {h.kind}
+          </small>
+          <span>{h.line}</span>
+        </button>
+      ))}
+      {hits.length > limit && (
+        <button className="link" onClick={() => more(limit + 6)}>
+          更多匹配时间点
+        </button>
+      )}
+    </div>
+  )
+}
+
 function Shelf() {
   const { lib, go, save } = useApp()
   const [word, filter] = useState('')
   const list = lib.films.list.filter(
     (v) =>
       !word.trim() ||
-      [
-        v.title,
-        ...v.cues.map((c) => c.text),
-        ...v.notes.map((n) => n.note + ' ' + n.question),
-      ].some((t) => t.toLowerCase().includes(word.trim().toLowerCase())),
+      v.title.toLowerCase().includes(word.trim().toLowerCase()) ||
+      !!findFilmHits(v, word, 1).length,
   )
   async function remove(f: Film) {
     if (
@@ -164,28 +194,35 @@ function Shelf() {
             />
           )}
           {list.map((f) => (
-            <div className="film-index" key={f.id}>
-              <button onClick={() => go('film/' + f.id)}>
-                <Play />
-                <span>
-                  <b>{f.title}</b>
-                  <small>
-                    {f.recovered && '恢复副本 · '}
-                    {time(f.pos)} / {time(f.duration)}　{f.cues.length} 句字幕 · {f.notes.length}{' '}
-                    处标记
-                  </small>
-                  <span className="film-progress">
-                    <i style={{ width: (100 * f.pos) / f.duration + '%' }} />
+            <Fragment key={f.id}>
+              <div className="film-index">
+                <button onClick={() => go('film/' + f.id)}>
+                  <Play />
+                  <span>
+                    <b>{f.title}</b>
+                    <small>
+                      {f.recovered && '恢复副本 · '}
+                      {time(f.pos)} / {time(f.duration)}　{f.cues.length} 句字幕 · {f.notes.length}{' '}
+                      处标记
+                    </small>
+                    <span className="film-progress">
+                      <i style={{ width: (100 * f.pos) / f.duration + '%' }} />
+                    </span>
+                    <small>
+                      {stamp(f.updated)}　{f.cached ? '本地副本' : '原文件在设备上'}
+                    </small>
                   </span>
-                  <small>
-                    {stamp(f.updated)}　{f.cached ? '本地副本' : '原文件在设备上'}
-                  </small>
-                </span>
-              </button>
-              <button aria-label={'移除网课 ' + f.title} className="icon" onClick={() => remove(f)}>
-                <Trash2 />
-              </button>
-            </div>
+                </button>
+                <button
+                  aria-label={'移除网课 ' + f.title}
+                  className="icon"
+                  onClick={() => remove(f)}
+                >
+                  <Trash2 />
+                </button>
+              </div>
+              {word.trim() && <TimeMatches key={word} film={f} query={word} />}
+            </Fragment>
           ))}
           {!list.length && (
             <div className="film-empty">

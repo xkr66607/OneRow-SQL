@@ -65,6 +65,53 @@ class VolumeTest {
     }
 
     @Test
+    fun printedPagesRespectPhysicalGaps() {
+        val e =
+            Edition.sections(
+                "第 1 页\n第一段。\u000c\u000c第 3 页\n第二段。\u000cPage 5 of 8\n标题。\n2024\n第 9 页\n末行。",
+                PaperMeta("校样"),
+            )
+        assertEquals(listOf(2), e.gaps)
+        val audit = e.pageClues()
+        assertEquals(3, audit.labels)
+        assertEquals(3, audit.gaps.single().left.file)
+        assertEquals(4, audit.gaps.single().right.file)
+        assertEquals(1, audit.gaps.single().shortBy)
+        assertEquals(0, Edition.sections("2001\u000c2025", PaperMeta("数字")).pageClues().labels)
+        assertTrue(
+            Edition.sections("第1页\n第9页\u000c第11页", PaperMeta("歧义")).pageClues().gaps.isEmpty(),
+        )
+    }
+
+    @Test
+    fun complementarySectionsOnlyStoreValidatedPointers() {
+        val shared = "两组数据的计量口径必须保持一致。"
+        val alpha = Edition.sections("# 概念\n$shared\n例1 同地区对照。\n# 练习\n读图。", PaperMeta("甲"))
+        val beta = Edition.sections("# 观察\n$shared\n例2 同年份对照。", PaperMeta("乙"))
+        val first = alpha.chapterDifferences(beta).first()
+        assertEquals(listOf(1 to 1), first.same)
+        assertEquals(listOf(2), first.examples)
+        val original = Volume("课堂", "统计", listOf(alpha, beta))
+        val left = LineSpot()
+        val right = LineSpot(1, 0)
+        val updated =
+            original
+                .pickSection(left, true)
+                .pickSection(right, true)
+                .pickSection(right, true)
+                .markRead(left, true)
+        assertEquals(listOf(left, right), updated.readingList)
+        assertEquals(listOf(left), updated.readSections)
+        assertTrue(updated.validReading())
+        val removed = updated.pickSection(right, false)
+        assertEquals(original.editions, removed.editions)
+        assertEquals(listOf(left), removed.readingList)
+        assertTrue(runCatching { removed.markRead(LineSpot(1, 1), true) }.isFailure)
+        assertFalse(removed.copy(readingList = listOf(right, right)).validReading())
+        assertFalse(removed.copy(readSections = listOf(LineSpot(1, 99))).validReading())
+    }
+
+    @Test
     fun longUnicode() {
         val body =
             "甲".repeat(319) + "🎞 末句。\n" + (0 until 12000).joinToString("\n") { "观测 $it 用于本章。" }

@@ -12,3 +12,7 @@ dependencies {
     api 'org.jetbrains.kotlinx:kotlinx-serialization-json:1.8.1'
     testImplementation 'junit:junit:4.13.2'
 }
+
+tasks.named('test') {
+    inputs.files(rootProject.fileTree('curriculum') { include '*.json' })
+}

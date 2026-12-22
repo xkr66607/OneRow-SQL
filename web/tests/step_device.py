@@ -1,4 +1,5 @@
 """Run one emulator-only Android UI test via the isolated loopback gateway."""
+import os
 import re
 import subprocess
 import sys
@@ -29,6 +30,7 @@ with gateway() as (port, code, live):
             "shell", "am", "instrument", "-w", "-r",
             "-e", "stepPort", port, "-e", "stepCode", code,
             "-e", "liveStep", "true" if live else "false",
+            "-e", "memoryStyle", "true" if not live and os.getenv("SHIWEN_TEST_STYLE")=="contrast" else "false",
             "-e", "class", "cn.shiwen.study.AppliedFlows#onePrivateAttemptWithLocalGateway",
             "cn.shiwen.study.debug.test/androidx.test.runner.AndroidJUnitRunner",
         )

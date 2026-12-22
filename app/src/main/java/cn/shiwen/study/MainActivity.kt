@@ -32,7 +32,7 @@ class MainActivity : ComponentActivity() {
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
         if (savedInstanceState == null) receive(intent)
-        setContent { StudyApp(model) }
+        setContent { WithLearningComfort { StudyApp(model) } }
     }
 
     override fun onNewIntent(intent: Intent) {
@@ -100,6 +100,12 @@ enum class Place {
     CHANGES,
     NEWSPAPER,
     COURSES,
+    SEMESTER,
+    WORKBOOK,
+    ASSESS,
+    TRIAL,
+    SITTING,
+    MARKED,
     BOOK,
     LESSON,
     PAPER,
@@ -146,7 +152,13 @@ data class Route(
 )
 
 class StudyModel(app: Application) : AndroidViewModel(app) {
-    val store = Store.get(app)
+    private val device = Store.get(app)
+    val store
+        get() = studio?.accountStore ?: device
+
+    lateinit var semesters: List<CourseInfo>
+        private set
+
     lateinit var tools: List<StudentTool>
     lateinit var fieldGuide: List<SubjectView>
     lateinit var handbook: Handbook
@@ -176,6 +188,7 @@ class StudyModel(app: Application) : AndroidViewModel(app) {
     val route
         get() = stack.last()
 
+    var videoOnToday by mutableStateOf(false)
     var today by mutableLongStateOf(day())
 
     init {
@@ -189,6 +202,7 @@ class StudyModel(app: Application) : AndroidViewModel(app) {
                 val assets = getApplication<Application>().assets
                 fun asset(name: String) =
                     assets.open(name + ".json").bufferedReader().use { it.readText() }
+                semesters = codec.decodeFromString(asset("curriculum/directory"))
                 tools = codec.decodeFromString(asset("tools"))
                 fieldGuide = codec.decodeFromString(asset("fieldguide"))
                 lexicon = Lexicon(codec.decodeFromString<List<TermCard>>(asset("lexicon")))
@@ -212,6 +226,16 @@ class StudyModel(app: Application) : AndroidViewModel(app) {
         } catch (_: Exception) {
             startupError = true
         }
+    }
+
+    fun leaveStudio(session: StudioSession) {
+        if (studio !== session) return
+        if (LectureService.state.value.busy) LectureService.finishRecording()
+        session.library = null
+        session.attachedModel = null
+        studio = null
+        videoOnToday = false
+        home(Place.STUDIO)
     }
 
     fun notice(s: String) {
@@ -243,13 +267,16 @@ class StudyModel(app: Application) : AndroidViewModel(app) {
         if (existing >= 0) stack = stack.take(existing + 1) else go(Place.ITEM, id)
     }
 
-    fun job(action: suspend Store.() -> Unit): Job = viewModelScope.launch {
-        try {
-            store.action()
-        } catch (e: CancellationException) {
-            throw e
-        } catch (_: Exception) {
-            notice("操作没有完成。请检查可用空间、授权和材料状态后重试。")
+    fun job(action: suspend Store.() -> Unit): Job {
+        val target = store
+        return viewModelScope.launch {
+            try {
+                if (target === store) target.action()
+            } catch (e: CancellationException) {
+                throw e
+            } catch (_: Exception) {
+                if (target === store) notice("操作没有完成。请检查可用空间、授权和材料状态后重试。")
+            }
         }
     }
 
@@ -280,14 +307,25 @@ class StudyModel(app: Application) : AndroidViewModel(app) {
 
 @Composable
 fun StudyApp(vm: StudyModel) {
+    // No remembered navigation, search terms or collectors from a different library.
+    key(vm.store) { LibraryApp(vm) }
+}
+
+@Composable
+private fun LibraryApp(vm: StudyModel) {
     val shelf by vm.store.shelf.collectAsStateWithLifecycle()
     val unlocked by vm.store.ready.collectAsStateWithLifecycle()
     val ready = unlocked && vm.contentReady
+    if (ready) RunLibrary(vm, shelf)
+    if (ready) WatchResearchReviews(vm)
     val current = vm.route
+    val still = LocalComfort.current.still
     val activity = androidx.activity.compose.LocalActivity.current
     val sensitive = shelf.items.any { it.protected }
     val masked =
-        current.opt.startsWith("paper/") ||
+        (current.place == Place.TODAY && vm.videoOnToday) ||
+            current.opt.startsWith("paper/") ||
+            (current.place == Place.LIVE && current.opt.startsWith("video")) ||
             current.place in
                 listOf(
                     Place.SOURCES,
@@ -366,9 +404,13 @@ fun StudyApp(vm: StudyModel) {
                                 AnimatedContent(
                                     current,
                                     transitionSpec = {
-                                        (fadeIn(tween(175)) +
-                                                slideInVertically(tween(185)) { it / 45 })
-                                            .togetherWith(fadeOut(tween(95)))
+                                        if (still)
+                                            (EnterTransition.None togetherWith ExitTransition.None)
+                                                .using(null)
+                                        else
+                                            (fadeIn(tween(175)) +
+                                                    slideInVertically(tween(185)) { it / 45 })
+                                                .togetherWith(fadeOut(tween(95)))
                                     },
                                     label = "页面切换",
                                 ) { r ->
@@ -396,7 +438,10 @@ fun StudyApp(vm: StudyModel) {
                             vm,
                             current.place,
                             shelf.personalDue(vm.today).size +
-                                vm.catalog.due(shelf.campus, vm.today).size,
+                                vm.catalog.due(shelf.campus, vm.today).size +
+                                shelf.workbook.follow().count {
+                                    !it.paused && it.due <= vm.today.date().toString()
+                                },
                         )
                 }
             }
@@ -437,7 +482,13 @@ private fun PageContent(r: Route, shelf: Shelf, vm: StudyModel) {
         Place.LAB,
         Place.CHANGES,
         Place.NEWSPAPER -> BenchPage(vm, shelf, r)
-        Place.COURSES -> BooksPage(vm, shelf)
+        Place.COURSES,
+        Place.SEMESTER,
+        Place.WORKBOOK,
+        Place.ASSESS,
+        Place.TRIAL,
+        Place.SITTING,
+        Place.MARKED -> StudyPages(vm, shelf, r)
         Place.BOOK,
         Place.LESSON,
         Place.PAPER,
@@ -469,13 +520,13 @@ private fun PageContent(r: Route, shelf: Shelf, vm: StudyModel) {
                     Place.INK -> InkPage(vm, e)
                     Place.TEST -> Exam(vm, e, r.n)
                     Place.RESULT -> Results(vm, e, r.opt)
-                    Place.GUIDE -> GuidePage(vm, e, shelf.profile.enabled)
+                    Place.GUIDE -> GuidePage(vm, e, vm.tutorProfile(shelf.profile).enabled)
                     Place.TALK -> Conversation(vm, shelf, e)
                     Place.REVISE -> Revise(vm, e)
                     Place.SOURCE -> SourcePage(vm, shelf, e)
-                    Place.CARD -> MakeCard(vm, e, r, shelf.profile.enabled)
+                    Place.CARD -> MakeCard(vm, e, r, vm.tutorProfile(shelf.profile).enabled)
                     Place.CORRECT -> CorrectSource(vm, shelf, e)
-                    Place.TRANSFER -> PairTransfer(vm, e, r, shelf.profile.enabled)
+                    Place.TRANSFER -> PairTransfer(vm, e, r, vm.tutorProfile(shelf.profile).enabled)
                     else -> Unit
                 }
     }

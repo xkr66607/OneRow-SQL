@@ -266,7 +266,7 @@ fun HomeActions(vm: StudyModel, first: Boolean) {
                             when (i) {
                                 0 -> vm.home(Place.COURSES)
                                 1 -> vm.go(if (first) Place.LIVE else Place.CAPTURE)
-                                else -> vm.go(Place.PAPER, "linear")
+                                else -> vm.go(Place.COURSES, "exams")
                             }
                         }
                         .padding(vertical = 12.dp),

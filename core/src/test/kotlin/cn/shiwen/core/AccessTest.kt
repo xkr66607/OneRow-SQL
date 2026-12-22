@@ -55,6 +55,50 @@ class AccessTest {
     }
 
     @Test
+    fun missingRevokedOrCircularParentsExcludeDerivedNamesAndBodiesWithoutLosingOwnNotes() {
+        val copy = Entry(question = "派生标题", source = "派生原句", upstream = listOf(report.id))
+        val all = start.copy(items = listOf(copy, report, first, second))
+        val pin = Pinpoint.from(copy)
+        assertEquals(copy, pin.lookup(all))
+        assertEquals(4, Access.exportable(all).size)
+        val paused = update(all, first.id, true)
+        assertFalse(checkNotNull(paused.entry(copy.id)).accessible)
+        assertEquals(all, update(paused, first.id, false))
+        val withdrawn =
+            listOf(
+                first.copy(hidden = true),
+                first.copy(protected = true),
+                first.copy(reviewSource = true),
+                first.copy(source = "更正原句。", version = 2),
+                null,
+            )
+        for (case in withdrawn) {
+            val s = all.copy(items = listOfNotNull(copy, report, case, second))
+            assertNull(pin.lookup(s))
+            val projected = Access.exportable(s)
+            assertTrue(second in projected)
+            assertFalse(projected.any { it.id == copy.id || it.id == report.id })
+            val work = Portfolio.sources(s)
+            assertFalse(work.any { it.ref.id == copy.id || it.ref.id == report.id })
+            val synced = portableRows(s)
+            assertTrue("n/" + copy.id in synced.privateIds)
+            assertTrue("n/" + report.id in synced.privateIds)
+            assertTrue("n/" + second.id in synced.rows)
+            assertFalse(synced.rows.values.any { "派生标题" in it || "派生原句" in it })
+            val locked = s.restrictOrphans()
+            assertTrue(checkNotNull(locked.entry(copy.id)).protected)
+            val reopened = locked.copy(items = locked.items.filterNot { it.id == first.id } + first)
+            assertNull(pin.lookup(reopened))
+            assertFalse(Access.exportable(reopened).any { it.id == copy.id })
+        }
+        val loop =
+            all.copy(items = listOf(first.copy(upstream = listOf(copy.id)), copy, report, second))
+        assertEquals(setOf(second.id), loop.usableSources())
+        assertEquals(listOf(second), Access.exportable(loop))
+        assertEquals(setOf("n/" + second.id), portableRows(loop).rows.keys)
+    }
+
+    @Test
     fun manualDateIsFiniteAndStarSurvivesCompletion() {
         val original = first.plan(Origin.PERSONAL, day() - 2).plan(Origin.STAR, day() - 2)
         val done = Practice.submit(original, Work("独立尝试"), 0)

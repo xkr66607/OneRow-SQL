@@ -323,6 +323,14 @@ export function Notes({ e, test }: { e: Editor; test: (n: Take) => void }) {
           </div>
           <p>{n.note}</p>
           {n.caption && <small>{n.caption}</small>}
+          {!!n.caption &&
+            rows
+              .filter((r) => overlaps(n, r))
+              .map((r) => r.text)
+              .join(' ')
+              .slice(0, 1200) !== n.caption && (
+              <small>原字幕或时间已变，旧摘录和插题待核对。回听后重新标记。</small>
+            )}
           {n.question && (
             <>
               <b>{n.question}</b>
@@ -436,7 +444,7 @@ export function TestLine({ e, n, close }: { e: Editor; n: Take; close: () => voi
               className="outline"
               onClick={() => {
                 close()
-                e.seek(n, !!e.src)
+                e.seek(n, !!e.src, true, n.id)
               }}
             >
               回听这段

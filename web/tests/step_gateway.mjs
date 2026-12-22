@@ -21,7 +21,8 @@ const checked = async (url, options) => {
   if (
     data.attempt !== '我把两个三角形的面积直接相加，得到 1。' ||
     Object.keys(data).sort().join(',') !== 'attempt,question,sources' ||
-    data.question !== '为什么这个定积分是零，面积却不为零？' ||
+    data.question !== '为什么这个定积分是零，面积却不为零？' +
+      (!live && process.env.SHIWEN_TEST_STYLE==='contrast' ? '\n讲解方式 · 请用两个只改变一个条件的情况引导我比较。' : '') ||
     data.sources.length !== 2 ||
     data.sources[0].id !== 'S1' ||
     data.sources[1].id !== 'S2' ||
@@ -49,7 +50,12 @@ const checked = async (url, options) => {
   })
 }
 const link = pairing()
-const local = { web: staticWeb(fileURLToPath(new URL('../dist/', import.meta.url))), pairing: link }
+// Use the selected staging build for local end-to-end checks. The default
+// verifies the distributable web folder, including its service worker.
+const stage = process.env.SHIWEN_STEP_STAGE
+if (stage && !/^[a-z0-9-]+\/static-[a-z0-9-]+$/i.test(stage)) throw Error('invalid test build')
+const root = new URL(stage ? '../../work/' + stage + '/' : '../dist/', import.meta.url)
+const local = { web: staticWeb(fileURLToPath(root)), pairing: link }
 const gateway = createGateway({
   token,
   local,

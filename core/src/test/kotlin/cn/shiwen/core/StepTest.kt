@@ -35,10 +35,53 @@ class StepTest {
     }
 
     @Test
+    fun loopTracesAreSpecificAndRecomputedFromAmounts() {
+        for (src in
+            listOf(
+                "原程序为 for (int j = 0; j < 5; ++j) { n += books[j]; }。",
+                "for i in range(1,7):\n    owed += invoice[i]",
+            )) {
+            val raw = Entry(question = "这段程序先做了什么？", source = src)
+            fun trial(attempt: String) =
+                Guidance.new(raw).copy(tried = attempt, step = 1, pick = "topic")
+            val wrong = trial("我写的第一轮下标是最后一项")
+            val old = trial("它会覆盖前一项")
+            assertTrue(requireNotNull(LocalPractice.match(raw, wrong)).steps[1].contains("下标"))
+            assertTrue(requireNotNull(LocalPractice.match(raw, old)).steps[1].contains("更新前"))
+            val result =
+                LocalPractice.create(old.attach(raw, Aid.HINT), old, kotlin.random.Random(8))
+            val turn = result.chat.last()
+            val c = requireNotNull(turn.probe?.calculation)
+            assertEquals("loop", c.kind)
+            assertTrue(turn.reference.contains(c.answers().last().toInt().toString() + " 件"))
+        }
+        for (start in 1..4) for (initial in 2..36) {
+            var running = initial
+            val trays = listOf(9, 4, 7, 3, 8, 5)
+            for (i in start..start + 1) running += trays[i]
+            val c = Calculation("loop", start, initial)
+            assertTrue(c.valid())
+            assertEquals(listOf((start + 1).toDouble(), running.toDouble()), c.answers())
+        }
+        for (code in
+            listOf(
+                "for(i=0;i<3;i++) {x += a[k];}",
+                "for i in range(2,2): n += u[i]",
+                "for i in range(5): n += u[i]*2",
+                "for(i=0;i<3;i++) {x = a[i];}",
+            )) {
+            val e = Entry(question = "循环怎样累加？", source = code)
+            assertNull(LocalPractice.match(e, Guidance.new(e)))
+        }
+        assertFalse(Calculation("loop", 5, 10).valid())
+    }
+
+    @Test
     fun localQuestionsStayLocalAcrossOfflineResume() {
         val examples =
             listOf(
                 Triple("定积分与面积相同吗？", "图中定积分按符号累计。面积要分开计算。", "motion"),
+                Triple("位移可以是负数吗？", "规定向东为正，人的运动方向可能改变。", "motion"),
                 Triple("路程能否抵消？", "速度积分给出位移，往返时注意方向。", "area"),
                 Triple("人数变多是否一定参与率更高？", "参与人数和参与率不能混用。", "share"),
             )
@@ -152,6 +195,29 @@ class StepTest {
                 .isFailure,
         )
         assertNull(StepChecks.next(Shelf(listOf(done), profile = profile), later))
+    }
+
+    @Test
+    fun scrapsBelongToOneVisibleUnansweredExerciseOnly() {
+        val opened = StepChecks.open(example, reply, true, reply.at)
+        val a = opened.chat.last()
+        assertNull(StepScratch.key(example, reply))
+        val key = requireNotNull(StepScratch.key(opened, a))
+        assertFalse(StepScratch().hasInput)
+        assertTrue(StepScratch(help = false).hasInput)
+        assertTrue(runCatching { StepScratch(first = "3".repeat(21)) }.isFailure)
+        val base = listOf(opened)
+        assertTrue(StepScratch.retired(base, base).isEmpty())
+        for (after in
+            listOf(
+                emptyList(),
+                listOf(opened.copy(hidden = true)),
+                listOf(opened.copy(protected = true)),
+                listOf(opened.copy(version = opened.version + 1)),
+                listOf(opened.copy(privacyEpoch = 73)),
+                listOf(opened.copy(chat = listOf(a.copy(pendingReview = true)))),
+                listOf(StepChecks.submit(opened, a, true, "向左为负", false, listOf("−4", "10"))),
+            )) assertEquals(setOf(key), StepScratch.retired(base, after))
     }
 
     @Test

@@ -88,17 +88,16 @@ object LocalVideo {
     }
 
     private fun pcm(
-        ctx: Context,
-        uri: Uri,
+        attach: MediaExtractor.() -> Unit,
         range: SectionTime,
         check: () -> Unit,
         report: (Int) -> Unit,
     ): ByteArray {
-        require(uri.scheme == "content" && range.length <= 600000)
+        require(range.length in 1..600000L)
         val samples = ByteArray(range.length.toInt() * 32)
         val ext = MediaExtractor()
         try {
-            ext.setDataSource(ctx, uri, null)
+            ext.attach()
             val audio =
                 (0 until ext.trackCount).firstOrNull {
                     ext.getTrackFormat(it).getString(MediaFormat.KEY_MIME)?.startsWith("audio/") ==
@@ -229,9 +228,26 @@ object LocalVideo {
         uri: Uri,
         range: SectionTime,
         report: (Int) -> Unit = {},
+    ): List<CaptionLine> {
+        require(uri.scheme == "content")
+        return recognizeTrack(ctx, range, report) { setDataSource(ctx, uri, null) }
+    }
+
+    internal suspend fun captions(
+        ctx: Context,
+        source: android.media.MediaDataSource,
+        range: SectionTime,
+        report: (Int) -> Unit = {},
+    ): List<CaptionLine> = recognizeTrack(ctx, range, report) { setDataSource(source) }
+
+    private suspend fun recognizeTrack(
+        ctx: Context,
+        range: SectionTime,
+        report: (Int) -> Unit,
+        attach: MediaExtractor.() -> Unit,
     ): List<CaptionLine> =
         withContext(Dispatchers.IO) {
-            val data = pcm(ctx, uri, range, { ensureActive() }, report)
+            val data = pcm(attach, range, { ensureActive() }, report)
             val out = mutableListOf<CaptionLine>()
             val part = StringBuilder()
             var start = 0L

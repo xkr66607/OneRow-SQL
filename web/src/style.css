@@ -1874,6 +1874,14 @@ blockquote {
   font-size: 13px;
   flex: none;
 }
+.quote > .source-quote {
+  color: inherit;
+  font-size: 0.95rem;
+  font-weight: 400;
+  min-width: 0;
+  flex: 1 1 0;
+  overflow-wrap: anywhere;
+}
 .quote:has(:checked) {
   background: #f0f9ef;
   border-color: #9bc0ad;

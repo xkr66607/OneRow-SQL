@@ -3,6 +3,7 @@ package cn.shiwen.study
 import androidx.compose.animation.*
 import androidx.compose.foundation.*
 import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.relocation.BringIntoViewRequester
 import androidx.compose.foundation.relocation.bringIntoViewRequester
 import androidx.compose.foundation.shape.CircleShape
@@ -17,7 +18,17 @@ import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.*
+import androidx.compose.ui.focus.FocusDirection
 import androidx.compose.ui.focus.onFocusChanged
+import androidx.compose.ui.input.key.Key
+import androidx.compose.ui.input.key.KeyEventType
+import androidx.compose.ui.input.key.isAltPressed
+import androidx.compose.ui.input.key.isCtrlPressed
+import androidx.compose.ui.input.key.isMetaPressed
+import androidx.compose.ui.input.key.isShiftPressed
+import androidx.compose.ui.input.key.key
+import androidx.compose.ui.input.key.onPreviewKeyEvent
+import androidx.compose.ui.input.key.type
 import androidx.compose.ui.graphics.*
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.layout.onSizeChanged
@@ -246,7 +257,7 @@ fun Action(
     onClick: () -> Unit,
 ) {
     Button(
-        onClick,
+        withPressFeedback(onClick),
         modifier = modifier.heightIn(min = 50.dp),
         enabled = enabled,
         shape = RoundedCornerShape(15.dp),
@@ -415,10 +426,21 @@ fun Field(
     password: Boolean = false,
     single: Boolean = lines == 1,
 ) {
+    val focus = LocalFocusManager.current
     OutlinedTextField(
         value,
         { set(it.take(max)) },
-        Modifier.fillMaxWidth(),
+        Modifier.fillMaxWidth().onPreviewKeyEvent { event ->
+            // A multiline field otherwise inserts a tab and traps keyboard-only users.
+            if (event.key != Key.Tab || event.isAltPressed || event.isCtrlPressed || event.isMetaPressed) {
+                false
+            } else {
+                if (event.type == KeyEventType.KeyDown) {
+                    focus.moveFocus(if (event.isShiftPressed) FocusDirection.Previous else FocusDirection.Next)
+                }
+                true
+            }
+        },
         label = { Text(label, fontSize = 14.sp, maxLines = 1, overflow = TextOverflow.Ellipsis) },
         placeholder =
             if (placeholder.isNotBlank()) {
@@ -447,7 +469,10 @@ fun Field(
 @Composable
 fun Toggle(title: String, checked: Boolean, desc: String = "", change: (Boolean) -> Unit) {
     Row(
-        Modifier.fillMaxWidth().heightIn(min = 48.dp),
+        Modifier.fillMaxWidth()
+            .heightIn(min = 48.dp)
+            .semantics { contentDescription = title }
+            .toggleable(value = checked, role = Role.Switch, onValueChange = change),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(13.dp),
     ) {
@@ -455,7 +480,7 @@ fun Toggle(title: String, checked: Boolean, desc: String = "", change: (Boolean)
             Label(title, 15)
             if (desc.isNotEmpty()) Caption(desc)
         }
-        Switch(checked, change, modifier = Modifier.semantics { contentDescription = title })
+        Switch(checked, onCheckedChange = null)
     }
 }
 
@@ -485,12 +510,17 @@ fun LineItem(
 }
 
 @Composable
-fun Header(vm: StudyModel, title: String, actions: @Composable RowScope.() -> Unit = {}) {
+fun Header(
+    vm: StudyModel,
+    title: String,
+    onBack: (() -> Unit)? = null,
+    actions: @Composable RowScope.() -> Unit = {},
+) {
     Row(
         Modifier.fillMaxWidth().padding(start = 4.dp, end = 10.dp).heightIn(min = 56.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        IconTouch(Icons.AutoMirrored.Outlined.ArrowBack, "返回") { vm.back() }
+        IconTouch(Icons.AutoMirrored.Outlined.ArrowBack, "返回") { if (onBack != null) onBack() else vm.back() }
         Label(title, 18, modifier = Modifier.weight(1f), lines = 1)
         actions()
     }
@@ -502,10 +532,11 @@ fun FlowPage(
     title: String,
     actions: @Composable RowScope.() -> Unit = {},
     footer: @Composable () -> Unit = {},
+    onBack: (() -> Unit)? = null,
     content: @Composable ColumnScope.() -> Unit,
 ) {
     Column(Modifier.fillMaxSize()) {
-        Header(vm, title, actions)
+        Header(vm, title, onBack, actions)
         Column(
             Modifier.weight(1f)
                 .fillMaxWidth()
@@ -545,6 +576,7 @@ fun FailurePane(title: String, desc: String, label: String, act: () -> Unit) {
     }
 }
 
+// close() clears the dialog before action(). Capture the selected ID when composing the dialog.
 @Composable
 fun Confirm(
     title: String,
@@ -576,7 +608,8 @@ fun Dock(vm: StudyModel, selected: Place, total: Int) {
     val tabs =
         listOf(
             Triple(Place.TODAY, "今日", Icons.Outlined.Home),
-            Triple(Place.COURSES, "课程", Icons.Outlined.AutoStories),
+            Triple(Place.COURSES, "找课", Icons.Outlined.AutoStories),
+            Triple(Place.LIBRARY, "资料", Icons.Outlined.Bookmarks),
             Triple(Place.REVIEW, "复习", Icons.Outlined.Layers),
             Triple(Place.ME, "我的", Icons.Outlined.PersonOutline),
         )
@@ -585,26 +618,7 @@ fun Dock(vm: StudyModel, selected: Place, total: Int) {
             Modifier.fillMaxWidth().padding(horizontal = 10.dp, vertical = 5.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
-            tabs.forEachIndexed { i, (place, label, icon) ->
-                if (i == 2) {
-                    Column(
-                        Modifier.weight(.96f)
-                            .heightIn(min = 58.dp)
-                            .clip(Mini)
-                            .clickable(role = RoleButton) { vm.go(Place.CAPTURE) }
-                            .padding(vertical = 2.dp),
-                        horizontalAlignment = Alignment.CenterHorizontally,
-                        verticalArrangement = Arrangement.spacedBy(2.dp),
-                    ) {
-                        Box(
-                            Modifier.size(34.dp).clip(RoundedCornerShape(12.dp)).background(Pine),
-                            contentAlignment = Alignment.Center,
-                        ) {
-                            Icon(Icons.Outlined.Add, null, Modifier.size(23.dp), PaperWhite)
-                        }
-                        Label("新建", 12, Pine)
-                    }
-                }
+            tabs.forEach { (place, label, icon) ->
                 val here = selected == place
                 Column(
                     Modifier.weight(1f)

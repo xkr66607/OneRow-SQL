@@ -2,6 +2,7 @@ import { z } from 'zod'
 import { citationSchema, dossierSchema } from './dossier.ts'
 import packs from '../../activities/paths.json' with { type: 'json' }
 import type { Entry } from './model.ts'
+import { parentIds, usableSources } from './lineage.ts'
 
 const short = z.string().max(240)
 const prose = z.string().max(2000)
@@ -25,6 +26,7 @@ const round = z.object({
   body: prose,
   review: prose,
   uncertain: z.boolean(),
+  noise:z.array(z.object({start:z.int().min(0).max(86400000),end:z.int().min(1).max(86400000)}).refine(x=>x.end>x.start)).max(12).optional(),
   help: z.boolean(),
   ref: pin.nullable(),
   family: short,
@@ -32,6 +34,56 @@ const round = z.object({
   limit: short,
   extent: short,
   stance: short,
+})
+const cue = z
+  .object({
+    begin: z.int().min(0).max(640),
+    end: z.int().min(1).max(640),
+    due: z.union([z.literal(''), z.iso.date()]),
+  })
+  .refine((t) => t.end > t.begin)
+const retrieval = z
+  .object({
+    cues: z.array(cue).min(1).max(3),
+    active: slot,
+    mode: z.enum(['cloze', 'card', 'route']),
+    hint: z.boolean(),
+    typed: z.string().max(320),
+    revealed: z.boolean(),
+    log: z
+      .array(
+        z.object({
+          at: time,
+          index: slot,
+          help: z.boolean(),
+          right: z.boolean(),
+          mode: z.enum(['cloze', 'card', 'route']),
+        }),
+      )
+      .max(600),
+  })
+  .refine(
+    (v) =>
+      v.active < v.cues.length &&
+      v.log.every((t) => t.index < v.cues.length) &&
+      (!v.revealed || v.log[0]?.index === v.active),
+  )
+const comparison = z.object({
+  ids: z.array(uid).min(1).max(2).refine((ids) => new Set(ids).size === ids.length),
+  source: z.enum(['same', 'different', 'unknown']),
+  thought: prose,
+  note: prose,
+  reported: uid.optional(),
+})
+const rehearsal = z.object({
+  a: uid,
+  b: uid,
+  fromA: z.int().min(0).max(86400000),
+  fromB: z.int().min(0).max(86400000),
+  target: z.enum(['停顿', '语速', '节奏']),
+  duration: z.int().min(1).max(30),
+  stage: z.enum(['align', 'repeat', 'whole']),
+  slow:z.boolean().optional(),
 })
 const memory = z.object({ name: short, object: short, definition: prose })
 const stage = z.enum(['setup', 'clue', 'blind', 'apply'])
@@ -58,6 +110,11 @@ const project = z
     updated: time,
     origin: pin.nullable(),
     focus: uid.optional(),
+    preview: z.array(pin).min(1).max(2).optional(),
+    comparisons: z.array(comparison).max(150).optional(),
+    retrieval: retrieval.optional(),
+    preference: z.enum(['cloze', 'card', 'off']).optional(),
+    rehearsal: rehearsal.optional(),
     dossier: dossierSchema.optional(),
     cursor: z.tuple([z.int().min(0).max(2000), z.int().min(0).max(2000)]).optional(),
     sources: z.array(pin).max(12).optional(),
@@ -92,6 +149,7 @@ const project = z
       new Set(p.rounds.map((r) => r.id)).size !== p.rounds.length ||
       new Set(p.pair).size !== p.pair.length ||
       p.pair.length === 1 ||
+      (p.retrieval && (p.kind !== 'memory' || !p.origin)) ||
       p.parent === p.id
     )
       return false
@@ -138,6 +196,9 @@ export type Project = z.infer<typeof project>
 export type Round = z.infer<typeof round>
 export type Pin = z.infer<typeof pin>
 export type Activity = Project['kind']
+export type Retrieval = NonNullable<Project['retrieval']>
+export type Comparison = NonNullable<Project['comparisons']>[number]
+export type Rehearsal = NonNullable<Project['rehearsal']>
 const uuid = () => crypto.randomUUID()
 export const emptyProjects = (): Projects => ({
   backPin: null,
@@ -165,13 +226,15 @@ export function lookup(entries: Entry[], p: Pin | null) {
     e.archived ||
     e.verify ||
     e.version !== p.version ||
-    (e.sourceRevision ?? 1) !== p.revision
+    (e.sourceRevision ?? 1) !== p.revision ||
+    (parentIds(e).size > 0 && !usableSources(entries).has(e.id))
   )
     return undefined
   return e
 }
 export function referenced(p: Project, id: string) {
   return (
+    !!p.preview?.some((x) => x.id === id) ||
     !!p.sources?.some((x) => x.id === id) ||
     p.origin?.id === id ||
     p.draft.ref?.id === id ||
@@ -333,7 +396,11 @@ export function cardOrder(p: Project) {
   ]
 }
 export function addRound(p: Project, next: Round, now = Date.now()): Project {
-  if (!p.goal.trim() || (!next.body.trim() && !next.ref) || p.rounds.some((r) => r.id === next.id))
+  if (
+    (p.kind !== 'research' && !p.goal.trim()) ||
+    (!next.body.trim() && !next.ref) ||
+    p.rounds.some((r) => r.id === next.id)
+  )
     throw Error('请补上目标和本次记录。')
   if (p.kind === 'skill' && (!next.condition.trim() || !next.review.trim()))
     throw Error('请写下这次的条件和自评。')
@@ -341,7 +408,7 @@ export function addRound(p: Project, next: Round, now = Date.now()): Project {
   return {
     ...p,
     rounds: [...p.rounds, entry],
-    ...(p.kind === 'research' ? { focus: entry.id } : {}),
+    ...(p.kind === 'research' ? { focus: entry.id, preview: undefined } : {}),
     draft: { ...draft(), condition: p.kind === 'skill' ? next.condition : '' },
   }
 }
@@ -355,7 +422,7 @@ export function compare(a: Round, b: Round) {
     to: n2[i] ?? '',
   })).filter((x) => x.from !== x.to)
   const message =
-    a.uncertain || b.uncertain
+    a.uncertain || b.uncertain || a.noise?.length || b.noise?.length
       ? '有噪声或缺失，无法判断差异是否来自练习。'
       : !norm(a.condition) || norm(a.condition) !== norm(b.condition)
         ? '两次条件不同，请回到相同条件再试。'

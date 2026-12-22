@@ -184,7 +184,7 @@ fun Settings(vm: StudyModel, p: Profile) {
 
 @Composable
 fun Conversation(vm: StudyModel, s: Shelf, e: Entry) {
-    val p = s.profile
+    val p = vm.tutorProfile(s.profile)
     val fromGuide =
         e.guidance.find {
             vm.route.opt == "step-" + it.id && it.current(e) && !e.protected && !e.waitingForCheck
@@ -217,16 +217,19 @@ fun Conversation(vm: StudyModel, s: Shelf, e: Entry) {
             pending = null
         }
     }
-    val memories =
-        if (p.memoryAllowed && !e.protected)
-            s.real.filter {
-                it.memo.isNotBlank() &&
-                    it.id != e.id &&
-                    it.accessible &&
-                    !it.protected &&
-                    !it.reviewSource
-            }
-        else emptyList()
+    val memories = remember(s, e) { TeachingMemory.candidates(s, e) }
+    var suggestion by remember(e.id, external, mode) { mutableStateOf<Entry?>(null) }
+    val validSuggestion = suggestion?.let { source -> TeachingMemory.current(s, e, source) } ?: true
+    val activeMemory = suggestion?.takeIf { cloud && validSuggestion }
+    val outbound = TeachingMemory.phrase(query, activeMemory)
+    LaunchedEffect(validSuggestion, memories, cloud) {
+        if (mem !in memories || !cloud) mem = null
+        if (!validSuggestion) {
+            pending = null
+            suggestion = null
+            error = "记忆已更新或关闭。请重新核对本次发送。"
+        }
+    }
     fun send(request: Request?) {
         if (sending || (mode == Teaching.STEP && request == null)) return
         val q = query.trim()
@@ -234,6 +237,12 @@ fun Conversation(vm: StudyModel, s: Shelf, e: Entry) {
         val version = e.version
         val courseText = e.source
         val consent = p
+        val reminder = activeMemory
+        if (request != null && (!validSuggestion || request.question != outbound)) {
+            pending = null
+            error = "记忆或问题已改变。请重新预览。"
+            return
+        }
         sending = true
         error = ""
         pending = null
@@ -246,12 +255,12 @@ fun Conversation(vm: StudyModel, s: Shelf, e: Entry) {
                         val current = vm.store.shelf.value
                         val fresh = checkNotNull(current.entry(e.id))
                         check(
-                            Dialogue.permitted(fresh, current.profile.enabled) &&
+                            Dialogue.permitted(fresh, vm.tutorProfile(current.profile).enabled) &&
                                 fresh.version == version &&
                                 fresh.source == courseText &&
-                                current.profile.gateway == consent.gateway &&
-                                current.profile.token == consent.token &&
-                                current.profile.modelTarget == consent.modelTarget,
+                                vm.tutorProfile(current.profile).gateway == consent.gateway &&
+                                vm.tutorProfile(current.profile).token == consent.token &&
+                                vm.tutorProfile(current.profile).modelTarget == consent.modelTarget,
                         )
                         val note =
                             SendNote(
@@ -261,7 +270,7 @@ fun Conversation(vm: StudyModel, s: Shelf, e: Entry) {
                                 request.sources.map { it.id },
                                 picked.code,
                             )
-                        vm.store.authorise(note, consent, request, e)
+                        vm.store.authorise(note, consent, request, e, vm::tutorProfile, reminder)
                         ticket = note
                         val result = Gateway.ask(consent, request)
                         outcome = "已收到网关回复"
@@ -269,7 +278,7 @@ fun Conversation(vm: StudyModel, s: Shelf, e: Entry) {
                             result.answer,
                             Speaker.COACH,
                             attribution =
-                                if (result.provider == "网关规则换题") result.provider
+                                if (result.provider.startsWith("网关规则")) result.provider
                                 else "模型 · " + result.provider,
                             viaGateway = true,
                             version = version,
@@ -292,10 +301,15 @@ fun Conversation(vm: StudyModel, s: Shelf, e: Entry) {
                             (request == null ||
                                 (!old.hidden &&
                                     old.privacyEpoch == e.privacyEpoch &&
-                                    Dialogue.permitted(old, vm.store.shelf.value.profile.enabled) &&
-                                    vm.store.shelf.value.profile.gateway == consent.gateway &&
-                                    vm.store.shelf.value.profile.token == consent.token &&
-                                    vm.store.shelf.value.profile.modelTarget ==
+                                    Dialogue.permitted(
+                                        old,
+                                        vm.tutorProfile(vm.store.shelf.value.profile).enabled,
+                                    ) &&
+                                    vm.tutorProfile(vm.store.shelf.value.profile).gateway ==
+                                        consent.gateway &&
+                                    vm.tutorProfile(vm.store.shelf.value.profile).token ==
+                                        consent.token &&
+                                    vm.tutorProfile(vm.store.shelf.value.profile).modelTarget ==
                                         consent.modelTarget)),
                     )
                     val help =
@@ -311,7 +325,7 @@ fun Conversation(vm: StudyModel, s: Shelf, e: Entry) {
                                 help != Aid.NONE &&
                                 !old.hidden
                         )
-                            (old.draft ?: Work()).let { it.copy(help = it.help.plus(help)) }
+                            (old.draft ?: Work()).withAid(help)
                         else old.draft
                     old.copy(
                         chat =
@@ -324,6 +338,7 @@ fun Conversation(vm: StudyModel, s: Shelf, e: Entry) {
                     )
                 }
                 query = ""
+                suggestion = null
                 attempt = ""
             } catch (ex: CancellationException) {
                 outcome = "本机已停止 · 可能已送达"
@@ -338,9 +353,39 @@ fun Conversation(vm: StudyModel, s: Shelf, e: Entry) {
             }
         }
     }
+    val focusManager = LocalFocusManager.current
     FlowPage(
         vm,
         "学习伙伴",
+        footer = {
+            Foot {
+                Action(
+                    if (sending) "正在处理…" else if (cloud) "预览发送范围" else "获取本机引导",
+                    Modifier.fillMaxWidth(),
+                    Icons.AutoMirrored.Outlined.Send,
+                    enabled =
+                        query.isNotBlank() &&
+                            validSuggestion &&
+                            outbound.length <= 600 &&
+                            !sending &&
+                            e.accessible &&
+                            (!step || (attempt.isNotBlank() && !e.waitingForCheck)),
+                ) {
+                    focusManager.clearFocus(force = true)
+                    if (cloud) {
+                        pending =
+                            runCatching {
+                                Tutor.request(e, query.trim(), mode, attempt, selected)
+                                    .copy(question = outbound)
+                            }
+                                .getOrElse {
+                                    error = "缺少可引用的材料文字。先在疑问详情补充原文或识别选区。"
+                                    null
+                                }
+                    } else send(null)
+                }
+            }
+        },
         actions = { IconTouch(Icons.Outlined.Tune, "模型设置") { vm.go(Place.AI_SETTINGS) } },
     ) {
         Panel(bg = Bud) {
@@ -372,6 +417,7 @@ fun Conversation(vm: StudyModel, s: Shelf, e: Entry) {
                 Caption("本机使用原文检索和学习规则。", Modifier.weight(1f))
                 Link("连接大模型") { vm.go(Place.AI_SETTINGS) }
             }
+            Link("用学习账号连接团队模型") { vm.go(Place.STUDIO) }
         }
         Row(
             Modifier.horizontalScroll(rememberScrollState()),
@@ -384,13 +430,22 @@ fun Conversation(vm: StudyModel, s: Shelf, e: Entry) {
             types.forEach { m -> Choose(m.label, mode == m) { if (!sending) mode = m } }
         }
         if (!external && !e.isDemo && !e.reviewSource) CourseMatch(vm, e, query)
-        if (memories.isNotEmpty()) {
+        if (cloud && memories.isNotEmpty() && !sending) {
+            val source = activeMemory ?: memories.first()
+            val style = TeachingStyle.suggest(source.memo)
             Panel(bg = Celery, gap = 6) {
-                Caption("曾经记下 · ${memories.first().course}")
-                Body(memories.first().memo)
-                Link("这次也用这种讲法") { mem = memories.first() }
+                Caption("曾经记下 · ${source.course} · v${source.version}")
+                Body(source.memo)
+                Caption("本次可附上通用讲法 · ${style.cue}")
+                if (activeMemory == null)
+                    Link("这次用${style.label}") {
+                        focusManager.clearFocus(force = true)
+                        mem = source
+                    }
+                else Link("取消本次使用") { suggestion = null }
             }
         }
+        if (cloud && outbound.length > 600) Notice("加上讲法后超过 600 字，请精简问题或取消本次使用。", tone = Sand)
         Field(query, { if (!sending) query = it }, "想问什么？", "可以先说说已经试到了哪一步", lines = 3, max = 600)
         if (step) {
             Field(attempt, { if (!sending) attempt = it }, "我刚才试了这一步", "写下你的判断、算式或疑点", 2, max = 900)
@@ -400,25 +455,6 @@ fun Conversation(vm: StudyModel, s: Shelf, e: Entry) {
         if (error.isNotBlank()) {
             Notice(error, tone = Sand)
             if (fromGuide != null) Link("回到本机提示") { vm.back() }
-        }
-        Action(
-            if (sending) "正在处理…" else if (cloud) "预览发送范围" else "获取本机引导",
-            Modifier.fillMaxWidth(),
-            Icons.AutoMirrored.Outlined.Send,
-            enabled =
-                query.isNotBlank() &&
-                    !sending &&
-                    e.accessible &&
-                    (!step || (attempt.isNotBlank() && !e.waitingForCheck)),
-        ) {
-            if (cloud) {
-                pending =
-                    runCatching { Tutor.request(e, query.trim(), mode, attempt, selected) }
-                        .getOrElse {
-                            error = "缺少可引用的材料文字。先在疑问详情补充原文或识别选区。"
-                            null
-                        }
-            } else send(null)
         }
         if (e.chat.isNotEmpty()) {
             Section("最近问答", "清空记录") { confirmClear = true }
@@ -466,62 +502,70 @@ fun Conversation(vm: StudyModel, s: Shelf, e: Entry) {
             if (history.size > pairs) Link("更早的问答") { pairs += 4 }
         } else Caption("记录会留在这条疑问下。模型输出不能直接改变成绩、计划或你的记忆。")
     }
-    pending?.let { req ->
-        var ids by remember(req) { mutableStateOf(req.sources.map { it.id }) }
-        AlertDialog(
-            onDismissRequest = { pending = null },
-            containerColor = PaperWhite,
-            title = { Head("确认这次发送", 20) },
-            text = {
-                Column(
-                    Modifier.verticalScroll(rememberScrollState()),
-                    verticalArrangement = Arrangement.spacedBy(11.dp),
-                ) {
-                    Caption("发送到 ${p.gateway}，由该服务配置的模型处理。")
-                    Label("${mode.label} · ${req.question}", 15)
-                    req.attempt?.let { Body("我的尝试 · $it") }
-                    Caption(p.modelTarget.ifBlank { "模型未核对" } + " · 可能转交外部模型并计费。")
-                    req.sources.forEach { row ->
-                        val on = ids.contains(row.id)
-                        Row(
-                            Modifier.fillMaxWidth()
-                                .clip(Mini)
-                                .background(if (on) Bud else Milk)
-                                .clickable { ids = if (on) ids - row.id else ids + row.id }
-                                .padding(11.dp),
-                            horizontalArrangement = Arrangement.spacedBy(7.dp),
-                        ) {
-                            Icon(
-                                if (on) Icons.Outlined.CheckCircle
-                                else Icons.Outlined.RadioButtonUnchecked,
-                                row.id,
-                                modifier = Modifier.size(20.dp),
-                                tint = Pine,
-                            )
-                            Body(row.text, 14)
+    pending
+        ?.takeIf { validSuggestion && it.question == outbound }
+        ?.let { req ->
+            var ids by remember(req) { mutableStateOf(req.sources.map { it.id }) }
+            val outgoing = req.copy(sources = req.sources.filter { it.id in ids })
+            val gap = cn.shiwen.core.EvidenceGap.missingAmount(outgoing)
+            AlertDialog(
+                onDismissRequest = { pending = null },
+                containerColor = PaperWhite,
+                title = { Head("确认这次发送", 20) },
+                text = {
+                    Column(
+                        Modifier.verticalScroll(rememberScrollState()),
+                        verticalArrangement = Arrangement.spacedBy(11.dp),
+                    ) {
+                        Caption("发送到 ${p.gateway}，由该服务配置的模型处理。")
+                        Label("${mode.label} · ${req.question}", 15)
+                        req.attempt?.let { Body("我的尝试 · $it") }
+                        Caption(p.modelTarget.ifBlank { "模型未核对" } + " · 可能转交外部模型并计费。")
+                        ModelAllowance(p)
+                        req.sources.forEach { row ->
+                            val on = ids.contains(row.id)
+                            Row(
+                                Modifier.fillMaxWidth()
+                                    .clip(Mini)
+                                    .background(if (on) Bud else Milk)
+                                    .clickable { ids = if (on) ids - row.id else ids + row.id }
+                                    .padding(11.dp),
+                                horizontalArrangement = Arrangement.spacedBy(7.dp),
+                            ) {
+                                Icon(
+                                    if (on) Icons.Outlined.CheckCircle
+                                    else Icons.Outlined.RadioButtonUnchecked,
+                                    row.id,
+                                    modifier = Modifier.size(20.dp),
+                                    tint = Pine,
+                                )
+                                Body(row.text, 14)
+                            }
                         }
+                        if (gap) Body(cn.shiwen.core.EvidenceGap.message)
+                        Caption("未勾选的文字、其他会话和原件不会发送。请确认你有权提供所选内容。")
                     }
-                    Caption("未勾选的文字、其他会话和原件不会发送。请确认你有权提供所选内容。")
-                }
-            },
-            confirmButton = {
-                Action("发送一次", enabled = ids.isNotEmpty()) {
-                    send(req.copy(sources = req.sources.filter { it.id in ids }))
-                }
-            },
-            dismissButton = { Link("取消") { pending = null } },
-        )
-    }
-    mem?.let { x ->
-        Confirm(
-            "本次使用这条记忆？",
-            "来自「${x.course}」的「${x.question.take(40)}」。确认后会加在问题末尾，你可以编辑。",
-            "加入",
-            close = { mem = null },
-        ) {
-            query = (query + "\n请参考我的学习偏好：" + x.memo).take(600)
+                },
+                confirmButton = {
+                    Action("发送一次", enabled = ids.isNotEmpty() && !gap) {
+                        send(outgoing)
+                    }
+                },
+                dismissButton = { Link("取消") { pending = null } },
+            )
         }
-    }
+    mem?.takeIf { it in memories && cloud }
+        ?.let { x ->
+            Confirm(
+                "本次使用这条记忆？",
+                "来自「${x.course}」的「${x.question.take(40)}」。确认后只附上这句通用要求，不会上传私人提醒。\n${TeachingStyle.suggest(x.memo).cue}",
+                "加入",
+                close = { mem = null },
+            ) {
+                suggestion = x
+                mem = null
+            }
+        }
     if (confirmClear)
         Confirm(
             "清空本条问答？",
@@ -540,7 +584,13 @@ private fun ReviewReply(vm: StudyModel, e: Entry, a: Turn) {
     var note by remember { mutableStateOf(a.reviewNote) }
     fun update(pending: Boolean) {
         vm.edit(e) { old ->
-            Dialogue.review(old, vm.store.shelf.value.profile.enabled, a, pending, note)
+            Dialogue.review(
+                old,
+                vm.tutorProfile(vm.store.shelf.value.profile).enabled,
+                a,
+                pending,
+                note,
+            )
         }
         editing = false
     }

@@ -217,6 +217,63 @@ export function freezeCount(w: FieldSheet, at = Date.now()): FieldSheet {
   return { ...w, snapshots: [...w.snapshots, row] }
 }
 export const decimal = (v: number) => Number(v.toFixed(3)).toString()
+const cells = ['甲时段一', '甲时段二', '乙时段一', '乙时段二']
+const paired = (numbers: number[]) => numbers.map(decimal).join(' / ')
+
+// Compare frozen prefixes only. First keep the old weight, then change it,
+// so a retake and a different assumption cannot masquerade as one effect.
+export function countChanges(w: FieldSheet, index: number) {
+  const before = w.snapshots[index - 1]
+  const after = w.snapshots[index]
+  if (!before || !after || before.n > after.n) return ''
+  const previous = measure(w, before.n, before.weight)
+  const held = measure(w, after.n, before.weight)
+  const current = measure(w, after.n, after.weight)
+  if (!previous || !held || !current) return ''
+  const extra = w.history.slice(before.n, after.n)
+  const changed = cells.filter((_, cell) => extra.some((x) => x.cell === cell && !x.reason))
+  const failures = extra.filter((r) => r.reason).length
+  return [
+    '与第 ' + index + ' 次相比',
+    changed.length
+      ? '补测了' + changed.join('、') + '，另有 ' + failures + ' 次失败未当零计。'
+      : '没有新增有效观察，调整假设或文字不算一次实测。',
+    '按实际时长合并，每分钟甲 / 乙从 ' +
+      paired(previous.data[2]) +
+      ' 变为 ' +
+      paired(current.data[2]) +
+      '。',
+    '固定时段一占比 ' +
+      before.weight +
+      '%，上次 ' +
+      paired(previous.data[3]) +
+      '，本次 ' +
+      paired(held.data[3]) +
+      '。',
+    before.weight === after.weight
+      ? '两次采用相同的假设占比。'
+      : '只把本次假设占比改到 ' + after.weight + '%，得到 ' + paired(current.data[3]) + '。',
+    '还需核对现场条件，速率变化不能单独说明原因。',
+  ].join('\n')
+}
+
+// Whitelist computed numbers and fixed labels. Never interpolate free text.
+export function countSummary(w: FieldSheet, index: number) {
+  const row = w.snapshots[index]
+  const m = row && measure(w, row.n, row.weight)
+  if (!row || !m) throw Error('缺少完整的观察记录。')
+  return [
+    '双时段 · 匿名计数摘要 / ' + (w.demo ? '练习数据' : '本人录入，未核实现场'),
+    ...activeRows(w, row.n).map(
+      (v, i) => cells[i] + '　' + v!.events + ' 次 / ' + v!.seconds + ' 秒',
+    ),
+    '已排除失败记录 ' + w.history.slice(0, row.n).filter((v) => v.reason).length + ' 次。',
+    '按实际时长合并，每分钟甲 / 乙　' + paired(m.data[2]),
+    '假设时段一均占 ' + row.weight + '%，每分钟甲 / 乙　' + paired(m.data[3]),
+    countChanges(w, index) || '只比较观测速率，不能单独说明原因。',
+  ].join('\n')
+}
+
 export function countText(w: FieldSheet, n: number) {
   const r = w.snapshots[n]
   const m = r && measure(w, r.n, r.weight)

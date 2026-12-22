@@ -1,10 +1,11 @@
 import { z } from 'zod'
 import { probe } from './probe.ts'
+import { inspectBounds, type BoundReport } from './substitution.ts'
 import field from '../../resources/fieldguide.json' with { type: 'json' }
 
 export const guides = field
 export const paperModes = ['静默记录', '边写边查', '独立训练'] as const
-export const marks = ['疑问', '推导', '收藏', '错步', '现场观察'] as const
+export const marks = ['疑问', '推导', '收藏', '错步', '分录', '现场观察'] as const
 const index = z.int().min(0).max(7)
 const pos = z.int().min(0).max(1000)
 const number = z.int().nonnegative().max(100000000)
@@ -28,6 +29,12 @@ const step = z.object({
   locked: z.boolean(),
   checked: z.boolean(),
   version: number,
+  group: z.uuid().optional(),
+  ignored: z.string().max(80).optional(),
+  submissions: z
+    .array(z.object({ text: z.string().max(360), version: number }))
+    .max(2)
+    .optional(),
   object: z.string().max(40),
   lens: z.string().max(40),
   notes: z
@@ -191,9 +198,10 @@ export function markStep(a: Ink, k: Partial<Step>): Ink {
 }
 export function transcribe(a: Ink, text: string) {
   const step = a.steps.find((s) => s.id === a.selected)
-  if (!step || !step.checked || step.text === text) return markStep(a, { text })
+  if (!step || !step.checked || step.text === text) return markStep(a, { text, ignored: undefined })
   return markStep(a, {
     text,
+    ignored: undefined,
     checked: false,
     version: step.version + 1,
     prior: [{ version: step.version, text: step.text }, ...step.prior].slice(0, 4),
@@ -209,23 +217,167 @@ export function changePage(a: Ink, page: number) {
     selected: a.steps.find((x) => x.page === page)?.id ?? '',
   }
 }
+export function sheetLines(text: string) {
+  return text
+    .replace(/\r\n?/g, '\n')
+    .split('\n')
+    .map((x) => x.trim())
+    .filter(Boolean)
+}
+
+export function splitIssue(a: Ink, s: Step, raw: string) {
+  const n = sheetLines(raw).length
+  if (n < 2 || n > 8 || raw.length > 360) return '请一次框 2 到 8 行，合计不超过 360 字。'
+  if (s.locked) return '先补拍或校正，再取消「看不清」。'
+  if (s.submissions?.length || s.prior.length || s.notes.length)
+    return '这处已有原稿记录，请另外圈选一个新位置。'
+  if (s.tag !== '推导' && s.tag !== '分录') return '先把位置标为推导或分录。'
+  if (a.steps.length + n - 1 > 48) return '一份草稿最多保存 48 处标记。'
+  if (s.box.h < n * 22) return '选区过矮，请重新框住全部行。'
+  return ''
+}
+
+// A rough layout only. Never treat the OCR output or these boxes as verified.
+export function splitRows(a: Ink, id: string, raw: string): Ink {
+  editable(a)
+  const s = a.steps.find((x) => x.id === id)
+  if (!s || a.selected !== id || a.page !== s.page) throw Error('当前标记已切换，请重试。')
+  const issue = splitIssue(a, s, raw)
+  if (issue) throw Error(issue)
+  const list = sheetLines(raw)
+  const start = (i: number) => Math.floor((s.box.h * i) / list.length)
+  const pieces = list.map((text, i) => ({
+    ...s,
+    id: i ? crypto.randomUUID() : s.id,
+    text,
+    checked: false,
+    version: i ? 1 : s.version + 1,
+    ask: i ? '' : s.ask,
+    group: s.id,
+    ignored: undefined,
+    box: { ...s.box, y: s.box.y + start(i), h: start(i + 1) - start(i) },
+  }))
+  return { ...a, steps: a.steps.flatMap((x) => (x.id === s.id ? pieces : [x])) }
+}
+
+export function handPaper(a: Ink): Ink {
+  if (a.paused || a.mode !== '独立训练') throw Error('请先恢复独立训练。')
+  if (a.handed) return { ...a, handed: false }
+  return {
+    ...a,
+    handed: true,
+    steps: a.steps.map((s) => {
+      if (!s.checked || s.locked || !s.text.trim() || (s.tag !== '推导' && s.tag !== '分录'))
+        return s
+      const snap = { text: s.text, version: s.version }
+      const initial = s.submissions?.[0]
+      return {
+        ...s,
+        submissions: initial && initial.text !== snap.text ? [initial, snap] : [initial ?? snap],
+      }
+    }),
+  }
+}
+
 export function sequence(a: Ink) {
   return a.steps
-    .filter((s) => s.tag === '推导')
+    .filter((s) => s.tag === '推导' || s.tag === '分录')
     .sort((s, t) => s.page - t.page || s.box.y - t.box.y || s.box.x - t.box.x)
 }
-export function inspectStep(a: Ink, s: Step) {
-  if (a.mode === '静默记录' || (a.mode === '独立训练' && !a.handed) || a.paused || s.tag !== '推导')
+
+export function adjacent(a: Ink, s: Step) {
+  const rows = sequence(a),
+    prev = rows[rows.findIndex((x) => x.id === s.id) - 1]
+  return prev?.page === s.page && prev.tag === s.tag ? prev : undefined
+}
+function ledger(a: Ink, s: Step) {
+  const rows = sequence(a).filter(
+    (x) => x.tag === '分录' && x.page === s.page && x.group === s.group,
+  )
+  if (rows.at(-1)?.id !== s.id || rows.length < 2)
+    return {
+      title: '分录核对',
+      detail: '一笔业务每行一条，例如「借 库存商品 300」「贷 银行存款 300」。在同组末行核对。',
+    }
+  if (rows.length > 8)
+    return { title: '请把业务分开', detail: '一次最多 8 行，请按一笔业务框选并按行拆分。' }
+  let debit = 0,
+    credit = 0
+  for (const x of rows) {
+    const match =
+      /^(借|贷)\s*[:：]?\s*([\u3400-\u9fff（）()·—]{1,48})\s*[￥¥]?\s*((?:[1-9]\d{0,2}(?:[,，]\d{3}){1,2}|[1-9]\d{0,8}|0))(?:\.(\d{1,2}))?$/.exec(
+        x.text.trim(),
+      )
+    if (!x.checked || x.locked || !match)
+      return {
+        title: '先核对分录行',
+        detail:
+          '逐行核对借贷方向、科目和人民币金额，保留至多两位小数。含多笔业务、负数或混合币种请分开核实。',
+      }
+    const cents =
+      Number(match[3].replace(/[,，]/g, '')) * 100 + Number((match[4] ?? '').padEnd(2, '0'))
+    if (cents <= 0) return { title: '先核对金额', detail: '只对正数金额做加总。' }
+    if (match[1] === '借') debit += cents
+    else credit += cents
+  }
+  const fmt = (n: number) => Math.floor(n / 100) + '.' + String(n % 100).padStart(2, '0')
+  const total = '借方 ' + fmt(debit) + ' 元，贷方 ' + fmt(credit) + ' 元。'
+  return {
+    title: debit === credit ? '借贷合计相等' : '借贷合计不相等',
+    detail:
+      total +
+      (debit === credit
+        ? '只核金额，业务、科目和方向需另核。'
+        : '相差 ' +
+          fmt(Math.abs(debit - credit)) +
+          ' 元。先查本笔业务有没有漏行、方向或小数点写错。'),
+  }
+}
+
+export function pairKey(a: Ink, s: Step) {
+  const p = adjacent(a, s)
+  return p ? [p.id, p.version, s.version].join('/') : ''
+}
+
+export function compareHint(p?: Step) {
+  if (!p) return '先检查等号两侧的符号及括号。'
+  if (/\([^()]+[+\-−][^()]+\)\s*(\^\s*2|²)/.test(p.text))
+    return '把平方写成两个括号相乘，只圈出交叉乘出来的项。'
+  if (/[÷/]/.test(p.text)) return '先圈出整个分母，再写出分母不能为零的条件。'
+  if (/[-−]\s*\(/.test(p.text)) return '只检查括号前的负号有没有作用到每一项。'
+  return '对照这两行，只检查发生变化的项和正负号。'
+}
+
+type InkReport = { title: string; detail: string; previous?: string; limits?: never } | BoundReport
+export function inspectStep(a: Ink, s: Step): InkReport | undefined {
+  if (
+    a.mode === '静默记录' ||
+    (a.mode === '独立训练' && !a.handed) ||
+    a.paused ||
+    !['推导', '分录'].includes(s.tag)
+  )
     return
   if (s.locked || !s.checked || !s.text.trim())
     return { title: '先核对这一行', detail: '符号或分母不清时不试算。请补拍或改字，再确认。' }
+  if (s.tag === '分录') return ledger(a, s)
+  const prev = adjacent(a, s)
+  const canPair = prev && prev.checked && !prev.locked && prev.box.y + prev.box.h <= s.box.y
+  const bounds = inspectBounds(
+    canPair ? prev.text : undefined,
+    s.text,
+    s.ask,
+    !!s.ignored && s.ignored === pairKey(a, s),
+  )
+  if (bounds) return bounds
   if (/[=＝]/.test(s.text)) return probe(s.text)
-  const rows = sequence(a),
-    prev = rows[rows.indexOf(s) - 1]
   if (!prev)
     return { title: '推导起点', detail: '下一步把变形后的表达式写在下一行，分别圈为推导。' }
   if (prev.locked || !prev.checked || !prev.text.trim() || /[=＝]/.test(prev.text))
     return { title: '先核对上一步', detail: '相邻两行请各写一个确认过的表达式。单行等式单独试算。' }
+  if (prev.box.y + prev.box.h > s.box.y)
+    return { title: '这两行有重叠', detail: '请先重绑其中一行，分开后再核对。' }
+  if (s.ignored === pairKey(a, s))
+    return { title: '这两行分开记录', detail: '你已取消这次相邻试算。改字后将重新核对。' }
   return { ...probe(prev.text + '=' + s.text), previous: prev.text }
 }
 export function stepNotes(s: Step) {

@@ -192,7 +192,49 @@ data class Rehearsal(
     val retry: Boolean,
     val para: String,
     val at: Long = now(),
+    val pending: Boolean = false,
+    val consulted: Boolean? = null,
 )
+
+val DefenseRoles = listOf("方法评委", "跨专业同学", "组会导师")
+
+private fun Rehearsal.matches(part: ClaimNote, asRole: String) =
+    pending && para == part.id && role == asRole && question == part.question(asRole)
+
+fun Manuscript.replyFor(part: ClaimNote, role: String) = practice.lastOrNull {
+    it.matches(part, role)
+}
+
+fun Manuscript.resumeReply() = practice.lastOrNull { item ->
+    item.pending &&
+        item.role in DefenseRoles &&
+        draft.paragraphs.any { item.matches(it, item.role) }
+}
+
+// Keep a separate unfinished answer for each exact prompt. Never silently
+// attach it to a revised prompt, even if the paragraph still has the same ID.
+fun Manuscript.recordReply(
+    para: String,
+    role: String,
+    question: String,
+    done: Boolean = false,
+    edit: (Rehearsal) -> Rehearsal,
+): Manuscript {
+    val part = draft.paragraphs.single { it.id == para }
+    require(role in DefenseRoles && part.question(role) == question)
+    val current = replyFor(part, role)
+    val prior =
+        current ?: Rehearsal(role, question, "", false, para, pending = true, consulted = false)
+    val saved = edit(prior)
+    require(saved.para == para && saved.role == role && saved.question == question)
+    require(saved.reply.length <= 1200 && (!done || saved.reply.isNotBlank()))
+    val remaining = practice.filterNot { it === current }
+    val seen = prior.consulted == true || saved.consulted == true
+    val next = saved.copy(pending = !done, consulted = seen, at = now())
+    if (!done && next.reply.isEmpty() && !next.retry && !seen) return copy(practice = remaining)
+    require(remaining.size < 80)
+    return copy(practice = remaining + next)
+}
 
 @Serializable
 data class Manuscript(

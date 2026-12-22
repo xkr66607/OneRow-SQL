@@ -14,7 +14,16 @@ import {
   type SchoolLink,
   type ResourceIndex,
 } from './source-index.ts'
-import { baseFilter, facets, resources, chapterFile } from './sources.ts'
+import {
+  baseFilter,
+  facets,
+  resources,
+  chapterFile,
+  searchIntent,
+  type Resource,
+} from './sources.ts'
+import { addReading, accessScope } from './source-reading.ts'
+import { putTrail } from './trail.ts'
 import './sources.css'
 
 type Change = (edit: (d: ResourceIndex) => ResourceIndex) => Promise<boolean>
@@ -120,6 +129,88 @@ function Register({
     </Modal>
   )
 }
+function ReadingChoice({ row, close }: { row: Resource; close: () => void }) {
+  const { lib, go, save, notice } = useApp()
+  const [route, choose] = useState(''),
+    [saving, setSaving] = useState(false)
+  const items = lib.growth.items
+  const selected = items.find((t) => t.id === route)
+  const used = selected?.steps.some((step) => step.unit === row.id)
+  const full = !!selected && selected.steps.length >= 40 && !used
+  const held = lib.hand.papers.some(
+    (p) => !p.finished && p.rows.some((r) => chapterId(r.id) === row.id),
+  )
+  const unavailable = !!route && !selected
+  async function accept() {
+    if (saving || full || unavailable || held) return
+    if (used) {
+      go('paths/' + route)
+      return
+    }
+    setSaving(true)
+    const next = addReading(row, selected)
+    try {
+      const ok = await save((x) => {
+        const current = x.growth.items.find((item) => item.id === route)
+        if (route && (!current || current.updated !== selected?.updated))
+          throw Error('路线有变，请重新选择')
+        if (
+          x.hand.papers.some((p) => !p.finished && p.rows.some((r) => chapterId(r.id) === row.id))
+        )
+          throw Error('本章需先交卷')
+        const actual = current ? addReading(row, current) : next
+        return { ...x, growth: putTrail(x.growth, actual) }
+      })
+      if (ok) {
+        notice(selected ? '已追加到路线末尾，请按需要安排日期。' : '已建短读路线')
+        go('paths/' + next.id)
+      }
+    } finally {
+      setSaving(false)
+    }
+  }
+  return (
+    <Modal title="核对资料与去向" onClose={close}>
+      <div className="stack">
+        <strong>
+          {row.scope} · {row.title}
+        </strong>
+        <p>
+          {row.price} · {row.language} · {row.access} · 约 {row.minutes} 分钟
+        </p>
+        <small>{accessScope(row, held)}</small>
+        <label className="field">
+          目标路线
+          <select aria-label="目标路线" value={route} onChange={(e) => choose(e.target.value)}>
+            <option value="">新建今日短读路线</option>
+            {items.map((t, i) => (
+              <option key={t.id} value={t.id}>
+                {i + 1}. {t.goal} · {t.term}
+              </option>
+            ))}
+          </select>
+        </label>
+        {selected && (
+          <small>
+            {used
+              ? '路线已有本章，已保留原进度。'
+              : full
+                ? '这条路线已有 40 步，请换一条路线。'
+                : '只追加本章，日期留待安排。原有步骤、日期和证明均保留。'}
+          </small>
+        )}
+        <button
+          className="primary"
+          onClick={accept}
+          disabled={saving || full || unavailable || held}
+        >
+          {used ? '查看已有步骤' : '核对后加入路线'}
+        </button>
+      </div>
+    </Modal>
+  )
+}
+
 export function Handout({ u }: { u: Unit }) {
   const { lib } = useApp()
   const held = lib.hand.papers.some(
@@ -147,12 +238,17 @@ export default function SourceHub() {
     [filter, view] = useState(baseFilter),
     [editing, create] = useState(false),
     [limit, more] = useState(14)
+  const [chosen, pick] = useState<Resource>()
   const index = lib.sourceIndex ?? blankIndex()
   const patch = (v: Partial<typeof baseFilter>) => {
     view({ ...filter, ...v })
     more(14)
   }
-  const rows = resources(index, lib.entries, q, filter)
+  const intent = searchIntent(q, filter)
+  const held = new Set(
+    lib.hand.papers.filter((p) => !p.finished).flatMap((p) => p.rows.map((r) => chapterId(r.id))),
+  )
+  const rows = resources(index, lib.entries, q, filter, held)
   const change: Change = (edit) =>
     save((l) => ({ ...l, sourceIndex: edit(l.sourceIndex ?? blankIndex()) }))
   function open(url: string) {
@@ -205,14 +301,19 @@ export default function SourceHub() {
           <label key={k}>
             <input
               type="checkbox"
-              checked={filter[k]}
-              onChange={(e) => patch({ [k]: e.target.checked })}
+              checked={intent.effective[k]}
+              onChange={(e) => {
+                if (intent.labels) set(intent.topic)
+                patch({ ...intent.effective, [k]: e.target.checked })
+              }}
             />
             {t}
           </label>
         ))}
       </div>
       <small>
+        {intent.labels && <strong>搜索词已限定 · {intent.labels}。调整勾选会保留主题。 </strong>}
+        {intent.effective.save && held.size > 0 && '可下载结果已排除尚未交卷的章节。 '}
         时长按每分钟 180 字加 1
         分钟估算，不含答题。外链只存入口，未收录第三方全文。个人资料在输入关键词或选择“个人”后列出。
       </small>
@@ -276,6 +377,7 @@ export default function SourceHub() {
                 {r.language} · {r.price} · {r.access}
                 {r.minutes ? ' · 约 ' + r.minutes + ' 分钟' : ''}
               </p>
+              <small>{accessScope(r, held.has(r.id))}</small>
               {r.url && (
                 <small>
                   {new URL(r.url).hostname} · {r.stamp}{' '}
@@ -299,6 +401,11 @@ export default function SourceHub() {
                 ) : (
                   <button className="link" onClick={() => go('item/' + r.entry)}>
                     查看本人原件 <ArrowRight />
+                  </button>
+                )}
+                {r.unit && !held.has(r.id) && (
+                  <button className="link" onClick={() => pick(r)}>
+                    加入路线
                   </button>
                 )}
                 {r.book && (
@@ -354,6 +461,7 @@ export default function SourceHub() {
           再看 14 条
         </button>
       )}
+      {chosen && <ReadingChoice row={chosen} close={() => pick(undefined)} />}
       {editing && (
         <Register
           close={() => create(false)}

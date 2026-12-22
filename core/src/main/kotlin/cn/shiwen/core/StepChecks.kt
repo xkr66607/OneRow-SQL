@@ -5,11 +5,16 @@ import kotlinx.serialization.Serializable
 
 @Serializable
 data class Calculation(val kind: String, val a: Int, val b: Int) {
-    fun valid() = kind in setOf("motion", "area", "share") && a in 1..100 && b in 1..200
+    fun valid() =
+        kind in setOf("motion", "area", "share", "loop") &&
+            a in 1..100 &&
+            b in 1..200 &&
+            (kind != "loop" || a <= 4)
 
     val labels
         get() =
             when (kind) {
+                "loop" -> listOf("第二轮读取的下标", "第二轮结束时的累计值")
                 "motion" -> listOf("位移（米）", "路程（米）")
                 "area" -> listOf("定积分", "几何总面积")
                 "share" -> listOf("人数变化（人）", "参与率变化（百分点）")
@@ -17,14 +22,20 @@ data class Calculation(val kind: String, val a: Int, val b: Int) {
             }
 
     fun answers() =
-        if (kind == "share") listOf((b - a).toDouble(), b / 2.0 - a)
+        if (kind == "loop") {
+            if (!valid()) emptyList()
+            else {
+                val tray = listOf(9, 4, 7, 3, 8, 5)
+                listOf((a + 1).toDouble(), (b + tray[a] + tray[a + 1]).toDouble())
+            }
+        } else if (kind == "share") listOf((b - a).toDouble(), b / 2.0 - a)
         else listOf((a - b).toDouble(), (a + b).toDouble())
 
     fun accepts(values: List<String>) =
         valid() && values.size == 2 && values.all { numeric(it) != null }
 
     fun results(values: List<String>) = labels.mapIndexed { i, label ->
-        val equal = values.getOrNull(i)?.let { numeric(it) } == answers()[i]
+        val equal = values.getOrNull(i)?.let { numeric(it) } == answers().getOrNull(i) && valid()
         label + if (equal) " · 数值相符" else " · 再核对"
     }
 

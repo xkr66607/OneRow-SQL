@@ -2,7 +2,9 @@ import test from 'node:test'
 import assert from 'node:assert/strict'
 import demo from './inquiry-example.json' with { type: 'json' }
 import { initial } from '../src/model.ts'
-import { newManuscript, uid, experiment, dossierSchema, section } from '../src/dossier.ts'
+import { discussionOffer } from '../src/discussion.ts'
+import { ideaLines, appendIdea } from '../src/idea.ts'
+import { newIdea, newManuscript, uid, experiment, dossierSchema, section } from '../src/dossier.ts'
 import { createProject, anchor, draft, projectsSchema, emptyProjects } from '../src/studio.ts'
 import {
   link,
@@ -18,7 +20,10 @@ import {
   withoutSource,
 } from '../src/evidence.ts'
 import { inspect, runProblem } from '../src/series.ts'
+import { researchLinks, paperCredit } from '../src/paper-credit.ts'
+import { toFile, importWorks, blankGrowth, portfolio } from '../src/trail.ts'
 import { slides } from '../src/slides.ts'
+import { recordReply, replyFor, resumeReply, defenseRoles } from '../src/defense.ts'
 function example() {
   const entries = demo.sources.map((s) => ({
     ...initial(),
@@ -57,6 +62,85 @@ function example() {
   p.dossier = d
   return { entries, p, d, para, run }
 }
+test('idea intake is editable, append-only, bounded and does not infer an author or decision', () => {
+  const v = { ...newIdea('本人'), angle: '原方向', reason: '原判断' }
+  const rows = ideaLines('我想做入口提示。会缩短等候。反例是临时封闭。比较两个入口。')
+  assert.deepEqual(
+    rows.map((x) => x.slot),
+    ['候选方向', '差异假设', '可能的反例', '最小验证'],
+  )
+  rows[3].slot = '暂不采用'
+  const result = appendIdea(v, rows)
+  assert.deepEqual(result, {
+    angle: '原方向 我想做入口提示。',
+    difference: '会缩短等候。',
+    counter: '反例是临时封闭。',
+  })
+  assert.equal(v.angle, '原方向')
+  assert.equal(appendIdea(v, []), undefined)
+  assert.equal(appendIdea(v, [rows[3]]), undefined)
+  assert.equal(appendIdea(v, ideaLines('。'.repeat(9))), undefined)
+  assert.equal(appendIdea({ ...v, angle: '字'.repeat(180) }, rows), undefined)
+  assert.deepEqual(ideaLines('字'.repeat(421)), [])
+})
+test('only explicitly selected fields in the latest retained decision can be discussed', () => {
+  const { entries, p, d, para } = example()
+  const x = {
+    ...newIdea('内部作者'),
+    status: '选为课题',
+    angle: '入口提示',
+    difference: '内部假设',
+    counter: '内部反例',
+    measure: '两组\n比较',
+    reason: '内部决定',
+    links: para.links,
+  }
+  const lib = { entries, projects: { list: [p] } }
+  const ref = { project: p.id, para: x.id, edition: 1, at: x.at, ideaFields: 9 }
+  d.ideas = [x]
+  const selected = discussionOffer(lib, ref)
+  assert.equal(selected.body, '候选方向　入口提示 / 最小验证　两组 比较')
+  assert.equal(selected.body.includes('内部'), false)
+  for (const ideaFields of [0, 16, -1, 2.5, undefined])
+    assert.equal(discussionOffer(lib, { ...ref, ideaFields }), undefined)
+  assert.equal(discussionOffer(lib, { ...ref, at: x.at + 1 }), undefined)
+  assert.equal(discussionOffer({ ...lib, entries: entries.slice(0, -1) }, ref, false), undefined)
+  p.needsCheck = true
+  assert.equal(discussionOffer(lib, ref), undefined)
+  p.needsCheck = false
+  for (const patch of [{ status: '待验证' }, { counter: '' }, { reason: '' }]) {
+    d.ideas = [{ ...x, ...patch }]
+    assert.equal(discussionOffer(lib, ref), undefined)
+  }
+  d.ideas = [x, { ...x, id: uid(), status: '暂时淘汰' }]
+  assert.equal(discussionOffer(lib, ref, false), undefined)
+  d.ideas[1].status = '选为课题'
+  assert.equal(discussionOffer(lib, ref, false), undefined)
+  d.ideas[1].origin = uid()
+  assert.deepEqual(discussionOffer(lib, ref), selected)
+})
+test('pending defense replies remain separate and cannot quietly move to a changed prompt', () => {
+  const { entries, p, d, para } = example()
+  const [one, two] = defenseRoles
+  const value = '只在本人练习输入的内容'
+  d.practice = recordReply(d, para, one, { reply: value })
+  d.practice = recordReply(d, para, one, { consulted: true })
+  assert.equal(d.practice.length, 1)
+  assert.equal(resumeReply(d)?.reply, value)
+  assert.equal(replyFor(d, para, two), undefined)
+  assert.equal(replyFor(d, { ...para, id: uid() }, one), undefined)
+  assert.equal(replyFor(d, { ...para, heading: '新标题' }, one), undefined)
+  assert.throws(() => recordReply(d, { ...para, heading: '新标题' }, one, {}, true))
+  assert.throws(() => recordReply(d, para, two, { reply: ' ' }, true))
+  d.practice = recordReply(d, para, one, { consulted: false }, true)
+  assert.equal(d.practice.length, 1)
+  assert.equal(d.practice[0].consulted, true)
+  assert.equal(resumeReply(d), undefined)
+  assert.equal(JSON.stringify(preview(p, entries, d)).includes(value), false)
+  delete d.practice[0].consulted
+  delete d.practice[0].pending
+  assert.equal(dossierSchema.parse(d).practice[0].consulted, undefined)
+})
 test('only disclosed sample sizes, source dependence, opposing results, original language and rows excluded', () => {
   const { entries, p, d, para } = example()
   const result = paperReview(p, entries, d)
@@ -69,6 +153,84 @@ test('only disclosed sample sizes, source dependence, opposing results, original
     assert.equal(txt.includes(word), false)
   para.reason = ''
   assert.throws(() => preview(p, entries, d))
+})
+test('a portfolio records only a stated role and live paragraph version', () => {
+  const { entries, p, d } = example()
+  const independent = {
+    ...section('独立段'),
+    text: '私稿不随档案走',
+    links: [link(p.rounds[0], '支持')],
+  }
+  d.draft.paragraphs.push(independent)
+  assert.equal(researchLinks(p, entries).length, 0)
+  p.dossier = publishVersion(d, '第一版')
+  const refs = researchLinks(p, entries)
+  assert.equal(refs.length, 2)
+  assert.throws(() => paperCredit(refs[0], '任意采访原件', '同伴协作', '2026 秋季'))
+  assert.throws(() => paperCredit(refs[1], '整理实测数据', '独立完成', '2026 秋季'))
+  const records = refs.map((x) => paperCredit(x, '梳理引用关系', '同伴协作', '2026 秋季'))
+  const file = toFile(records, refs)
+  for (const secret of ['林同学', '私稿', '预约', '北门', entries[0].id, p.id, independent.id]) {
+    assert.ok(!JSON.stringify(file).includes(secret), secret)
+  }
+  const g = importWorks(blankGrowth(), file)
+  assert.equal(g.added, 2)
+  assert.equal(importWorks(g.next, file).duplicates, 2)
+  assert.throws(() => toFile(g.next.works, refs))
+  const changed = structuredClone(p.dossier.draft)
+  changed.paragraphs[0].text = '复核后仍未确认'
+  p.dossier = publishVersion(p.dossier, '只改首段', changed)
+  const updated = researchLinks(p, entries)
+  assert.throws(() => toFile(records, updated))
+  assert.equal(toFile([records[1]], updated).works.length, 1)
+  const restricted = researchLinks(p, [...entries.slice(0, 2), { ...entries[2], local: true }])
+  assert.equal(restricted.length, 1)
+  assert.equal(toFile([records[1]], restricted).works.length, 1)
+  assert.equal(researchLinks({ ...p, archived: true }, entries).length, 0)
+})
+
+test('withdrawing an ancestor retires the invite, derived source label and all its downstream outputs', () => {
+  const { entries, p, d, para } = example()
+  const owner = initial('原始访谈题名', { text: '撤回的原话。' })
+  entries[2] = { ...entries[2], prompt: '访谈副本题名', upstream: [owner.id] }
+  entries.push(owner)
+  para.speak = '仅属首段的备注'
+  const only = { ...section('无关段落'), text: '独立作品', links: [link(p.rounds[0], '支持')] }
+  d.draft.paragraphs.push(only)
+  const approved = publishVersion(d, '确认两段')
+  p.dossier = approved
+  const lib = { entries, projects: { list: [p] } }
+  const ref = { project: p.id, para: para.id, edition: 1, at: approved.versions[0].at }
+  assert.ok(discussionOffer(lib, ref))
+  const work = researchLinks(p, entries).map((x) =>
+    paperCredit(x, '梳理引用关系', '独立完成', '2026 秋季'),
+  )
+  assert.equal(work.length, 2)
+  owner.local = true
+  assert.equal(discussionOffer(lib, ref, false), undefined)
+  assert.throws(() => preview(p, entries, approved))
+  const proof = preview(p, entries, approved, [only.id])
+  const refs = researchLinks(p, entries)
+  assert.throws(() => toFile(work, refs))
+  const file = toFile([work[1]], refs)
+  const body = [
+    documentText(proof),
+    slides(proof),
+    portfolio(file),
+    portfolio(file, true),
+    JSON.stringify(file),
+  ].join('')
+  assert.match(body, /独立作品/)
+  for (const secret of [
+    '原始访谈题名',
+    '访谈副本题名',
+    '撤回的原话',
+    '仅属首段的备注',
+    owner.id,
+    entries[2].id,
+    para.text,
+  ])
+    assert.equal(body.includes(secret), false)
 })
 test('stress test removes upstream as a group without touching sources, counters or ratings', () => {
   const { entries, p, d, para } = example()

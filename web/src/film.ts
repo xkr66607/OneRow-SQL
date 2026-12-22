@@ -10,7 +10,16 @@ const signature = z.string().regex(/^[a-f0-9]{64}$/)
 const interval = z.object({ start: ms, end: ms })
 export type Span = z.infer<typeof interval>
 const sub = interval
-  .extend({ text: text.min(1), source: z.enum(['file', 'asr', 'hand']), corrected: z.boolean() })
+  .extend({
+    text: text.min(1),
+    source: z.enum(['file', 'asr', 'hand']),
+    corrected: z.boolean(),
+    translation: text.optional(),
+    shadow: interval
+      .extend({ project: uuid, pending: z.boolean() })
+      .refine((x) => x.start < x.end)
+      .optional(),
+  })
   .refine((x) => x.end > x.start)
 export type Cue = z.infer<typeof sub>
 const attempt = z.object({ at: stamp, reply: text, right: z.boolean() })
@@ -75,7 +84,12 @@ const movie = z
       f.pos <= f.duration &&
       f.window.end > f.window.start &&
       f.window.end <= f.duration &&
-      f.cues.every((c, i) => !i || c.start >= f.cues[i - 1].start) &&
+      f.cues.every(
+        (c, i) =>
+          (!i || c.start >= f.cues[i - 1].start) && (!c.shadow || c.shadow.end <= f.duration),
+      ) &&
+      new Set(f.cues.map((c) => c.shadow?.project).filter(Boolean)).size ===
+        f.cues.filter((c) => c.shadow).length &&
       f.notes.every((n) => n.end <= f.duration) &&
       new Set(f.notes.map((n) => n.id)).size === f.notes.length &&
       f.lists.every((l) => l.rows.every((r) => r.end <= f.duration)) &&
@@ -233,6 +247,45 @@ export function shifted(f: Film) {
     }))
     .filter((c) => c.end > c.start)
 }
+// Only the film keeps this link. Projects and exported practice notes have no film payload.
+export function captionBody(c: Cue) {
+  return [c.text, c.translation].filter(Boolean).join('\n')
+}
+export function correctCaption(c: Cue, source: string, translation: string): Cue {
+  const text = source.trim(),
+    second = translation.trim()
+  if (!text || text.length > 1200 || second.length > 1200)
+    throw Error('请核对原句，两栏各不超过 1200 字。')
+  const changed = c.text !== text || (c.translation ?? '') !== second
+  return {
+    ...c,
+    text,
+    translation: second || undefined,
+    corrected: true,
+    shadow: c.shadow && changed ? { ...c.shadow, pending: true } : c.shadow,
+  }
+}
+export function outdated(c: Cue) {
+  return !!c.shadow && (c.shadow.pending || c.start !== c.shadow.start || c.end !== c.shadow.end)
+}
+export function attachVoice(f: Film, c: Cue & { i: number }, project: string): Cue[] {
+  const live = shifted(f).find((v) => v.i === c.i)
+  if (
+    !c.corrected ||
+    !live ||
+    !live.corrected ||
+    live.text !== c.text ||
+    live.translation !== c.translation ||
+    live.start !== c.start ||
+    live.end !== c.end
+  )
+    throw Error('字幕或时间有改动，请先听原声并核对。')
+  if (f.cues.some((v, i) => v.shadow?.project === project && i !== c.i))
+    throw Error('本次跟读已绑定其他原声。')
+  return f.cues.map((v, i) =>
+    i === c.i ? { ...v, shadow: { project, start: c.start, end: c.end, pending: false } } : v,
+  )
+}
 export function subText(f: Film) {
   return (
     'WEBVTT\n\n' +
@@ -243,7 +296,7 @@ export function subText(f: Film) {
           ' --> ' +
           time(c.end, true) +
           '\n' +
-          c.text
+          captionBody(c)
             .replaceAll('&', '&amp;')
             .replaceAll('<', '&lt;')
             .replaceAll('>', '&gt;')
@@ -333,6 +386,23 @@ export function chooseChapters(rows: Chapter[], kind: string, budget: number) {
     }
   }
   return { selected, omitted, used }
+}
+// Check the requested question before stopping its clip, even on the same timer tick.
+export const endToleranceMs = 22
+export function dueClipQuestion(
+  notes: Take[],
+  visited: Set<string>,
+  from: number,
+  at: number,
+  requested = '',
+) {
+  return notes.find(
+    (n) =>
+      n.question &&
+      from <= n.end &&
+      at >= n.end - endToleranceMs &&
+      (requested ? n.id === requested : !visited.has(n.id) && at - from < 1600),
+  )
 }
 export function takeQuiz(item: Take, reply: string, at = Date.now()): Take {
   const norm = (s: string) => s.normalize('NFKC').trim().replace(/\s+/g, ' ')

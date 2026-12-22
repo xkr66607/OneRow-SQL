@@ -301,7 +301,7 @@ fun RecallPage(vm: StudyModel, s: Shelf) {
             val list = dup
             if (list == null) Caption("正在核对…")
             else {
-                Head(if (list.isEmpty()) "没有需要合看的正文" else list.size.toString() + " 组相同正文", 19)
+                Head(if (list.isEmpty()) "没有完全相同的正文" else list.size.toString() + " 组相同正文", 19)
                 Caption("至少八个字符，合并显示连续空格和全半角差异。来源、大小写与备注可能不同，原件全部保留。")
                 list.take(limit).forEach { set ->
                     Body(set.first().source.take(240))
@@ -323,6 +323,7 @@ fun RecallPage(vm: StudyModel, s: Shelf) {
                     HorizontalDivider(color = Mist)
                 }
                 if (list.size > limit) Link("查看更多同文") { limit += 12 }
+                key(available) { MaterialPairs(vm, available) }
             }
         } else {
             if (mirror) {
@@ -444,6 +445,7 @@ fun RecallPage(vm: StudyModel, s: Shelf) {
                     clear()
                     query = q.trim()
                 }
+                if (!mirror) PictureSearch(vm, s, dates.withTime(q).second)
                 if (query.isEmpty() && !mirror) {
                     Caption("只查本机，不保留查询。查题名、笔记、录音标记和已解除保密的长文；字幕需单独勾选。保密、存档、待核查与未交练习不参与。")
                     Link("导入讲义") { vm.go(Place.CAPTURE) }
@@ -585,5 +587,58 @@ fun RecallPage(vm: StudyModel, s: Shelf) {
                 },
                 dismissButton = { Link("关闭摘录") { if (!saving) preview = null } },
             )
+    }
+}
+
+@Composable
+private fun MaterialPairs(vm: StudyModel, entries: List<Entry>) {
+    var q by remember { mutableStateOf("") }
+    var limit by remember(q) { mutableIntStateOf(4) }
+    val result by
+        produceState<NearMaterials.Matches?>(null, entries, q) {
+            value = null
+            value = withContext(Dispatchers.Default) { NearMaterials.near(entries, q) }
+        }
+    Head("相似材料，哪里改了？", 19)
+    Field(q, { q = it }, "在相似材料中筛选", "题名、文件名或课程", max = 80)
+    val r = result
+    if (r == null) Caption("正在核对…")
+    else {
+        Caption("在筛出的 ${r.count} 份普通原件里，核对最近 48 份各前 3,000 字。按连续四字找线索，逐句显示差异，保留原件。")
+        if (r.pairs.isEmpty()) Body("没有足够相似且有差异的材料。可换个关键词，或回原件核对。")
+        r.pairs.take(limit).forEach { p ->
+            Panel(bg = Bud, gap = 8) {
+                Label("可能相关 · ${p.shared} 个相同四字片段")
+                p.both?.let {
+                    Body(
+                        "两份都有 · " +
+                            it.original.take(120) +
+                            if (it.original.length > 120) "…" else "",
+                    )
+                }
+                p.pair.forEach { side ->
+                    val e = side.entry
+                    Panel(gap = 7) {
+                        Caption("${e.course} · ${recallDate(e.created)} · v${e.version}")
+                        Label(e.question, 15)
+                        Caption(if (side.only.isEmpty()) "未见独有句子" else "仅这份有 · ${side.only.size} 句")
+                        side.only.take(3).forEach { t ->
+                            Body(
+                                "第 ${t.index} 句 · ${t.original.take(280)}" +
+                                    if (t.original.length > 280) "…" else "",
+                            )
+                        }
+                        if (
+                            side.short ||
+                                side.only.size > 3 ||
+                                side.only.any { it.original.length > 280 }
+                        )
+                            Caption("仅展示片段，打开原件查看其余内容。")
+                        Link("打开原件 · " + e.question.take(25)) { vm.item(e.id) }
+                    }
+                }
+            }
+        }
+        if (r.pairs.size > limit) Link("再看 4 组差异") { limit += 4 }
     }
 }

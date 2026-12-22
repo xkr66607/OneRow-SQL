@@ -58,6 +58,46 @@ data class ResourceRow(
 private fun plain(v: String) =
     Normalizer.normalize(v, Normalizer.Form.NFKC).lowercase().filterNot { it.isWhitespace() }
 
+data class SearchIntent(val labels: String, val topic: String, val effective: ResourceFilter)
+
+fun searchIntent(raw: String, f: ResourceFilter = ResourceFilter()): SearchIntent {
+    val ten = Regex("(?<![0-9一二三四五六七八九十百])(?:(?:十|10)分钟(?:以)?内|不超过(?:十|10)分钟)(?:的)?")
+    val save = Regex("(?:可以|可|能够|能)下载(?:的)?")
+    val chinese = Regex("中文(?!系|学|名|件|专业)(?:的)?")
+    val text = plain(raw)
+    val quick = ten.containsMatchIn(text)
+    val downloadable = save.containsMatchIn(text)
+    val language =
+        chinese.containsMatchIn(text) &&
+            (quick || downloadable || Regex("中文(?:的)?(?:材料|资料|讲义|$)").containsMatchIn(text))
+    val labels =
+        listOfNotNull(
+                "中文".takeIf { language },
+                "可下载".takeIf { downloadable },
+                "十分钟内".takeIf { quick },
+            )
+            .joinToString(" · ")
+    var topic = text
+    if (labels.isNotBlank()) {
+        topic = topic.replace(ten, "").replace(save, "")
+        if (language) topic = topic.replace(chinese, "")
+        topic =
+            topic
+                .replace(Regex("^(?:请)?(?:帮我)?(?:找一下|找找|找|搜一下|搜索|搜|查一下|查找)"), "")
+                .replace(Regex("[、,。:，]"), "")
+                .replace(Regex("(?:的)?(?:材料|资料|讲义|资源)$"), "")
+    }
+    return SearchIntent(
+        labels,
+        topic,
+        f.copy(
+            chinese = f.chinese || language,
+            save = f.save || downloadable,
+            quick = f.quick || quick,
+        ),
+    )
+}
+
 @Serializable
 data class ResourceIndex(
     val links: List<SchoolLink> = emptyList(),
@@ -98,16 +138,19 @@ data class ResourceIndex(
         items: List<Entry>,
         q: String,
         f: ResourceFilter = ResourceFilter(),
+        held: Set<String> = emptySet(),
     ): List<ResourceRow> {
-        val query = plain(q).replace(Regex("入门|资料|讲义|基础"), "").ifBlank { plain(q) }
+        val (_, topic, effective) = searchIntent(q, f)
+        val query = topic.replace(Regex("入门|资料|讲义|基础"), "").ifBlank { topic }
         val result = mutableListOf<ResourceRow>()
         fun add(row: ResourceRow) {
             if (
                 f.type != "全部" && f.type != row.source ||
                     f.pins && row.id !in pins ||
-                    f.chinese && row.lang != "中文" ||
-                    (f.exercise || f.save) && row.unit.isEmpty() ||
-                    f.quick && row.minutes !in 1..10
+                    effective.chinese && row.lang != "中文" ||
+                    (effective.exercise || effective.save) && row.unit.isEmpty() ||
+                    effective.save && row.id in held ||
+                    effective.quick && row.minutes !in 1..10
             )
                 return
             if (

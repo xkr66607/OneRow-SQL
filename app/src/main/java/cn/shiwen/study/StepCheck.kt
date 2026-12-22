@@ -8,6 +8,7 @@ import androidx.compose.runtime.*
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import cn.shiwen.core.*
+import kotlinx.coroutines.CancellationException
 
 @Composable
 fun StepCheck(vm: StudyModel, e: Entry, a: Turn, enabled: Boolean) {
@@ -16,18 +17,16 @@ fun StepCheck(vm: StudyModel, e: Entry, a: Turn, enabled: Boolean) {
         Caption("这道题已暂停。原记录保留，请先核对原文与答复。")
         return
     }
-    var text by remember(e.id, a.at) { mutableStateOf("") }
     val calc = p.calculation
-    var values by
-        remember(e.id, a.at) { mutableStateOf(if (calc == null) emptyList() else listOf("", "")) }
-    var usedHelp by remember(e.id, a.at) { mutableStateOf<Boolean?>(null) }
     var waiting by remember(e.id, a.at) { mutableStateOf(false) }
     fun update(block: (Entry, Boolean) -> Entry) {
         if (waiting) return
         waiting = true
         vm.job {
             try {
-                edit(e.id) { current -> block(current, vm.store.shelf.value.profile.enabled) }
+                edit(e.id) { current ->
+                    block(current, vm.tutorProfile(vm.store.shelf.value.profile).enabled)
+                }
             } finally {
                 waiting = false
             }
@@ -50,33 +49,21 @@ fun StepCheck(vm: StudyModel, e: Entry, a: Turn, enabled: Boolean) {
         Label(if (p.submitted != null) "核对你的思路" else "换一个条件试试", 16, Pine)
         Body(a.next)
         if (p.submitted == null) {
-            calc?.labels?.forEachIndexed { i, label ->
-                Field(
-                    values[i],
-                    { v -> values = values.toMutableList().apply { this[i] = v } },
-                    label,
-                    "填数字，负数保留负号",
-                    max = 20,
-                )
-            }
-            Field(text, { text = it }, "这一次我会怎么做", "写下判断和理由", 3, max = 1200)
-            Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                Choose("我没用帮助", usedHelp == false, Modifier.weight(1f)) { usedHelp = false }
-                Choose("我用过帮助", usedHelp == true, Modifier.weight(1f)) { usedHelp = true }
-            }
-            Caption("作答只存本机，不发给模型。未交内容离开后清空。")
-            Action(
-                "提交再看参考",
-                enabled =
-                    text.isNotBlank() &&
-                        usedHelp != null &&
-                        calc?.accepts(values) != false &&
-                        !waiting,
-            ) {
-                val input = text
-                val helped = requireNotNull(usedHelp)
-                val numbers = values
-                update { item, on -> StepChecks.submit(item, a, on, input, helped, numbers) }
+            key(StepScratch.key(e, a)) {
+                StepDraftForm(vm, e, a, waiting) { proposed ->
+                    val answers =
+                        if (calc == null) emptyList() else listOf(proposed.first, proposed.second)
+                    update { item, on ->
+                        StepChecks.submit(
+                            item,
+                            a,
+                            on,
+                            proposed.text,
+                            requireNotNull(proposed.help),
+                            answers,
+                        )
+                    }
+                }
             }
         } else {
             Label("我的作答", 14)
@@ -97,11 +84,153 @@ fun StepCheck(vm: StudyModel, e: Entry, a: Turn, enabled: Boolean) {
 }
 
 @Composable
-fun StepDue(vm: StudyModel, s: Shelf) {
-    val task = remember(s, vm.today) { StepChecks.next(s, vm.today) }
+private fun StepDraftForm(
+    vm: StudyModel,
+    e: Entry,
+    a: Turn,
+    waiting: Boolean,
+    submit: (StepScratch) -> Unit,
+) {
+    val calc = a.probe?.calculation
+    var draft by remember { mutableStateOf(StepScratch()) }
+    var loaded by remember { mutableStateOf(false) }
+    var writing by remember { mutableStateOf(false) }
+    var saved by remember { mutableStateOf("") }
+    var failed by remember { mutableStateOf(false) }
+    var clearing by remember { mutableStateOf(false) }
+    var restore by remember { mutableStateOf(false) }
+    var retry by remember { mutableIntStateOf(0) }
+    LaunchedEffect(retry) {
+        try {
+            val value = vm.store.scratch(e.id, a)
+            draft = value
+            saved = value.stamp
+            loaded = true
+            failed = false
+        } catch (err: CancellationException) {
+            throw err
+        } catch (_: Exception) {
+            failed = true
+        }
+    }
+    // A view-model job survives leaving the page. While typing, at most one
+    // transaction is running and one (the newest value) waits for it.
+    fun persist() {
+        if (writing || !loaded) return
+        writing = true
+        failed = false
+        vm.job {
+            try {
+                do {
+                    val value = draft
+                    scratch(e.id, a, value, saved)
+                    saved = value.stamp
+                } while (saved != draft.stamp)
+            } catch (err: CancellationException) {
+                throw err
+            } catch (_: Exception) {
+                failed = true
+            } finally {
+                writing = false
+            }
+        }
+    }
+    fun revise(value: StepScratch) {
+        if (waiting) return
+        draft = value.copy(stamp = uid())
+        persist()
+    }
+    if (failed) {
+        Caption("本页草稿没有保存。请检查本机空间，或核对另一页是否已改动。")
+        if (loaded) Link("重试保存") { persist() }
+        Link("读取本机草稿") {
+            if (loaded && draft.hasInput) restore = true
+            else {
+                failed = false
+                retry++
+            }
+        }
+    }
+    if (!loaded) {
+        if (!failed) Caption("正在读取本机草稿…")
+        return
+    }
+    calc?.labels?.forEachIndexed { i, label ->
+        Field(
+            if (i == 0) draft.first else draft.second,
+            { v -> revise(if (i == 0) draft.copy(first = v) else draft.copy(second = v)) },
+            label,
+            "填数字，负数保留负号",
+            max = 20,
+        )
+    }
+    Field(draft.text, { revise(draft.copy(text = it)) }, "这一次我会怎么做", "写下判断和理由", 3, max = 1200)
+    Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+        Choose("我没用帮助", draft.help == false, Modifier.weight(1f)) {
+            revise(draft.copy(help = false))
+        }
+        Choose("我用过帮助", draft.help == true, Modifier.weight(1f)) { revise(draft.copy(help = true)) }
+    }
+    Caption(
+        when {
+            writing -> "正在保存…"
+            failed -> "本页输入未保存"
+            draft.hasInput -> "草稿已存本机"
+            else -> "未交内容自动存入本机"
+        },
+    )
+    if (draft.hasInput && !failed) Link("清空草稿") { if (!waiting) clearing = true }
+    Caption("草稿不发给模型，也不随同步和备份带走。交题后清除。")
+    Action(
+        "提交再看参考",
+        enabled =
+            draft.text.isNotBlank() &&
+                draft.help != null &&
+                calc?.accepts(listOf(draft.first, draft.second)) != false &&
+                !waiting &&
+                !writing &&
+                !failed &&
+                draft.stamp == saved,
+    ) {
+        submit(draft)
+    }
+    if (clearing)
+        Confirm(
+            "清空草稿？",
+            "清空这道题的数字、理由和帮助选择。",
+            "确认清空",
+            true,
+            { clearing = false },
+        ) {
+            clearing = false
+            revise(StepScratch())
+        }
+    if (restore)
+        Confirm(
+            "读取最新草稿？",
+            "本页还没有保存的输入会丢失。",
+            "重新读取",
+            true,
+            { restore = false },
+        ) {
+            restore = false
+            loaded = false
+            failed = false
+            retry++
+        }
+}
+
+@Composable
+fun StepDue(vm: StudyModel, s: Shelf, enabled: Boolean = true) {
+    val profile = vm.tutorProfile(s.profile)
+    val task =
+        remember(s, vm.today, profile.enabled) {
+            StepChecks.next(s.copy(profile = profile), vm.today)
+        }
     var show by remember { mutableStateOf<Pair<String, Long>?>(null) }
     val key = show
     if (key == null) {
+        if (!enabled) return
         task ?: return
         Panel(bg = Pine, pad = 18, gap = 10) {
             Caption(task.first.course + " · 上次的换题", color = Bud)
@@ -124,7 +253,7 @@ fun StepDue(vm: StudyModel, s: Shelf) {
                 Modifier.verticalScroll(rememberScrollState()),
                 verticalArrangement = Arrangement.spacedBy(10.dp),
             ) {
-                if (e != null && a != null) StepCheck(vm, e, a, s.profile.enabled)
+                if (e != null && a != null) StepCheck(vm, e, a, profile.enabled)
                 else Caption("资料已变化，暂时不能打开。")
             }
         },

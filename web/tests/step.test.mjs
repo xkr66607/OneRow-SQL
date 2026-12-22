@@ -5,6 +5,7 @@ import { matching } from '../src/hand.ts'
 import { searchLessons } from '../src/catalog.ts'
 import { day, addDays, initial, recordSchema, sentences } from '../src/model.ts'
 import {
+  labels,
   localProvider,
   localPractice,
   makePractice,
@@ -16,6 +17,13 @@ import {
   usable,
 } from '../src/step-check.ts'
 import { ask } from '../src/service.ts'
+import {
+  scratchKey,
+  retiredScratch,
+  scratch,
+  blankScratch,
+  hasScratch,
+} from '../src/step-scratch.ts'
 
 test('same source with a different attempt gets a different first prompt and no shared mutation', () => {
   const text = '定积分可能为零。几何面积为正。'
@@ -31,9 +39,38 @@ test('same source with a different attempt gets a different first prompt and no 
   assert.equal(add, ask('我把面积直接相加'))
 })
 
+test('guided loops separate index from overwrite, ignore unsupported forms, and recompute values', () => {
+  const ask = (text, tried) => {
+    const e = initial('这段程序先做了什么？', { text })
+    return localPractice(e, { ...startGuide(e), tried }, sentences(text))
+  }
+  for (const text of [
+    '原程序为 for (int j = 0; j < 5; ++j) { n += books[j]; }。',
+    'for i in range(1,7):\n    owed += invoice[i]',
+  ]) {
+    assert.match(ask(text, '我写的第一轮下标是最后一项').guidance[1], /下标/)
+    assert.match(ask(text, '它会覆盖前一项').guidance[1], /更新前/)
+  }
+  for (const text of [
+    'for(i=0;i<3;i++) {x += a[k];}',
+    'for i in range(2,2): n += u[i]',
+    'for i in range(5): n += u[i]*2',
+    'for(i=0;i<3;i++) {x = a[i];}',
+  ])
+    assert.equal(ask(text, '应该覆盖'), undefined)
+  for (let a = 1; a <= 4; a++)
+    for (let b = 2; b <= 36; b++) {
+      const x = { kind: 'loop', a, b }
+      let n = b
+      for (let i = a; i < a + 2; i++) n += [9, 4, 7, 3, 8, 5][i]
+      assert.deepEqual(numbers(x), [a + 1, n])
+      assert.deepEqual(labels(x), ['第二轮读取的下标', '第二轮结束时的累计值'])
+    }
+})
 test('the public, unconfigured client offers a matching local exercise without a gateway', () => {
   for (const [q, text, kind] of [
     ['定积分与面积相同吗？', '定积分按符号累计。面积要分开计算。', 'motion'],
+    ['位移可以是负数吗？', '规定向东为正，人的运动方向可能改变。', 'motion'],
     ['路程能否抵消？', '速度积分给出位移，往返时注意方向。', 'area'],
     ['人数越多是否参与率越高？', '参与人数和参与率不能混用。', 'share'],
   ]) {
@@ -124,6 +161,27 @@ test('day of first reveal survives interruptions, help is explicit and no mark i
   assert.equal(nextStep([done], due), undefined)
   assert.throws(() => act(done, answer))
   assert.deepEqual({ ...done, chat: entry.chat }, entry)
+})
+
+test('unsubmitted scratch is local, revocable, versioned, bounded and distinct from a grade', () => {
+  const shown = act(entry, { type: 'open' })
+  const key = scratchKey(shown, shown.chat[0])
+  assert.ok(key.startsWith('step/'))
+  assert.equal(scratchKey(entry, entry.chat[0]), '')
+  assert.ok(hasScratch(scratch.parse({ ...blankScratch(), help: false })))
+  assert.equal(hasScratch(blankScratch()), false)
+  assert.throws(() => scratch.parse({ ...blankScratch(), text: 'a'.repeat(1201) }))
+  assert.equal(retiredScratch([shown], [shown]).size, 0)
+  for (const change of [
+    [],
+    [act(shown, answer)],
+    [{ ...shown, local: true }],
+    [{ ...shown, archived: true }],
+    [{ ...shown, sourceRevision: 27 }],
+    [{ ...shown, chat: [{ ...shown.chat[0], pending: true }] }],
+    [{ ...shown, id: crypto.randomUUID() }],
+  ])
+    assert.deepEqual([...retiredScratch([shown], change)], [key])
 })
 
 test('a pending, private, disputed, stale or changed reply cannot be presented as practice', () => {

@@ -4,6 +4,8 @@ import java.time.Instant
 import java.time.LocalDate
 import java.time.ZoneId
 import java.util.UUID
+import kotlinx.serialization.EncodeDefault
+import kotlinx.serialization.ExperimentalSerializationApi
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.json.Json
 
@@ -107,6 +109,9 @@ data class Anchor(
     val masks: List<Box> = emptyList(),
     val fileLabel: String = "",
     val classroom: ClassMarker? = null,
+    @OptIn(ExperimentalSerializationApi::class)
+    @EncodeDefault(EncodeDefault.Mode.NEVER)
+    val inkReturn: InkReturn? = null,
 )
 
 @Serializable
@@ -166,6 +171,9 @@ data class Work(
     val limit: String = "",
     val help: Aid = Aid.NONE,
     val artwork: String = "",
+    val dictated: Boolean = false,
+    val initialAnswer: InitialAnswer? = null,
+    val detached: Boolean = false,
 )
 
 @Serializable
@@ -243,8 +251,25 @@ data class Entry(
     val movie: MovieAnchor? = null,
     val ink: InkBook? = null,
     val permit: RecallPermit? = null,
+    @OptIn(ExperimentalSerializationApi::class)
+    @EncodeDefault(EncodeDefault.Mode.NEVER)
+    val privateRecall: PrivateRecall? = null,
     val guidance: List<Guidance> = emptyList(),
+    @OptIn(ExperimentalSerializationApi::class)
+    @EncodeDefault(EncodeDefault.Mode.NEVER)
+    val courseLinks: List<String> = emptyList(),
+    @OptIn(ExperimentalSerializationApi::class)
+    @EncodeDefault(EncodeDefault.Mode.NEVER)
+    val upstream: List<String> = emptyList(),
 ) {
+    init {
+        require(upstream.size <= 64 && upstream.all { it.isNotBlank() && it.length <= 64 })
+        require(courseLinks.size <= 12 && courseLinks.all { it.isNotBlank() && it.length <= 48 })
+    }
+
+    val courseNames
+        get() = listOf(course) + courseLinks
+
     val accessible
         get() = status == SourceStatus.LOCAL && blockedBy.isEmpty()
 
@@ -285,7 +310,7 @@ data class Entry(
     fun inspectReference() =
         copy(
             seenKeys = seenKeys + version,
-            draft = draft?.let { it.copy(help = Aid.EXAMPLE) },
+            draft = draft?.withAid(Aid.EXAMPLE),
         )
 
     val artIds
@@ -310,7 +335,7 @@ data class Entry(
     fun moveDue(target: Long): Entry =
         copy(plans = plans.map { if (it.done == null) it.copy(due = target) else it })
 
-    fun archive() = copy(hidden = true, plans = emptyList(), draft = null)
+    fun archive() = copy(hidden = true, plans = emptyList(), draft = null, privateRecall = null)
 }
 
 @Serializable
@@ -370,6 +395,7 @@ data class Shelf(
     val growth: Growth = Growth(),
     val degrees: List<DegreeProfile> = emptyList(),
     val volumes: List<Volume> = emptyList(),
+    val workbook: Workbook = Workbook(),
 ) {
     fun entry(id: String) = items.firstOrNull { it.id == id }
 

@@ -111,7 +111,7 @@ fun PairTransfer(vm: StudyModel, e: Entry, r: Route, enabled: Boolean) {
                                     check(
                                         Dialogue.suggestion(
                                             old,
-                                            vm.store.shelf.value.profile.enabled,
+                                            vm.tutorProfile(vm.store.shelf.value.profile).enabled,
                                             r.opt,
                                         ) == suggestion,
                                     )

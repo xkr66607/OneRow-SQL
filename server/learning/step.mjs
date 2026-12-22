@@ -5,7 +5,47 @@ function drawNumber(lo, hi) {
   return lo + Math.floor(Math.random() * (hi - lo))
 }
 
+import { missingAmount } from './evidence.mjs'
+
+// Recognise a single indexed accumulation, never run or infer the value of user code.
+const cLoop =
+  /\bfor\s*\(\s*(?:int\s+)?([a-zA-Z_]\w{0,31})\s*=\s*(\d{1,3})\s*;\s*\1\s*<\s*(\d{1,3})\s*;\s*(?:\+\+\s*\1|\1\s*\+\+)\s*\)\s*\{?\s*[a-zA-Z_]\w{0,31}\s*\+=\s*[a-zA-Z_]\w{0,31}\s*\[\s*\1\s*\]\s*;/
+const pythonLoop =
+  /\bfor\s+([a-zA-Z_]\w{0,31})\s+in\s+range\s*\(\s*(?:(\d{1,3})\s*,\s*)?(\d{1,3})\s*\)\s*:\s*[a-zA-Z_]\w{0,31}\s*\+=\s*[a-zA-Z_]\w{0,31}\s*\[\s*\1\s*\](?!\s*[-+*/%.\[])/
+function indexedLoop(evidence, prompt) {
+  if (
+    !/程序|循环|跟踪|数组|下标|索引|越界|旧值|赋值|覆盖|替换|累加|清空|重置|只保留|清零|for\s*[( ]|\+=|range\s*\(/i.test(
+      prompt,
+    )
+  )
+    return false
+  const match = cLoop.exec(evidence) || pythonLoop.exec(evidence)
+  return !!match && Number(match[2] || 0) < Number(match[3])
+}
+export function loopFocus(task) {
+  if (
+    task.mode !== 'diagnose' ||
+    !indexedLoop(
+      task.sources
+        .map((s) => s.text)
+        .join(' ')
+        .normalize('NFKC'),
+      task.question + ' ' + task.attempt,
+    )
+  )
+    return ''
+  if (/覆盖|替换|赋值|重置|只剩|只保留|清空|清零|丢掉|丢了|舍弃|初始值|旧值/.test(task.attempt))
+    return 'update'
+  if (/下标|索引|越界|第[一1](?:个|项|次|周|天|件)|[1一]\s*开始/.test(task.attempt)) return 'index'
+  return ''
+}
 const hints = {
+  loop: [
+    '把下标和累计值分两列',
+    '先只走第一轮。循环变量指向哪个元素，更新前累计量是多少？',
+    '每一轮写下下标、读到的元素、更新前和更新后的值，再移动下标。',
+    '这里的 += 表示用原有数值加上读到的元素，再保存新值。初值也参与计算。下标从循环指定的起点走到上界之前，仍要核对每次访问是否在数组范围内。',
+  ],
   integral: [
     '先分清两种面积',
     '先找横轴的位置。给下方的那一块记数时，几何面积和定积分分别该用什么符号？',
@@ -15,7 +55,7 @@ const hints = {
   travel: [
     '区分位移和路程',
     '先画一条数轴。你记下的是终点相对起点的位置，还是每一段走了多远？',
-    '标出起点、转向点和终点。返回时，哪个量要改变符号？',
+    '先标出起点和正方向。终点在哪一侧？若还不知道，单凭步数能判断吗？',
     '沿一维直线，位移是终点坐标减起点坐标。路程要把每段走过的长度相加。',
   ],
   share: [
@@ -28,6 +68,16 @@ const hints = {
 
 // Only respond to words actually written by the learner. Do not assign a misconception.
 const firstSteps = [
+  [
+    'loop',
+    /覆盖|替换|赋值|重置|只剩|只保留|清空|清零|丢掉|丢了|舍弃|初始值|旧值/,
+    '把第一次更新前的值换成另一个数。读到的元素不变，这次更新的结果会跟着变吗？',
+  ],
+  [
+    'loop',
+    /下标|索引|越界|第[一1](?:个|项|次|周|天|件)|[1一]\s*开始/,
+    '先别按第几项来猜下标。第一次进入循环体时，方括号里的变量取值由哪一步决定？',
+  ],
   [
     'integral',
     /绝对值|绝对号|取正|去掉负号|变成正|变为正|变成了正|负变正|abs\s*\(|[|｜][^|｜\n]{1,40}[|｜]/iu,
@@ -70,6 +120,8 @@ export function concept(task) {
     .join(' ')
     .normalize('NFKC')
   const prompt = task.question + ' ' + task.attempt
+  if (missingAmount(task)) return null
+  if (indexedLoop(evidence, prompt)) return 'loop'
   if (
     /位移|速度积分|路程|运动方向/.test(evidence) &&
     /位移|来回|折返|路程|速度|变向/.test(prompt) &&
@@ -91,23 +143,69 @@ export function concept(task) {
   return null
 }
 const concepts = {
+  loop: '请学生跟踪第一次循环实际读取的位置或更新前的值。从他们的尝试里挑其中一个。只用中文文字，不写代码、运算符、数字或下标值。不要泛问有什么依据、哪行代码。',
   integral:
-    '几何面积非负，定积分对横轴下方按负号累计。请追问 attempt 里特定的做法是否保留上下两部分的符号。提到绝对值时针对绝对值提问，提到相加时针对相加方式提问。',
+    '只追问学生如何处理横轴两侧区域的符号差异。提及绝对值时问取绝对值的时机，提及相加时问相加前如何标记。不要告诉学生具体符号、正负规则或两块能否抵消，即使原句给出了答案。',
   travel:
-    '提问的关键词是方向和正负号。可以问“返程的方向和去程相比有什么变化？”请结合学生写的动作。',
-  share:
-    '先核对总人数和统计范围。人数与占比的变化方向不一定相同，不知道分母时不猜数。围绕分母或总人数提出一个问句。不要问月份。',
+    '用学生明确给出的动作提问。若没有明确往返，不得假定有去程、回程、掉头或终点在原处，只问所选正方向与终点相对起点的位置。禁止在问句中说方向相反、相同或告诉学生某段取何符号。',
+  share: '只追问如何找到并对齐两次的分母、总人数或统计范围。别提示变化趋势，不猜数据，不问月份。',
 }
 export function hintSpec(task) {
   const type = concept(task)
   if (!type) return ''
   return [
     '本题由程序另行生成换题及参考。next 和 reference 必须是空字符串。',
-    '学生尝试可能有误，不能当作事实。answer 只写一个中文问句，以问号结尾。提取 attempt 的一个具体动作，追问需要核对的条件。不要先给陈述句、计算式、数值、结论或定义，不回答原题。不要虚构条件。引用编号只放 citations 里。',
+    '学生尝试可能有误，不能当作事实。answer 只写一个中文问句，以问号结尾。提取 attempt 的一个具体动作，追问需要核对的条件。不要先给陈述句、计算式、数值、结论或定义，不回答原题。不要虚构条件，不要讲明关键步骤再问。直接问做法，使用“你会怎样……”“请先比较……”，避免责备。引用编号只放 citations 里。',
     '教学注意点（不作原文引用）' + concepts[type],
+    loopFocus(task) === 'update'
+      ? '只问换掉原有的值会怎样，不要索引提示。'
+      : loopFocus(task) === 'index'
+        ? '只问第一次访问的下标怎么从循环初值确定，不要追问总和。'
+        : '',
   ].join('')
 }
-export function computedQuestion(type, draw = drawNumber) {
+export function transferFor(topic, sources) {
+  // Do not require calculus to resolve a question about a one-dimensional path.
+  const hasIntegral = sources.some(({ text }) =>
+    /速度积分|(?<!不)定积分|∫|对速度.{0,5}积分/u.test(text),
+  )
+  return computedQuestion(topic, drawNumber, hasIntegral)
+}
+
+export function computedQuestion(type, draw = drawNumber, hasIntegral = true) {
+  if (type === 'loop') {
+    const a = draw(1, 5),
+      b = draw(2, 37)
+    const tray = [9, 4, 7, 3, 8, 5]
+    const first = b + tray[a]
+    return {
+      calculation: { kind: 'loop', a, b },
+      next:
+        '六个托盘的件数为 [9, 4, 7, 3, 8, 5]，下标从 0 开始。已有 ' +
+        b +
+        ' 件，从下标 ' +
+        a +
+        ' 开始逐盘往后累加，每轮读一盘。第二轮读取的下标是多少？这轮结束时共有几件？',
+      reference:
+        '第一轮读下标 ' +
+        a +
+        '，共有 ' +
+        b +
+        ' + ' +
+        tray[a] +
+        ' = ' +
+        first +
+        ' 件。第二轮读下标 ' +
+        (a + 1) +
+        '，共有 ' +
+        first +
+        ' + ' +
+        tray[a + 1] +
+        ' = ' +
+        (first + tray[a + 1]) +
+        ' 件。',
+    }
+  }
   if (type === 'share') {
     // In one branch the denominator grows faster. In the other the share rises too.
     const a = 8 * draw(3, 10)
@@ -146,7 +244,7 @@ export function computedQuestion(type, draw = drawNumber) {
   let b = draw(1, 10)
   if (a === b) b += 1
   // Move between a graph and a path. The two measures diverge even without full cancellation.
-  if (type === 'integral')
+  if (type === 'integral' || !hasIntegral)
     return {
       calculation: { kind: 'motion', a, b },
       next:

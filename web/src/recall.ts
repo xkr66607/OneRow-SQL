@@ -7,6 +7,7 @@ import {
   type Permission,
   day,
 } from './model.ts'
+import { retainPrivate } from './private-cues.ts'
 import { locator } from './edition.ts'
 import { shifted } from './film.ts'
 
@@ -52,6 +53,7 @@ export function grant(e: Entry, k: SourceField, ids: number[], at = Date.now()):
 }
 // A restore cannot create a new grant. Editing the selected note revokes the entire grant.
 export function retire(old: Entry | undefined, e: Entry) {
+  if (e.privateRecall && !retainPrivate(old, e)) e = { ...e, privateRecall: undefined }
   const p = e.permit
   if (!p) return e
   if (
@@ -65,6 +67,7 @@ export function retire(old: Entry | undefined, e: Entry) {
     e.text !== old.text ||
     e.note !== old.note ||
     old.course !== e.course ||
+    JSON.stringify(old.courseLinks ?? []) !== JSON.stringify(e.courseLinks ?? []) ||
     old.prompt !== e.prompt
   )
     return { ...e, permit: undefined }
@@ -167,6 +170,7 @@ export function entryHits(e: Entry, target: ReturnType<typeof terms>, mirror: bo
   const title = [
     e.prompt,
     e.course,
+    ...(e.courseLinks ?? []),
     e.sourceName,
     media?.name,
     e.lecture?.speaker,
@@ -231,18 +235,17 @@ export function searchAll(lib: Library, q: string, mirror = false, filter = wide
     at >= filter.from &&
     at < filter.until
   for (const e of lib.entries) {
+    const type =
+      e.media?.kind === 'audio'
+        ? '录音'
+        : e.media?.kind === 'image'
+          ? '图片'
+          : e.media?.kind === 'pdf'
+            ? 'PDF'
+            : '文字'
     if (
-      accept(
-        e.media?.kind === 'audio'
-          ? '录音'
-          : e.media?.kind === 'image'
-            ? '图片'
-            : e.media?.kind === 'pdf'
-              ? 'PDF'
-              : '文字',
-        e.created,
-        e.course,
-      )
+      accept(type, e.created, e.course) ||
+      (!mirror && e.courseLinks?.some((name) => accept(type, e.created, name)))
     )
       results.push(...entryHits(e, target, mirror))
   }

@@ -44,6 +44,7 @@ with scenario("applied") as app:
         print("return", n, round(loc["y"]), round(lim["y"]), flush=True)
 
     p.locator(".project-options button").filter(has_text="对照原句").click()
+    hit("补充研究信息")
     field("想弄清的问题").fill("光照对落叶有影响吗")
     for i in range(3):
         field("上游来源").fill("实验基地" + str(i))
@@ -54,6 +55,7 @@ with scenario("applied") as app:
         if i == 0:
             field("尚未解决的问题").fill("补测暗区")
             check_return(1, "园内夜间照明时落叶更晚0", "补测暗区")
+            hit("补充研究信息")
     hit("材料 2")
     field("尚未解决的问题").fill("补测暗区并记录气温")
     field("尚未解决的问题").evaluate("t=>t.setSelectionRange(3,5)")
@@ -69,6 +71,7 @@ with scenario("applied") as app:
     )
     goto("projects")
     p.locator(".project-options button").filter(has_text="对照原句").click()
+    hit("补充研究信息")
     field("想弄清的问题").fill("实验室能对外开放了吗？")
     hit("导入两篇原文")
     field("材料甲标题").fill("园区新闻")

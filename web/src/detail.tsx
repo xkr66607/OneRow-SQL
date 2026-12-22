@@ -1,5 +1,8 @@
 import { Timeline } from './timeline.tsx'
-import { useState, useEffect } from 'react'
+import { AnswerRecord } from './answer-record.tsx'
+import { useState, useEffect, useRef } from 'react'
+import { relayOpen, relayPage } from './paper-relay.ts'
+import { RelayDesk, useRelayNote } from './paper-relay-view.tsx'
 import {
   ArrowRight,
   CalendarDays,
@@ -15,8 +18,11 @@ import {
 } from 'lucide-react'
 import { spanLabel, type GuidePin, putFilm } from './film.ts'
 import { Original } from './media.tsx'
+import { RelatedCourses } from './picture-recall.tsx'
+import { VideoOrigin } from './class-video-origin.tsx'
 import { lookup } from './studio.ts'
-import { MethodPicker } from './method-links.tsx'
+import { descendants, parentIds, usableSources } from './lineage.ts'
+import { MethodPicker, PassageActions } from './method-links.tsx'
 import { Match } from './campus.tsx'
 import { Coach, TransferForm, ChatReview } from './coach.tsx'
 import { Banner, Input, Modal, Plan, Title, errorText, useApp } from './ui.tsx'
@@ -137,11 +143,14 @@ function ClipBack({ pin }: { pin: GuidePin }) {
     <small>原片记录已移除。这里只保留当时的摘录。</small>
   )
 }
+import { MemoryAtSource } from './companion-panel.tsx'
 export default function Detail({ entry: e }: { entry: Entry }) {
   const { lib, go, save, edit, notice } = useApp()
   const [modal, show] = useState(''),
     [note, write] = useState(e.note),
     [text, source] = useState(e.text)
+  const noteField = useRef<HTMLTextAreaElement>(null)
+  const relay = useRelayNote(e, note, write)
   const [reveal, setReveal] = useState(false),
     [tip, showTip] = useState(false)
   const close = () => show('')
@@ -244,6 +253,7 @@ export default function Detail({ entry: e }: { entry: Entry }) {
               )}
             </div>
             <h2 className="question">{e.prompt}</h2>
+            <RelatedCourses entry={e} key={e.id} />
             {active && (
               <button className="guide-door" onClick={() => go('guide/' + e.id)}>
                 <Sparkles />
@@ -304,6 +314,9 @@ export default function Detail({ entry: e }: { entry: Entry }) {
             ) : (
               <>
                 {e.lecture && active && <Timeline key={e.id} e={e} />}
+                {active && e.sourceName.startsWith('课堂视频 · ') && (
+                  <VideoOrigin key={e.id} entry={e.id} />
+                )}
                 {e.film && <ClipBack pin={e.film} />}
                 {e.media && <Original m={e.media} entry={active ? e : undefined} />}
                 {active &&
@@ -329,6 +342,13 @@ export default function Detail({ entry: e }: { entry: Entry }) {
                       )}
                     </blockquote>
                   ))}
+                {active && e.text && (
+                  <PassageActions
+                    entry={e}
+                    segment={Math.max(focused, 0)}
+                    before={async () => !relay.conflict && (note === e.note || (await edit(e, (x) => ({ ...x, note }))))}
+                  />
+                )}
                 {!e.media && !e.text && <p>这条疑问还没有原材料。可以补上原文，方便以后找回。</p>}
                 {!e.media && !e.film && e.text && <small>本条保存了文字，没有可回跳的原图。</small>}
                 {e.kind !== 'cloze' && (
@@ -355,12 +375,18 @@ export default function Detail({ entry: e }: { entry: Entry }) {
               <h2>我的笔记</h2>
               <MethodPicker
                 entry={e}
-                before={async () => note === e.note || (await edit(e, (x) => ({ ...x, note })))}
+                before={async () => !relay.conflict && (note === e.note || (await edit(e, (x) => ({ ...x, note }))))}
               />
             </div>
+            {relayOpen(e) && !lib.blocked.includes(e.id) && (
+              <RelayDesk key={e.id + '/' + e.version} entry={e} note={note} write={write}
+                focus={() => noteField.current?.focus()} />
+            )}
+            {relay.control}
             <textarea
+              ref={noteField}
               placeholder="把这一处用自己的话说清楚…"
-              maxLength={30000}
+              maxLength={relayPage(e) ? 8000 : 30000}
               aria-label="我的笔记"
               rows={4}
               value={note}
@@ -368,13 +394,14 @@ export default function Detail({ entry: e }: { entry: Entry }) {
             />
             <button
               className="soft"
-              disabled={note === e.note}
+              disabled={note === e.note || relay.conflict}
               onClick={async () => {
                 if (await edit(e, (x) => ({ ...x, note }))) notice('笔记已保存')
               }}
             >
               保存笔记
             </button>
+            <MemoryAtSource entry={e} dirty={e.note !== note} />
           </section>
           {e.phone && (
             <section className="sheet stack">
@@ -402,7 +429,9 @@ export default function Detail({ entry: e }: { entry: Entry }) {
                   </summary>
                   <div className="stack">
                     <small>
-                      {c.provider === '网关规则换题' ? c.provider : '模型生成 · ' + c.provider}
+                      {c.provider.startsWith('网关规则') || c.provider.startsWith('本机出题')
+                        ? c.provider
+                        : '模型生成 · ' + c.provider}
                     </small>
                     <ChatReview entry={e} chat={c} />
                   </div>
@@ -494,6 +523,8 @@ export default function Detail({ entry: e }: { entry: Entry }) {
                 <p>{a.prompt}</p>
                 <p>{a.response}</p>
                 {a.why && <p>理由 · {a.why}</p>}
+                <AnswerRecord entry={e} answer={a} />
+                {a.variation && a.reference && <p>当时的换题参考 · {a.reference}</p>}
                 <p>
                   {a.changed ? '更正后 · ' : ''}
                   {resultLabel[a.verdict]}
@@ -570,11 +601,29 @@ export default function Detail({ entry: e }: { entry: Entry }) {
           <button
             className="outline"
             onClick={async () => {
+              if (e.local) {
+                const parent = parentIds(e)
+                const owners = usableSources(lib.entries)
+                if ([...parent].some((id) => !owners.has(id))) {
+                  notice('上游资料仍受限或待核对，请先处理原件。')
+                  return
+                }
+                if (
+                  (parent.size || descendants(lib.entries, e.id).size) &&
+                  !confirm(
+                    '解除这条资料的本机限制？之后可用于引用或同步，发送给模型仍须逐次确认。其他受保护的副本需单独解除。',
+                  )
+                )
+                  return
+              }
               if (await edit(e, (x) => ({ ...x, local: !x.local }))) close()
             }}
           >
             {e.local ? '允许按次确认 AI 发送' : '设为仅本机，禁止发送给 AI'}
           </button>
+          {(parentIds(e).size > 0 || descendants(lib.entries, e.id).size > 0) && (
+            <small>限制原件时，关联副本也会限制在本机。以后需逐份确认解除。</small>
+          )}
           {e.chat.length > 0 && (
             <small>
               设为仅本机后，问答历史会隐藏并保留在本机。再次允许后可查看历史，发送仍需逐次确认。

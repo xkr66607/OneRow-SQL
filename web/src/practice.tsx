@@ -2,6 +2,7 @@ import { useState, useRef, useEffect } from 'react'
 import { Lightbulb, Check, Clock3, Eye, ArrowRight, CalendarDays, RotateCcw } from 'lucide-react'
 import {
   aidLabel,
+  newId,
   begin,
   hasSecond,
   hint,
@@ -14,10 +15,14 @@ import {
   type Draft,
   type Mark,
 } from './model.ts'
-import { Banner, Input, Modal, Plan, Title, useApp, usePrevent } from './ui.tsx'
+import { Banner, Input, Modal, Plan, Title, errorText, useApp, usePrevent } from './ui.tsx'
 import { Original } from './media.tsx'
+import { AnswerCapture } from './answer-capture.tsx'
+import { AnswerRecord, MistakeEditor } from './answer-record.tsx'
+import { inheritHelp, photoKey, readyToSend } from './answer-evidence.ts'
 export default function Practice({ entry: e }: { entry: Entry }) {
-  const { edit, go, block, notice } = useApp()
+  const { edit, save, go, block, notice } = useApp()
+  const [pending, setPending] = useState(false)
   const [d, set] = useState<Draft>(() => e.draft ?? begin(e))
   const [finished, finish] = useState(''),
     [evidence, explain] = useState(false),
@@ -34,7 +39,7 @@ export default function Practice({ entry: e }: { entry: Entry }) {
   const timer = useRef(0)
   const revision = useRef(0)
   const [writing, setWriting] = useState(false)
-  usePrevent(!finished && dirty ? '答卷还未保存。确认离开？' : '')
+  usePrevent(!finished && (dirty || pending) ? '答卷或附图、口述草稿尚未保存。确认离开？' : '')
   function update(next: Draft) {
     revision.current++
     set(next)
@@ -46,7 +51,7 @@ export default function Practice({ entry: e }: { entry: Entry }) {
     // Typing while IndexedDB is committing must not mark a newer draft as saved.
     const snapshot = revision.current
     setWriting(true)
-    const ok = await edit(e, (x) => ({ ...x, draft: d }))
+    const ok = await edit(e, (x) => ({ ...x, draft: inheritHelp(x, d) }))
     setWriting(false)
     if (revision.current !== snapshot) return false
     if (ok) {
@@ -62,18 +67,72 @@ export default function Practice({ entry: e }: { entry: Entry }) {
     }, 800)
     return () => window.clearTimeout(timer.current)
   }, [d, finished, busy, e.updated])
-  async function send() {
-    if (!d.response.trim() || busy) return
+  // An immediately closed tab must not turn a viewed hint into an unassisted attempt.
+  async function assist(level: 'hint' | 'read') {
+    if (writing || busy || finished || pending) return
     window.clearTimeout(timer.current)
     wait(true)
-    const saved = submit(e, d)
-    if (await edit(e, () => saved)) {
-      block('')
-      change(false)
-      finish(saved.attempts.at(-1)!.id)
-      window.scrollTo(0, 0)
+    const next = withHelp(inheritHelp(e, d), level)
+    const snapshot = ++revision.current
+    const ok = await edit(e, (x) => ({ ...x, draft: next }))
+    if (ok) {
+      if (revision.current === snapshot) {
+        set(next)
+        change(false)
+        auto('草稿已存到本机')
+      } else {
+        set((current) => ({ ...current, help: next.help, initialAnswer: next.initialAnswer }))
+      }
+      if (level === 'hint') reveal(true)
+      else explain(true)
+      show('')
     }
     wait(false)
+  }
+  async function attach(picture: Blob | null, response: string) {
+    if (writing || busy || finished) return false
+    window.clearTimeout(timer.current)
+    wait(true)
+    const artwork = picture ? newId() : undefined
+    const next = { ...inheritHelp(e, d), response, artwork, detached: undefined }
+    const snapshot = ++revision.current
+    const ok = await save((s) => {
+      const item = s.entries.find((row) => row.id === e.id)
+      if (!item || item.version !== e.version || item.updated !== e.updated ||
+          item.archived || item.verify || item.attempts.at(-1)?.dispute)
+        throw Error('资料已变化，请回到疑问核对。')
+      const changed = { ...item, draft: next, updated: Math.max(Date.now(), item.updated + 1) }
+      return { ...s, entries: [changed, ...s.entries.filter((x) => x.id !== e.id)], resume: e.id }
+    }, picture && artwork ? new Map([[photoKey(artwork), picture]]) : undefined)
+    if (ok) {
+      if (revision.current === snapshot) {
+        set(next)
+        change(false)
+        auto('草稿已存到本机')
+      } else {
+        set((current) => ({ ...current, artwork, detached: undefined }))
+      }
+    }
+    wait(false)
+    return ok
+  }
+  async function send() {
+    if (!readyToSend(e, d) || busy || writing || pending) return
+    window.clearTimeout(timer.current)
+    wait(true)
+    try {
+      const saved = submit(e, d)
+      if (await edit(e, () => saved)) {
+        block('')
+        change(false)
+        finish(saved.attempts.at(-1)!.id)
+        window.scrollTo(0, 0)
+      }
+    } catch (err) {
+      notice(errorText(err))
+    } finally {
+      wait(false)
+    }
   }
   if (result) {
     const cloze =
@@ -168,7 +227,7 @@ export default function Practice({ entry: e }: { entry: Entry }) {
           ) : (
             <>
               <h3>我的作答</h3>
-              <p className="prose">{result.response}</p>
+              <p className="prose">{result.response || (result.artwork ? "手写解答见附图。" : "这次未填写文字。")}</p>
             </>
           )}
           {result.why && <p>理由 · {result.why}</p>}
@@ -177,6 +236,11 @@ export default function Practice({ entry: e }: { entry: Entry }) {
               <h3>{result.reference ? '参考思路' : '材料原文'}</h3>
               <blockquote>{reference}</blockquote>
             </>
+          )}
+          <AnswerRecord entry={e} answer={result} current />
+          {result.dispute && <p>我的异议 · {result.dispute}</p>}
+          {!result.dispute && (result.verdict === 'retry' || result.self === 'retry' || result.mistake) && (
+            <MistakeEditor entry={e} answer={result} />
           )}
           {canTry &&
             (status === 'match' ? (
@@ -206,7 +270,7 @@ export default function Practice({ entry: e }: { entry: Entry }) {
             <p>
               {result.verdict === 'open'
                 ? '开放问题由本人对照原文自评，系统不推断成绩。'
-                : '本机按原词比对，只忽略首尾空格。'}
+                : '本机只比较答案框与原词，忽略首尾空格。理由和附图未自动判分。'}
               {result.help === 'none' ? '未在此次作答中使用帮助。' : '已保留帮助情况。'}
             </p>
           </details>
@@ -312,7 +376,7 @@ export default function Practice({ entry: e }: { entry: Entry }) {
         {e.kind === 'cover' && e.media && !d.variation && (
           <Original m={e.media} covered={!evidence} />
         )}
-        {hasSecond(e) && !e.draft && !dirty && !showHint && !evidence && (
+        {hasSecond(e) && !pending && !busy && !e.draft && !dirty && !showHint && !evidence && (
           <button className="link" onClick={() => set(begin(e, !d.variation))}>
             <RotateCcw />
             {d.variation ? '本次重做原题' : '改做换题'}
@@ -320,6 +384,7 @@ export default function Practice({ entry: e }: { entry: Entry }) {
         )}
         <Input
           label="我的答案"
+          max={2000}
           value={d.response}
           set={(response) => update({ ...d, response })}
           multi={3}
@@ -333,18 +398,18 @@ export default function Practice({ entry: e }: { entry: Entry }) {
           multi={2}
           placeholder="记录依据，方便以后找回自己的思路"
         />
+        <AnswerCapture key={d.opened} entry={e} draft={d} update={update} attach={attach}
+          disabled={busy || writing} setPending={setPending} />
         <div className="row wrap">
           <button
             className="textbutton"
-            onClick={() => {
-              update(withHelp(d, 'hint'))
-              reveal(true)
-            }}
+            disabled={pending || busy || writing}
+            onClick={() => assist('hint')}
           >
             <Lightbulb />
             提示一步
           </button>
-          <button className="textbutton" onClick={() => show('help')}>
+          <button className="textbutton" disabled={pending || busy} onClick={() => show('help')}>
             <Eye />
             {d.variation ? '查看参考思路' : '对照原文'}
           </button>
@@ -364,7 +429,7 @@ export default function Practice({ entry: e }: { entry: Entry }) {
         <div className="row wrap">
           <button
             className="primary"
-            disabled={!d.response.trim() || busy || writing}
+            disabled={!readyToSend(e, d) || pending || busy || writing}
             onClick={send}
           >
             <Check />
@@ -372,7 +437,7 @@ export default function Practice({ entry: e }: { entry: Entry }) {
           </button>
           <button
             className="outline"
-            disabled={busy || writing}
+            disabled={pending || busy || writing}
             onClick={async () => {
               wait(true)
               if (await saveDraft()) {
@@ -385,7 +450,7 @@ export default function Practice({ entry: e }: { entry: Entry }) {
             <Clock3 />
             稍后继续
           </button>
-          <small>{autosave}</small>
+          <small>{pending ? '请先确认或放弃这次口述或附图。' : autosave}</small>
         </div>
       </section>
       {modal === 'help' && (
@@ -394,11 +459,8 @@ export default function Practice({ entry: e }: { entry: Entry }) {
           <div className="row">
             <button
               className="primary"
-              onClick={() => {
-                update(withHelp(d, 'read'))
-                explain(true)
-                show('')
-              }}
+              disabled={pending || busy || writing}
+              onClick={() => assist('read')}
             >
               查看
             </button>

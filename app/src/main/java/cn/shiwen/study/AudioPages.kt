@@ -54,6 +54,10 @@ fun NowRecording(vm: StudyModel, mic: Mic) {
 fun Live(vm: StudyModel, s: Shelf, r: Route) {
     val ctx = LocalContext.current
     val mic by LectureService.state.collectAsStateWithLifecycle()
+    if (!mic.busy && r.opt.startsWith("video")) {
+        VideoPage(vm, s, r)
+        return
+    }
     var title by rememberSaveable { mutableStateOf("") }
     var permission by rememberSaveable { mutableStateOf(false) }
     var background by rememberSaveable { mutableStateOf(false) }
@@ -73,6 +77,7 @@ fun Live(vm: StudyModel, s: Shelf, r: Route) {
                     ctx,
                     title.trim().ifBlank { formatTime(now(), "M月d日") + " 课堂" },
                     background,
+                    vm.store,
                 )
         }
             .onFailure { error = "无法录制。仍可记下文字问题。" }
@@ -100,7 +105,7 @@ fun Live(vm: StudyModel, s: Shelf, r: Route) {
     }
     FlowPage(
         vm,
-        "课堂录音",
+        if (mic.busy) "课堂录音" else "录课堂",
         footer = {
             Foot {
                 if (!mic.busy)
@@ -187,8 +192,10 @@ fun Live(vm: StudyModel, s: Shelf, r: Route) {
             Notice(error.ifBlank { mic.problem }, tone = Sand)
         if (!mic.busy) {
             Head("把疑问留在原话旁边")
-            Caption("录音和识别都在手机上完成。你可以只记下有疑问的时间点，课后再听。")
             Field(title, { title = it }, "课程名称 · 选填", "例如 经济学导论", max = 60)
+            VideoEntrances(vm, title)
+            Label("只录音")
+            Caption("录音和识别都在手机上完成。你可以只记下有疑问的时间点，课后再听。")
             Panel {
                 Toggle("已确认允许录制", permission, "先确认老师、参与者和场所的要求，录制时请避开无关的私人对话。") { permission = it }
                 Separation()
@@ -295,11 +302,11 @@ fun Live(vm: StudyModel, s: Shelf, r: Route) {
 private fun absWave(i: Int, ms: Long) = kotlin.math.abs(sin(i * .63f + (ms % 2000) / 450f))
 
 @Composable
-fun Player(vm: StudyModel, l: Lecture, range: Clip, label: String = "试听片段") {
+fun Player(vm: StudyModel, l: Lecture, range: Clip, label: String = "试听片段", slow: Boolean = false) {
     var job by remember { mutableStateOf<Job?>(null) }
     var pos by remember(range) { mutableLongStateOf(range.start) }
     val scope = rememberCoroutineScope()
-    DisposableEffect(range) { onDispose { job?.cancel() } }
+    DisposableEffect(l.id, range, slow) { onDispose { job?.cancel() } }
     LifecycleEventEffect(Lifecycle.Event.ON_STOP) { job?.cancel() }
     Row(
         Modifier.fillMaxWidth(),
@@ -316,7 +323,7 @@ fun Player(vm: StudyModel, l: Lecture, range: Clip, label: String = "试听片�
             else if (range.length > 0) {
                 job = scope.launch {
                     try {
-                        playClip(vm.store.db, l.id, range) { pos = it }
+                        playClip(vm.store.db, l.id, range, slow) { pos = it }
                     } catch (_: CancellationException) {} catch (_: Exception) {
                         vm.notice("这段音频无法播放，请核对已保存的时长。")
                     } finally {

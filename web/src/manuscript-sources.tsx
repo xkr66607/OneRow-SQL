@@ -1,3 +1,5 @@
+import { reviewDiscussions } from './studio.tsx'
+import { PaperStatus } from './paper-status-page.tsx'
 import { useMemo, useState } from 'react'
 import { useApp, Banner, Input, Modal } from './ui.tsx'
 import type { Project, Round } from './studio.ts'
@@ -174,8 +176,8 @@ function SourceForm({ page, r, stop }: { page: PageData; r: Round; stop: () => v
           : {}),
       })
     ) {
-      notice('已保存题录。引用过旧记录的段落会提示重核。')
       stop()
+      notice('已保存题录。引用过旧记录的段落会提示重核。' + (await reviewDiscussions()))
     }
     busy(false)
   }
@@ -226,8 +228,8 @@ function SourceForm({ page, r, stop }: { page: PageData; r: Round; stop: () => v
             )
               return
             if (await edit(e, (old) => ({ ...old, archived: true }))) {
-              notice('已归档原件，引用关系已重核')
               stop()
+              notice('已归档原件，引用关系已重核。' + (await reviewDiscussions()))
             }
           }}
         >
@@ -270,6 +272,7 @@ export function ResearchShelf({ page }: { page: PageData }) {
           去原文圈句
         </button>
       </div>
+      <PaperStatus page={page} />
       {!items.length ? (
         <p>从对读页导入自己的文章，圈选原句，再来按作者、样本和方法比较。</p>
       ) : (

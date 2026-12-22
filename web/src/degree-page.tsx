@@ -11,8 +11,12 @@ import {
 import { Title, Banner, Modal, Input, download, useApp, usePrevent } from './ui.tsx'
 import {
   type Degree,
+  type DegreeProof,
+  joinedProofs,
+  retainedProofs,
   type Offering,
   alternative,
+  carryGrades,
   clearDegree,
   common,
   keepDegree,
@@ -21,6 +25,8 @@ import {
   rank,
   startDegree,
 } from './degree.ts'
+import { DegreePdf } from './degree-pdf.tsx'
+import { DegreeChooser } from './degree-chooser.tsx'
 import './degree.css'
 
 const sheets = [
@@ -34,8 +40,8 @@ const sheets = [
   [
     'offers',
     '学期开课',
-    'S1,统计学,3,必修,张老师,周一08:00-09:40单,本部,M1,报告,开课表3页,可选,抽样+编程',
-    '代码，课程，学分，类别，教师，时段，校区，先修代码，考核，依据，开放状态，章节（选填）',
+    'S1,统计学,3,必修,张老师,周一08:00-09:40单,本部,M1,报告,开课表3页,可选,抽样+编程,甲班 B102',
+    '代码，课程，学分，类别，教师，时段，校区，先修代码，考核，依据，开放状态，章节（选填），班号及地点（选填）',
   ],
 ] as const
 type Sheet = (typeof sheets)[number][0]
@@ -59,7 +65,7 @@ function SubjectSelect({
       <select aria-label={title} value={current} onChange={(e) => change(e.target.value)}>
         {items.map((x) => (
           <option key={x.id} value={x.id}>
-            {x.label} · {x.teacher} · {x.code}
+            {x.label} · {x.teacher} {x.section} · {x.code}
           </option>
         ))}
       </select>
@@ -68,9 +74,19 @@ function SubjectSelect({
 }
 function DegreeForm({ v, close, fork = false }: { v: Degree; close: () => void; fork?: boolean }) {
   const { save, notice, block, go } = useApp()
+  const [origin] = useState(v)
   const [d, write] = useState<Degree>(() =>
     fork
-      ? { ...v, id: crypto.randomUUID(), locked: [], earned: '', offers: '', rules: '', term: '' }
+      ? {
+          ...v,
+          id: crypto.randomUUID(),
+          locked: [],
+          pdf: [],
+          earned: '',
+          offers: '',
+          rules: '',
+          term: '',
+        }
       : v,
   )
   const [tab, choose] = useState<Sheet>('rules'),
@@ -118,8 +134,16 @@ function DegreeForm({ v, close, fork = false }: { v: Degree; close: () => void; 
   async function finish() {
     if (!ok || busy) return
     wait(true)
-    const next = { ...d, locked: d.locked.filter((id) => report.offers.some((x) => x.id === id)) }
-    const good = await save((s) => ({ ...s, degrees: keepDegree(s.degrees, next) }))
+    const next = {
+      ...d,
+      pdf: retainedProofs(origin, d),
+      locked: d.locked.filter((id) => report.offers.some((x) => x.id === id && !x.enrolled)),
+    }
+    const good = await save((s) => {
+      if (fork && s.degrees.list.find((p) => p.id === origin.id)?.updated !== origin.updated)
+        throw Error('原方案已有变更，请重新打开核对。')
+      return { ...s, degrees: keepDegree(s.degrees, next) }
+    })
     if (good) {
       block('')
       notice('已保存个人方案，未向学校提交')
@@ -140,7 +164,27 @@ function DegreeForm({ v, close, fork = false }: { v: Degree; close: () => void; 
     >
       <div className="stack degree-edit">
         {fork && (
-          <Banner>只带入学校和方向信息，不沿用原学分、班次和培养要求。原方案仍可切回。</Banner>
+          <Banner>
+            只带入学校和方向信息，原方案不变。转专业可复制旧成绩，清空旧认定代码，逐项等待学校确认。
+          </Banner>
+        )}
+        {fork && origin.earned.trim() && !d.earned.trim() && (
+          <button
+            className="outline"
+            disabled={busy}
+            onClick={() => {
+              last.current++
+              const old = carryGrades(origin)
+              if (old.length > 30000) {
+                say('带入后成绩超过三万字，请分批核对。')
+                return
+              }
+              set({ earned: old })
+              choose('earned')
+            }}
+          >
+            转专业 · 带入待核成绩
+          </button>
         )}
         <div className="degree-fields">
           {(
@@ -156,6 +200,7 @@ function DegreeForm({ v, close, fork = false }: { v: Degree; close: () => void; 
             <Input key={k} label={label} value={d[k]} set={(s) => set({ [k]: s })} max={120} />
           ))}
         </div>
+        <DegreeChooser d={d} change={set} />
         <div className="seat-tabs">
           {sheets.map(([k, name]) => (
             <button key={k} aria-pressed={k === tab} onClick={() => choose(k)}>
@@ -163,7 +208,9 @@ function DegreeForm({ v, close, fork = false }: { v: Degree; close: () => void; 
             </button>
           ))}
         </div>
-        <p>每行一条，按下列顺序从表格粘贴，或用逗号分列。请勿粘贴姓名和学号。</p>
+        <p>
+          每行一条，按下列顺序从表格粘贴，或用逗号分列。个人方案和成绩文本随加密学习库同步，仅支持同平台恢复。导入文件本身不随方案上传。请先去掉姓名和学号。
+        </p>
         <small>{names}</small>
         <Input
           label={label + '数据'}
@@ -180,8 +227,11 @@ function DegreeForm({ v, close, fork = false }: { v: Degree; close: () => void; 
         )}
         {tab === 'offers' && (
           <small>
-            开放状态填“可选”。无先修填 -，多项用 + 隔开。时段如
-            周二09:00-10:30双，末尾留空表示每周。不清楚的留空待核。
+            开放状态填“可选”。按本人录取单填写“已录取”并附依据，自动占用上课时间，不计已修学分。无先修填
+            -，多项用 + 隔开。
+            <br />
+            例如周一08:00-09:40单[1-16;停3/7]+周日10:00-11:00[3] 表示 1 到 16 周单周上课，第 3、7
+            周停课，第 3 周周日补课。省略周次表示整学期。
           </small>
         )}
         <details>
@@ -226,7 +276,8 @@ function DegreeForm({ v, close, fork = false }: { v: Degree; close: () => void; 
           下载本页空表
         </button>
         <small>
-          支持简单 CSV 和制表符，单元格内不要再用逗号、制表符或换行。每类最多 400 行。以 #
+          编辑届别、校区、学校、专业或学期会清除本方案的原件页码关联，改动原行则只解除相应行的关联。支持简单
+          CSV 和制表符，单元格内不要再用逗号、制表符或换行。每类最多 400 行。以 #
           开头的说明行会被忽略。
         </small>
         {err && <Banner tone="warn">{err}</Banner>}
@@ -321,6 +372,7 @@ function Compare({ d, rows }: { d: Degree; rows: Offering[] }) {
           <article className="scope-note" key={i}>
             <b>
               {x.label} · {x.teacher}
+              {x.section ? ' · ' + x.section : ''}
             </b>
             <p>独有　{(i ? delta.right : delta.left).join('、') || '未列出'}</p>
             <small>
@@ -331,6 +383,58 @@ function Compare({ d, rows }: { d: Degree; rows: Offering[] }) {
       </div>
       <small>仅按本人提供的章节名称匹配。内容深度、实验要求和可否互认，请向学校核实。</small>
     </div>
+  )
+}
+
+function SourceRow({
+  name,
+  row,
+  d,
+  sheet,
+  source,
+  change,
+}: {
+  name: string
+  row: number
+  d: Degree
+  sheet: Sheet
+  source: string
+  change: (p: Partial<Degree>) => Promise<boolean>
+}) {
+  const [open, view] = useState(false)
+  const ref = d.pdf?.find((p) => p.sheet === sheet && p.row === row)
+  const line = d[sheet].split(/\r?\n/)[row - 1] || ''
+  async function set(proof?: DegreeProof) {
+    if (await change({ pdf: joinedProofs(d, sheet, row, proof) })) view(false)
+  }
+  return (
+    <details className="degree-source">
+      <summary>
+        核对{name}第 {row} 行
+      </summary>
+      <p>{line}</p>
+      <small>
+        {ref
+          ? '已记住本人核对的 PDF 第 ' + ref.page + ' 页，每次查看请重选原件。'
+          : '导入原行。请按所填页码或条目对照学校原件。'}
+      </small>
+      <button className="link" onClick={() => view(true)}>
+        打开{name}第 {row} 行 PDF 核对
+      </button>
+      {open && (
+        <DegreePdf
+          key={d.id + '-' + d.updated}
+          title={name + '第 ' + row + ' 行'}
+          line={line}
+          sheet={sheet}
+          row={row}
+          source={source}
+          reference={ref}
+          change={set}
+          close={() => view(false)}
+        />
+      )}
+    </details>
   )
 }
 
@@ -345,11 +449,18 @@ function Audit({ d }: { d: Degree }) {
     [preview, pick] = useState<string[]>([])
   const report = parseDegree(d)
   const rows = rank(d, report)
-  const valid = rows.filter((r) => !r.lock && r.why.length === 0)
+  const valid = rows.filter((r) => !r.lock && !r.x.enrolled && r.why.length === 0)
+  const admitted = rows.filter((r) => r.x.enrolled)
+  const pendingApproval = report.credits.filter((x) => x.form !== '已确认')
+  const [waitingOnly, onlyWaiting] = useState(false)
+  const marks = waitingOnly ? pendingApproval : report.credits
   async function change(patch: Partial<Degree>) {
-    if (pending) return
+    if (pending) return false
     set(true)
-    const ok = await save((s) => ({ ...s, degrees: keepDegree(s.degrees, { ...d, ...patch }) }))
+    const ok = await save((s) => ({
+      ...s,
+      degrees: keepDegree(s.degrees, { ...d, ...patch }),
+    }))
     set(false)
     return ok
   }
@@ -411,13 +522,34 @@ function Audit({ d }: { d: Degree }) {
               <small>
                 要求第 {r.row} 行 · {r.source}
               </small>
+              <SourceRow
+                name="要求"
+                row={r.row}
+                d={d}
+                sheet="rules"
+                source={r.source}
+                change={change}
+              />
             </div>
           ))}
           <h3>
             列入计算 {report.credits.filter((x) => x.accepted).length} 条 · 待核或重复{' '}
             {report.credits.filter((x) => !x.accepted).length} 条
           </h3>
-          {report.credits.slice(0, limit).map((y) => (
+          {(pendingApproval.length > 0 || waitingOnly) && (
+            <label className="check">
+              <input
+                type="checkbox"
+                checked={waitingOnly}
+                onChange={(e) => {
+                  onlyWaiting(e.target.checked)
+                  more(30)
+                }}
+              />
+              只看待校方确认 {pendingApproval.length} 条 · 均未计入
+            </label>
+          )}
+          {marks.slice(0, limit).map((y) => (
             <article className="degree-mark" key={y.row}>
               <small>
                 成绩第 {y.row} 行 · {y.code}
@@ -430,9 +562,17 @@ function Audit({ d }: { d: Degree }) {
                 {y.flags.join(' · ') || '已按本人提供的依据计入'}
               </span>
               <small>{y.source || '缺少依据'}</small>
+              <SourceRow
+                name="成绩"
+                row={y.row}
+                d={d}
+                sheet="earned"
+                source={y.source}
+                change={change}
+              />
             </article>
           ))}
-          {report.credits.length > limit && (
+          {marks.length > limit && (
             <button className="link" onClick={() => more(limit + 30)}>
               再看 30 条
             </button>
@@ -453,17 +593,25 @@ function Audit({ d }: { d: Degree }) {
               重新排序
             </button>
           </div>
-          <p>同一课程的不同班次分开比较。固定后先保留，再按冲突、兴趣和待补学分排列。</p>
+          <p>
+            按本人录取记录占用 {admitted.length}{' '}
+            门。固定只表示拟选，试排按冲突、兴趣和待补学分排列。
+          </p>
+          {d.focus !== search && <small>先重新排序，应用新兴趣。</small>}
           <div className="spread">
             <label className="check">
               <input type="checkbox" checked={fixed} onChange={(e) => only(e.target.checked)} />
               仅看固定 {d.locked.length} 门
             </label>
-            <button className="primary" disabled={!rows.length || pending} onClick={plan}>
+            <button
+              className="primary"
+              disabled={!rows.length || pending || d.focus !== search}
+              onClick={plan}
+            >
               试排组合
             </button>
           </div>
-          {!valid.length && rows.some((v) => !v.lock) && (
+          {!valid.length && rows.some((v) => !v.lock && !v.x.enrolled) && (
             <Banner tone="warn">
               没有可直接加的班级。先看排在前面的待核条件，或松开已固定班次。
             </Banner>
@@ -478,38 +626,52 @@ function Audit({ d }: { d: Degree }) {
                   <div className="spread">
                     <h3>
                       {x.label} · {x.teacher}
+                      {x.section ? ' · ' + x.section : ''}
                     </h3>
-                    <button
-                      className="link"
-                      aria-label={(lock ? '松开' : '固定') + x.label + ' ' + x.teacher}
-                      disabled={pending || (!lock && d.locked.length >= 150)}
-                      onClick={async () => {
-                        if (
-                          await change({
-                            locked: lock ? d.locked.filter((v) => v !== x.id) : [...d.locked, x.id],
-                          })
-                        )
-                          notice(lock ? '已松开固定' : '已加入个人拟选，未提交选课。')
-                      }}
-                    >
-                      {lock ? (
-                        <>
-                          <UnlockKeyhole />
-                          松开
-                        </>
-                      ) : (
-                        <>
-                          <LockKeyhole />
-                          固定
-                        </>
-                      )}
-                    </button>
+                    {x.enrolled ? (
+                      <strong className="good">本人录取记录</strong>
+                    ) : (
+                      <button
+                        className="link"
+                        aria-label={(
+                          (lock ? '松开' : '固定') +
+                          x.label +
+                          ' ' +
+                          x.teacher +
+                          ' ' +
+                          x.section
+                        ).trim()}
+                        disabled={pending || (!lock && d.locked.length >= 150)}
+                        onClick={async () => {
+                          if (
+                            await change({
+                              locked: lock
+                                ? d.locked.filter((v) => v !== x.id)
+                                : [...d.locked, x.id],
+                            })
+                          )
+                            notice(lock ? '已松开固定' : '已加入个人拟选，未提交选课。')
+                        }}
+                      >
+                        {lock ? (
+                          <>
+                            <UnlockKeyhole />
+                            松开
+                          </>
+                        ) : (
+                          <>
+                            <LockKeyhole />
+                            固定
+                          </>
+                        )}
+                      </button>
+                    )}
                   </div>
                   <small>
                     {x.code} · {x.group} · {pts(x.value)} 学分
                   </small>
                   <p>
-                    {x.when || '未定时间'}　{x.campus}　{x.exam}
+                    {x.when || '未定时间'}　{x.campus}　{x.exam}　{x.status || '开放待核'}
                   </p>
                   <strong className={why.length ? 'warn' : 'good'}>
                     {why.length
@@ -522,6 +684,14 @@ function Audit({ d }: { d: Degree }) {
                     先修 {x.requires.join('、') || '未列'}　/　{d.term}　/　第 {x.row} 行 ·{' '}
                     {x.source}
                   </small>
+                  <SourceRow
+                    name="开课"
+                    row={x.row}
+                    d={d}
+                    sheet="offers"
+                    source={x.source}
+                    change={change}
+                  />
                 </article>
               ))}
           </div>
@@ -531,7 +701,7 @@ function Audit({ d }: { d: Degree }) {
             </button>
           )}
           <small>
-            固定只表示本人拟选。未查询余量、考场或跨校区通勤，未向学校提交。单双周以所填学期为准。
+            录取仅根据本人填写的记录判断，未查询余量、考场或跨校区通勤，未向学校提交。单双周以所填学期为准。
           </small>
         </>
       ) : (
@@ -546,7 +716,13 @@ function Audit({ d }: { d: Degree }) {
           <button
             className="primary"
             onClick={async () => {
-              if (await save((s) => ({ ...s, degrees: clearDegree(s.degrees, d.id) }))) go('degree')
+              if (
+                await save((s) => ({
+                  ...s,
+                  degrees: clearDegree(s.degrees, d.id),
+                }))
+              )
+                go('degree')
             }}
           >
             确认移除
@@ -563,17 +739,22 @@ function Audit({ d }: { d: Degree }) {
             {preview.filter((v) => !d.locked.includes(v)).length}{' '}
             门。优先匹配兴趣与差额，顺次选择，不保证最优。
           </p>
+          {admitted.map(({ x }) => (
+            <p key={x.id}>
+              本人录取记录　{x.label} · {x.teacher} {x.section}　{x.when}
+            </p>
+          ))}
           {rows
             .filter((v) => preview.includes(v.x.id))
             .map((v) => (
               <p key={v.x.id}>
-                {v.lock ? '保留' : '新增'}　{v.x.label} · {v.x.teacher}　{v.x.when}
+                {v.lock ? '保留' : '新增'}　{v.x.label} · {v.x.teacher} {v.x.section}　{v.x.when}
                 {v.why.length ? '　需核对 ' + v.why.join('、') : ''}
               </p>
             ))}
           <button
             className="primary"
-            disabled={pending}
+            disabled={pending || !preview.some((v) => !d.locked.includes(v))}
             onClick={async () => {
               if (await change({ locked: preview })) close()
             }}
@@ -597,7 +778,7 @@ export default function DegreesPage() {
     <div className="degree-page">
       <Title title={d ? '我的培养方案' : '选课与学分'} back={d ? 'degree' : 'agenda'} />
       {d ? (
-        <Audit d={d} />
+        <Audit key={d.id} d={d} />
       ) : (
         <section className="stack">
           <div className="degree-start">
@@ -624,7 +805,7 @@ export default function DegreesPage() {
             <Banner>没有匹配项，请检查学校别称或届别。</Banner>
           )}
           <small>
-            个人记录仅保存在本机，分数和方案不上传。请按学校最新通知校对，不能代替正式教务审核。
+            个人方案和成绩文本随加密学习库同步，仅支持同平台恢复。导入文件本身不随方案上传。请先去掉姓名和学号。请按学校最新通知校对，不能代替正式教务审核。
           </small>
           {open && <DegreeForm v={startDegree()} close={() => form(false)} />}
         </section>

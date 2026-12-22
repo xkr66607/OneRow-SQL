@@ -38,7 +38,8 @@ data class Pinpoint(val id: String, val version: Int, val segment: Int, val gene
                 !it.sample &&
                 !it.reviewSource &&
                 it.version == version &&
-                it.privacyEpoch == generation
+                it.privacyEpoch == generation &&
+                (it.ownerIds().isEmpty() || id in s.usableSources())
         }
 
     companion object {
@@ -66,7 +67,12 @@ data class RoundNote(
     val stance: String = "待判断",
     val edition: String = "",
     val citation: Citation? = null,
-)
+    val noise:List<Clip> = emptyList(),
+){
+init { require(noise.size<=12 && noise.all{it.length>0 && it.end<=86400000}) }
+fun hasNoise(clip:Clip)=uncertain || noise.any{it.end>clip.start && it.start<clip.end}
+fun flagNoise(clip:Clip,remove:Boolean=false)=copy(noise=if(remove) noise.filterNot{it==clip} else (noise+clip).distinct())
+}
 
 @Serializable
 data class Finding(val action: String, val outcome: String, val state: String, val at: Long = now())
@@ -124,6 +130,11 @@ data class Project(
     val highlights: List<Pinpoint> = emptyList(),
     val upstream: String = "",
     val interview: Boolean = false,
+    val preview: List<Pinpoint> = emptyList(),
+    val comparisons: List<ComparisonNote> = emptyList(),
+    val retrieval: KeywordReview? = null,
+    val preference: String = "",
+    val rehearsal: PracticeWindow? = null,
 ) {
     val activeEvidence
         get() = rounds.find { it.id == focusId } ?: rounds.lastOrNull()
@@ -141,7 +152,7 @@ data class Project(
     }
 
     fun cite(): Project {
-        require(goal.isNotBlank() && upstream.isNotBlank() && highlights.isNotEmpty())
+        require(upstream.isNotBlank() && highlights.isNotEmpty())
         require(
             highlights.none { q -> rounds.any { it.ref == q } } &&
                 rounds.size + highlights.size <= 150,
@@ -157,7 +168,8 @@ data class Project(
         return copy(
             rounds = rounds + items,
             highlights = emptyList(),
-            focusId = items.first().id,
+            focusId = items.last().id,
+            preview = highlights,
             upstream = "",
             interview = false,
         )
@@ -182,6 +194,7 @@ data class Project(
 
     fun includes(id: String) =
         documents.any { it.id == id } ||
+            preview.any { it.id == id } ||
             origin?.id == id ||
             draft.ref?.id == id ||
             rounds.any { it.ref?.id == id }
@@ -248,7 +261,7 @@ data class Project(
 
     val canAdd
         get() =
-            goal.isNotBlank() &&
+            (kind == ActivityKind.INQUIRY || goal.isNotBlank()) &&
                 (draft.body.isNotBlank() || draft.ref != null) &&
                 (kind != ActivityKind.SKILL ||
                     (draft.condition.isNotBlank() && draft.review.isNotBlank()))
@@ -269,6 +282,7 @@ data class Project(
             else rounds + draft.copy(at = now())
         return copy(
             rounds = next,
+            preview = emptyList(),
             focusId = if (kind == ActivityKind.INQUIRY) draft.id else focusId,
             draft = RoundNote(condition = if (kind == ActivityKind.SKILL) draft.condition else ""),
         )
@@ -351,7 +365,7 @@ data class Project(
                     .filter { it.second != it.third }
             val message =
                 when {
-                    a.uncertain || b.uncertain -> "有噪声或缺失，无法判断差异是否来自练习。"
+                    a.uncertain || b.uncertain || a.noise.isNotEmpty() || b.noise.isNotEmpty() -> "有噪声或缺失，无法判断差异是否来自练习。"
                     a.condition.isBlank() || norm(a.condition) != norm(b.condition) ->
                         "两次条件不同，请回到相同条件再试。"
                     a.help != b.help -> "两次帮助程度不同，不能当作同条件改进。"

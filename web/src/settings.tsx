@@ -10,6 +10,7 @@ import { validateServer } from './service.ts'
 function Offline() {
   const [msg, text] = useState(''),
     [working, busy] = useState(false)
+  const ticket = useRef(0)
   const [ready, complete] = useState(false)
   const [reading, read] = useState(false)
   const [upgrade, promptUpgrade] = useState(false)
@@ -18,6 +19,7 @@ function Offline() {
       text('当前为开发预览或浏览器不支持离线包。请使用已发布的 HTTPS 版。')
       return
     }
+    const current = ++ticket.current
     if (data !== 'status') {
       busy(true)
       text('正在准备离线文件…')
@@ -27,14 +29,21 @@ function Offline() {
         navigator.serviceWorker.ready,
         new Promise<never>((_, no) => setTimeout(no, 12000)),
       ])
+      if (current !== ticket.current) return
       if (!registration.active) throw Error()
       const channel = new MessageChannel()
       const timer = window.setTimeout(() => {
         channel.port1.close()
+        if (current !== ticket.current) return
         busy(false)
         text('请求超时，可稍后重试。已保存资料不受影响。')
       }, 180000)
       channel.port1.onmessage = (e) => {
+        if (current !== ticket.current) {
+          window.clearTimeout(timer)
+          channel.port1.close()
+          return
+        }
         if (typeof e.data.progress === 'number') {
           text('正在准备离线文件 · ' + e.data.progress + '%')
           return
@@ -46,7 +55,7 @@ function Offline() {
         read(!!e.data.reading)
         text(
           e.data.failed
-            ? '部分资源未缓存。请检查网络与空间后重试。'
+            ? '部分资源未缓存。已保存下载进度，请检查网络与空间后重试。'
             : e.data.ready
               ? '当前版本的页面、OCR 和 PDF 资源已存到本浏览器。普通话转写也可离线使用。'
               : e.data.reading
@@ -59,7 +68,7 @@ function Offline() {
       registration.active.postMessage(data, [channel.port2])
     } catch {
       busy(false)
-      text('还未完成离线安装。请联网刷新一次再试。')
+      if (current === ticket.current) text('还未完成离线安装。请联网刷新一次再试。')
     }
   }
   useEffect(() => {
@@ -239,6 +248,9 @@ function Backups() {
     </section>
   )
 }
+import { ComfortPanel } from './comfort.tsx'
+
+import { MemoryPanel } from './companion-panel.tsx'
 export default function Settings() {
   const { lib, save, server, connect, go, notice, id } = useApp()
   const [name, set] = useState(lib.nickname),
@@ -260,11 +272,13 @@ export default function Settings() {
     <>
       <Title
         title="我的空间"
-        subtitle="个人记录存在当前浏览器。无需注册，个人资料库不会自动上传。"
+        subtitle="无需注册就能在本机学习。只有你主动解锁并开启同步，普通学习记录才会自动上传。"
         back={id ? 'item/' + id : 'today'}
       />
       <div className="workgrid settingsgrid">
         <div className="stack">
+          <ComfortPanel />
+          <MemoryPanel />
           <section className="sheet stack">
             <div className="spread">
               <h2>本机资料</h2>
@@ -272,6 +286,10 @@ export default function Settings() {
                 共读与接力
               </button>
             </div>
+            <button className="soft" onClick={() => go('studio')}>
+              <CloudDownload />
+              学习账号 · AI 辅导与加密同步
+            </button>
             <button className="outline" onClick={() => go('locker')}>
               本机保密夹 · 独立口令
             </button>
@@ -382,12 +400,12 @@ export default function Settings() {
           <PhoneImport />
           <section className="sheet stack">
             <h2>关于拾问</h2>
-            <small>Web · 1.0.0 Beta 4.2</small>
+            <small>Web · 1.0.0 Beta 5</small>
             <a href="https://github.com/xkr66607/OneRow-SQL" target="_blank" rel="noreferrer">
               源代码与反馈
             </a>
             <a
-              href="https://github.com/xkr66607/OneRow-SQL/releases/tag/shiwen-v1.0.0-beta.4.2"
+              href="https://github.com/xkr66607/OneRow-SQL/releases/tag/shiwen-v1.0.0-beta.5"
               target="_blank"
               rel="noreferrer"
             >

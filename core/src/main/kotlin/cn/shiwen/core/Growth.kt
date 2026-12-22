@@ -126,7 +126,11 @@ data class Replan(
 
 @Serializable data class Pointer(val kind: String, val id: String, val version: String)
 
-data class OriginLink(val ref: Pointer, val title: String, val dest: String, val info: String)
+data class OriginLink(
+    val ref: Pointer, val title: String, val dest: String, val info: String,
+    val quiz: QuizFacts? = null,
+    val practice: PracticeFacts? = null,
+)
 
 @Serializable
 data class Statement(
@@ -173,9 +177,14 @@ data class Artifact(
         if (ref != null && link == null) return ReviewState("原件已移除、受限或状态改变")
         if (link != null && link.ref.version != ref?.version) return ReviewState("原件已更新 · 请重新核对")
         if (link == null && !retained) return ReviewState("缺少原件 · 待补证")
+        if (link?.practice?.aided == true && report.help == "独立完成")
+            return ReviewState("练习有提示记录 · 请核对参与方式", false, link)
+        if ((link?.quiz?.helped ?: 0) > 0 && report.help == "独立完成")
+            return ReviewState("答卷有提示记录 · 请核对参与方式", false, link)
         if (report.help == "仅观摩") return ReviewState("仅观摩 · 需要实际尝试", false, link)
         return ReviewState(
-            (if (link == null) "线下自述" else "本机有记录") + " · " + report.help,
+            (if (link == null) "线下自述" else "本机有记录") + " · " + report.help +
+                if (link?.practice != null) " · 仅自评" else "",
             true,
             link,
         )
@@ -208,7 +217,9 @@ data class Growth(
     fun credit(x: LearningRoute, links: List<OriginLink>) =
         x.steps
             .mapIndexedNotNull { i, step ->
-                if (works.find { it.id == step.proof }?.inspect(links)?.ok == true) i else null
+                val w = works.find { it.id == step.proof } ?: return@mapIndexedNotNull null
+                val status = w.inspect(links)
+                if (status.ok && proofGap(x, step, w, status.link).isEmpty()) i else null
             }
             .toSet()
 
@@ -266,21 +277,22 @@ data class FolioFile(val format: String, val works: List<Statement>) {
     fun json() = Json.encodeToString(this)
 
     fun merge(g: Growth): MergePortfolio {
-        val skip = (g.removed + g.routes.map { it.id }).toMutableSet()
-        val known = g.works.associateBy { it.id }.toMutableMap()
+        val skip = (g.removed + g.routes.map { it.id }).map { it.lowercase() }.toSet()
+        val known = g.works.associateBy { it.id.lowercase() }.toMutableMap()
         var conflicts = 0
         val incoming = mutableListOf<Artifact>()
-        works.forEach { w ->
+        works.forEach { raw ->
+            val w = raw.copy(id = raw.id.lowercase())
             val old = known[w.id]
             if (old != null) {
-                if (old.report != w) conflicts++
+                if (old.report.copy(id = w.id) != w) conflicts++
             } else if (w.id !in skip) {
                 val next = Artifact(w, imported = true)
                 known[w.id] = next
                 incoming += next
             }
         }
-        require(known.size <= 1200)
+        require(g.works.size + incoming.size <= 1200)
         return MergePortfolio(
             g.copy(works = incoming + g.works),
             incoming.size,
@@ -362,11 +374,16 @@ class Paths(private val book: Handbook, private val data: List<PathPattern>) {
         return r.plan(emptySet(), start, end, daily, false).route
     }
 
+    fun warmupQuestion(base:ReviewChapter, records: List<Booklet>):ReviewItem {
+        val missed = book.parent(base.id)?.let { book.wrong(records,it.id) }.orEmpty()
+        return base.questions.firstOrNull { it.id in missed } ?: base.questions.first()
+    }
+
     fun preview(unit: String, records: List<Booklet>): Pair<ReviewChapter, String>? {
         val subject = book.parent(unit) ?: return null
         val prior = subject.chapters.takeWhile { it.id != unit }
         val missed = book.wrong(records, subject.id).map { it.substringBefore('-') }.toSet()
-        val weak = prior.lastOrNull { it.id in missed }
+        val weak = prior.lastOrNull { it.id in missed } ?: book.chapters[unit]?.takeIf { it.id in missed }
         return when {
             weak != null -> weak to "此前答卷有待重练题"
             prior.isNotEmpty() -> prior.last() to "目录前一章，供你自查"
@@ -383,7 +400,9 @@ object Portfolio {
             if (d.monthValue in 2..7) " 春季" else " 秋季"
 
     fun sources(s: Shelf) = buildList {
-        for (e in s.real) if (!e.protected && !e.hidden && !e.reviewSource)
+        addAll(s.workbook.courseProofs())
+        val allowed = s.usableSources()
+        for (e in s.real) if (e.id in allowed)
             add(
                 OriginLink(
                     Pointer(
@@ -396,7 +415,7 @@ object Portfolio {
                     e.course + " · 本人整理",
                 ),
             )
-        for (x in s.labs) add(
+        for (x in s.labs) if (x.experiment?.parent?.localOnly != true) add(
             OriginLink(Pointer("实验", x.id, x.updated.toString()), x.name, x.id, "推演与操作记录"),
         )
         for (p in s.booklets) if (p.done) {
@@ -407,21 +426,36 @@ object Portfolio {
                     p.name,
                     p.id,
                     "未查讲义且数值相符 $exact / " + p.rows.size + "，不含自评分",
+                    QuizFacts(
+                        p.rows.size,
+                        exact,
+                        p.rows.count { it.help && it.result != DeskMark.SKIP },
+                        p.rows.count { it.self != "" || it.result == DeskMark.CHECK },
+                        p.rows.count { it.result == DeskMark.RETRY },
+                        p.rows.count { it.result == DeskMark.SKIP },
+                    ),
                 ),
             )
         }
         for (x in s.projects) {
+            for (part in x.researchLinks(s)) add(part.link)
             val pins =
-                x.documents + listOfNotNull(x.origin, x.draft.ref) + x.rounds.mapNotNull { it.ref }
-            if (!x.archived && !x.needsCheck && pins.all { it.lookup(s) != null })
+                x.documents + x.highlights + x.preview + listOfNotNull(x.origin, x.draft.ref) +
+                    x.rounds.mapNotNull { it.ref }
+            if (!x.archived && !x.needsCheck && pins.all { it.lookup(s) != null }) {
+                val voice = x.voiceProject(s)
+                val practice = if (voice) x.practiceFacts(s) else null
+                if (voice && practice == null) continue
                 add(
                     OriginLink(
                         Pointer("项目", x.id, x.updated.toString()),
                         x.goal.ifBlank { x.topic.ifBlank { "学习项目" } },
                         x.id,
-                        "项目记录 · 请区分本人和共同贡献",
+                        practice?.summary() ?: "项目记录 · 请区分本人和共同贡献",
+                        practice = practice,
                     ),
                 )
+            }
         }
         for (a in s.films) for (c in a.comparisons) if (s.films.any { it.id == c.other })
             add(

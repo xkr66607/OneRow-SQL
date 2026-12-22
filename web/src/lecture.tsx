@@ -7,6 +7,9 @@ import { blankInk } from './ink.ts'
 import { FineRegion } from './fine-region.tsx'
 import { useSheet, Surface } from './media.tsx'
 import { Camera } from 'lucide-react'
+import { ClassVideos, VideoShelf, LinkedVideo } from './class-videos.tsx'
+import type { ClassVideo } from './class-video-core.ts'
+import { Video } from 'lucide-react'
 import './classroom.css'
 import type { Entry, Rect } from './model.ts'
 
@@ -74,7 +77,7 @@ function ReviewBoard({
 }
 type State = 'new' | 'asking' | 'live' | 'paused' | 'finished' | 'writing'
 export default function Lecture() {
-  const { lib, go, add, block, notice } = useApp()
+  const { lib, go, add, block, notice, id: sourceEntry } = useApp()
   const [state, set] = useState<State>('new'),
     [allowed, consent] = useState(false)
   const [marks, update] = useState<Mark[]>([]),
@@ -95,6 +98,9 @@ export default function Lecture() {
   const [quota, report] = useState('')
   const [bytes, amount] = useState(0)
   const [silent, mute] = useState(false)
+  const [video, openVideo] = useState<ClassVideo | 'new'>()
+  const [photoConsent, requestPhoto] = useState(false)
+  const board = useRef<HTMLInputElement>(null)
   const pending = useRef(false)
   const choose = useRef<HTMLInputElement>(null)
   const cameraTime = useRef({ at: 0, part: 0 })
@@ -410,20 +416,41 @@ export default function Lecture() {
       pending.current = false
     }
   }
+  if (sourceEntry)
+    return <LinkedVideo entry={sourceEntry} key={sourceEntry} back={() => go('record')} />
+  if (video)
+    return <ClassVideos initial={video} course={course} back={() => openVideo(undefined)} />
   const recent = lib.entries.filter((x) => x.kind === 'audio' && !x.archived).slice(0, 5)
   return (
     <>
       <Title
         title="录课堂"
         back="today"
-        subtitle="开始前先取得录音许可。网页切到后台将暂停，回来后由你继续。"
+        subtitle="只记录获准的部分。没有录制许可时，也能按时间记疑问。"
       />
       <div className={active ? 'workgrid recording' : 'workgrid'}>
         <section className="sheet stack">
+          {state === 'new' && (
+            <div className="cv-modes">
+              <button className="outline" onClick={() => openVideo('new')}>
+                <Video />
+                录视频
+              </button>
+              <button className="outline" onClick={() => requestPhoto(true)}>
+                <Camera />
+                拍板书
+              </button>
+              <button className="outline" onClick={startNotes}>
+                <Flag />
+                只记标记
+              </button>
+            </div>
+          )}
           <Courses course={course} set={subject} />
           {error && <Banner tone="warn">{error}</Banner>}
           {state === 'new' || state === 'asking' ? (
             <>
+              <h2>只录音</h2>
               <Banner>
                 录音保存在当前浏览器。每个标记可回听前 60 秒、后 30
                 秒，受实际录制时长限制。单次最多约 60 分钟或 50 MB。
@@ -552,6 +579,7 @@ export default function Lecture() {
           <h2>{state === 'new' ? '最近的课堂标记' : '本次标记'}</h2>
           {state === 'new' ? (
             <div>
+              <VideoShelf open={openVideo} />
               {recent.map((e) => (
                 <Row key={e.id} entry={e} compact />
               ))}
@@ -609,6 +637,33 @@ export default function Lecture() {
           </section>
         )}
       </div>
+      {photoConsent && (
+        <Modal title="只拍板书" onClose={() => requestPhoto(false)}>
+          <p>请确认课堂允许并已征得相关人员同意，避开旁人和姓名。只有选中照片后才会开始计时。</p>
+          <button className="primary" onClick={() => board.current?.click()}>
+            已获同意，拍摄或选择板书
+          </button>
+          <input
+            hidden
+            type="file"
+            accept="image/jpeg,image/png,image/webp"
+            capture="environment"
+            ref={board}
+            aria-label="首次板书"
+            onChange={(e) => {
+              const file = e.target.files?.[0]
+              if (file) {
+                requestPhoto(false)
+                startNotes()
+                pickPhoto(file)
+              }
+            }}
+          />
+          <button className="link" onClick={() => requestPhoto(false)}>
+            取消
+          </button>
+        </Modal>
+      )}
       {still && (
         <ReviewBoard photo={still} accept={insertPhoto} dismiss={() => review(undefined)} />
       )}

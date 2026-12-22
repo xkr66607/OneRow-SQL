@@ -116,6 +116,7 @@ private fun StudyMatrix(w: WritingDesk) {
         Body("研究问题　/　" + p.rounds.size + " 条依据", 14, Lime)
         Head(p.goal.ifBlank { "先回到项目写下问题" }, 20, color = PaperWhite)
     }
+    PaperStatusPanel(w)
     if (p.rounds.isEmpty()) {
         Notice("回到对读项目，导入自己的文章，在原文上圈选证据。")
         return
@@ -217,7 +218,7 @@ private fun EditSource(w: WritingDesk, r: RoundNote, close: () -> Unit) {
                                     )
                                 }
                                 close()
-                                vm.notice("已保存题录，引用过旧记录的段落需重核。")
+                                vm.notice("已保存题录，引用过旧记录的段落需重核。" + vm.reviewDiscussions())
                             } finally {
                                 busy = false
                             }
@@ -251,7 +252,7 @@ private fun EditSource(w: WritingDesk, r: RoundNote, close: () -> Unit) {
                     current.copy(hidden = true)
                 }
                 close()
-                vm.notice("已归档原文，请检查引用段落。")
+                vm.notice("已归档原文，请检查引用段落。" + vm.reviewDiscussions())
             }
         }
 }

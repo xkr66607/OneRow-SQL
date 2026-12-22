@@ -98,6 +98,23 @@
   line-height: 1.8;
   color: #51716a;
 }
+.film-hits {
+  display: grid;
+  gap: 6px;
+  min-width: 0;
+}
+.film-hits button {
+  display: grid;
+  min-height: 44px;
+  gap: 4px;
+  background: #f3f8f5;
+  border-left: 3px solid #548573;
+  padding: 9px 12px;
+  text-align: left;
+  overflow-wrap: anywhere;
+  white-space: normal;
+  border-radius: 0 10px 10px 0;
+}
 .film-index,
 .film-index > button:first-child {
   display: flex;
@@ -164,6 +181,7 @@
   line-height: 1.6;
 }
 .screen-title span {
+  min-width: 0;
   min-height: 1.6em;
   max-height: 6.4em;
   overflow: auto;
@@ -171,6 +189,8 @@
 }
 .screen-title b,
 .cue-phrase b {
+  flex: none;
+  white-space: nowrap;
   font:
     600 0.86rem/1.6 ui-monospace,
     monospace;

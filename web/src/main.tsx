@@ -1,5 +1,7 @@
-import { useState, useEffect, useRef, useCallback, lazy, Suspense } from 'react'
+import { generationOf, subscribeSpace } from './local-space.ts'
+import { Component, type ReactNode, useState, useEffect, useRef, useCallback, lazy, Suspense, useSyncExternalStore } from 'react'
 import { createRoot } from 'react-dom/client'
+import './comfort.tsx'
 import {
   CalendarCheck2,
   CalendarDays,
@@ -25,6 +27,10 @@ import { load, commit, Conflict, type Uploads } from './storage.ts'
 import { Context, Modal, Row, Spinner, useApp, errorText, Input, type Change } from './ui.tsx'
 import { Home, LibraryPage, Review, ActivityPage } from './home.tsx'
 import type { Server } from './service.ts'
+import Finder, { CourseMatches } from './course-finder.tsx'
+import { infoOf } from './syllabus-index.ts'
+import { shelfPath } from './syllabus-search.ts'
+import { follow } from './workbook.ts'
 import { SearchCourses, AutoFinish } from './campus.tsx'
 import { recalls } from './study.ts'
 import { bookBy } from './catalog.ts'
@@ -37,6 +43,7 @@ import Toolbox, { FindTool } from './toolbox.tsx'
 import './guided.css'
 import { ResourceSearch } from './bookmarks.tsx'
 import { ReturnPoint } from './method-links.tsx'
+const Semester = lazy(()=>import('./semester.tsx'))
 const InkPage = lazy(() => import('./ink-page.tsx'))
 const SourceHub = lazy(() => import('./source-hub.tsx'))
 const Locker = lazy(() => import('./locker-page.tsx'))
@@ -90,7 +97,14 @@ const titles: Record<string, string> = {
   projects: '学习项目',
   project: '项目记录',
   manuscript: '研究与写作',
-  courses: '公共课程',
+  courses: '找课',
+  shorts: '互动短课',
+  semester: '按章学习',
+  assess: '自编卷与课程考核',
+  sitting: '正在作答',
+  marked: '核对答案',
+  trial: '再试一题',
+  workbook: '答卷与错题',
   course: '课程目录',
   learn: '互动学习',
   solve: '独立练习',
@@ -133,6 +147,7 @@ function SearchBox({ close }: { close: () => void }) {
         onChange={(x) => set(x.target.value)}
       />
       <FindTool text={text} close={close} />
+      <CourseMatches value={text} close={close}/>
       <SearchCourses value={text} close={close} />
       <ResourceSearch value={text} close={close} />
       <strong>
@@ -175,13 +190,13 @@ function Rail() {
     { icon: PlayCircle, id: 'films' },
     { icon: Activity, id: 'activity' },
   ]
-  const tasks = dueOn(lib.entries, today).length + recalls(lib.study, today).length
+  const tasks = dueOn(lib.entries, today).length + recalls(lib.study, today).length+follow(lib.workbook).filter(f=>!f.paused&&f.due<=today).length
   const active =
     route === 'film'
       ? 'films'
       : route === 'project' || route === 'manuscript'
         ? 'projects'
-        : ['course', 'learn', 'solve', 'exam', 'result', 'history'].includes(route)
+        : ['shorts','semester','assess','trial','sitting','marked','workbook','course', 'learn', 'solve', 'exam', 'result', 'history'].includes(route)
           ? 'courses'
           : route
   const courses = allCourses(lib)
@@ -236,6 +251,7 @@ function Rail() {
               <Plus />
             </button>
           </div>
+          {Array.from(new Set(lib.workbook.joins.filter(x=>x.active).map(x=>x.course))).map(id=>infoOf(id)&&<button className="course" key={id} onClick={()=>go(shelfPath(id))}><BookOpen/>{infoOf(id)!.title}</button>)}
           {lib.study.joined.map(
             (id) =>
               bookBy(id) && (
@@ -255,7 +271,7 @@ function Rail() {
               <span>{c}</span>
             </button>
           ))}
-          {!courses.length && !lib.study.joined.length && (
+          {!courses.length && !lib.study.joined.length && !lib.workbook.joins.some(x=>x.active) && (
             <button className="addcourse" onClick={() => go('courses')}>
               <Plus />
               选择公共课
@@ -294,14 +310,14 @@ function Rail() {
       <nav className="bottom">
         {[
           { id: 'today', icon: House, text: '今日' },
-          { id: 'courses', icon: BookOpen, text: '课程' },
-          { id: 'capture', icon: Plus, text: '新建' },
+          { id: 'courses', icon: BookOpen, text: '找课' },
+          { id: 'library', icon: LibraryBig, text: '资料' },
           { id: 'review', icon: CalendarCheck2, text: '复习' },
           { id: 'settings', icon: Settings2, text: '我的' },
         ].map(({ id, icon: Icon, text }) => (
           <button
             key={id}
-            className={id === 'capture' ? 'create' : ''}
+            className={id === 'library' ? 'stack-tab' : ''}
             aria-current={active === id ? 'page' : undefined}
             onClick={() => (id === 'library' ? library() : id === 'capture' ? openFile() : go(id))}
           >
@@ -328,6 +344,43 @@ function Rail() {
     </>
   )
 }
+// A failed route import must leave the rail and local library accessible.
+// Browsers retain a rejected module import for the rest of this document.
+class PageRecovery extends Component<{
+  title: string
+  online: boolean
+  home: () => void
+  children: ReactNode
+}> {
+  state = { failed: false }
+  static getDerivedStateFromError() {
+    return { failed: true }
+  }
+
+  render() {
+    if (!this.state.failed) return this.props.children
+    const { title, online, home } = this.props
+    const canReload = online || !!navigator.serviceWorker?.controller
+    return (
+      <section className="sheet" role="alert">
+        <h2>暂时打不开「{title}」</h2>
+        <p className="muted">
+          {canReload
+            ? '页面可能没有加载完整。可以重新加载，或先回到今日学习。'
+            : '当前离线。请先回到今日学习，联网后再重试。'}
+          请保留浏览器中的站点数据，以免丢失已保存的笔记。
+        </p>
+        <div className="row" style={{ flexWrap: 'wrap' }}>
+          <button className="primary" disabled={!canReload} onClick={() => location.reload()}>
+            重新加载本页
+          </button>
+          <button className="ghost" onClick={home}>回到今日学习</button>
+        </div>
+      </section>
+    )
+  }
+}
+
 function Workspace() {
   const { route, id, lib, go } = useApp()
   const e = lib.entries.find((x) => x.id === id)
@@ -355,6 +408,15 @@ function Workspace() {
     case 'project':
       return <Workshop />
     case 'courses':
+      return <Finder/>
+    case 'semester':
+    case 'assess':
+    case 'sitting':
+    case 'marked':
+    case 'trial':
+    case 'workbook':
+      return <Semester/>
+    case 'shorts':
     case 'course':
     case 'learn':
     case 'solve':
@@ -410,8 +472,8 @@ function Workspace() {
         )
       ) : (
         <div className="sheet stack">
-          <h2>这条记录不在当前浏览器</h2>
-          <p>可能已删除，或保存在另一台设备上。</p>
+          <h2>这条记录不在当前学习库</h2>
+          <p>请核对登录账号和学习库。记录也可能已删除或保存在另一台设备上。</p>
           <button className="primary" onClick={() => go('library')}>
             回到资料库
           </button>
@@ -421,7 +483,7 @@ function Workspace() {
       return <Home />
   }
 }
-function App() {
+function App({ epoch }: { epoch: number }) {
   const [lib, setLib] = useState<Library>(fresh),
     [ready, setReady] = useState(false),
     [failure, setFailure] = useState(false)
@@ -449,15 +511,18 @@ function App() {
   const save: Change = useCallback(
     (fn, files) => {
       const act = async () => {
+        if (epoch !== generationOf()) return false
         try {
           const old = state.current
           const next = fn(old)
           if (next === old) return true
           const stored = await commit(old, next, files)
+          if (epoch !== generationOf()) return false
           state.current = stored
           setLib(stored)
           return true
         } catch (err) {
+          if (epoch !== generationOf()) return false
           if (err instanceof Conflict) {
             try {
               const latest = await load()
@@ -473,7 +538,7 @@ function App() {
       }
       return (queue.current = queue.current.then(act, act))
     },
-    [notice],
+    [notice, epoch],
   )
   function edit(e: Entry, fn: (v: Entry) => Entry) {
     return save((d) => {
@@ -481,6 +546,8 @@ function App() {
       if (!match || match.version !== e.version || match.updated !== e.updated)
         throw Error('资料已变化，请先刷新并核对内容。')
       const changed = { ...fn(match), updated: Math.max(Date.now(), match.updated + 1) }
+      if (!changed.local || changed.archived || changed.text !== match.text)
+        delete changed.inkReturn
       if (
         changed.text !== match.text ||
         changed.local !== match.local ||
@@ -639,16 +706,23 @@ function App() {
               离线使用中 · 新资料留在当前浏览器
             </div>
           )}
-          <Suspense
-            fallback={
-              <div className="boot">
-                <Spinner /> 正在准备页面
-              </div>
-            }
+          <PageRecovery
+            key={route === 'manuscript' ? route + '/' + id : path}
+            title={titles[route]}
+            online={online}
+            home={() => go('today')}
           >
-            <ReturnPoint />
-            <Workspace key={route === 'manuscript' ? route + '/' + id : path} />
-          </Suspense>
+            <Suspense
+              fallback={
+                <div className="boot">
+                  <Spinner /> 正在准备页面
+                </div>
+              }
+            >
+              <ReturnPoint />
+              <Workspace />
+            </Suspense>
+          </PageRecovery>
         </div>
       </main>
       {search && <SearchBox close={() => searching(false)} />}
@@ -661,6 +735,10 @@ function App() {
     </Context.Provider>
   )
 }
-createRoot(document.querySelector('#root')!).render(<App />)
+function SessionRoot() {
+  const epoch = useSyncExternalStore(subscribeSpace, generationOf)
+  return <App key={epoch} epoch={epoch} />
+}
+createRoot(document.querySelector('#root')!).render(<SessionRoot />)
 if (import.meta.env.PROD && 'serviceWorker' in navigator)
   navigator.serviceWorker.register('./sw.js', { scope: './' }).catch(() => {})

@@ -33,6 +33,7 @@ object Gateway {
             "model_format" -> "模型没有返回完整结果，未保存，也不会自动重试。"
             "model_changed" -> "服务使用的模型已更换。请到模型设置重新核对。"
             "hint_inconsistent" -> "提示没有问到关键条件，或与原句有冲突，已拦截。可先用本机提示。"
+            "missing_amount" -> cn.shiwen.core.EvidenceGap.message
             "incomplete_check",
             "unverified_sources",
             "hint_too_direct" -> "原句、提示或换题未通过核对，未保存。"

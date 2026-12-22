@@ -197,5 +197,9 @@ fun ClassClip(
             .forEach { q ->
                 Body(q.text, 14, Sub)
                 Player(vm, l, q.clip, "回听已核对的原文")
+                if (!e.protected && !e.sample && e.accessible && !e.reviewSource)
+                    Link("用这句排日程") {
+                        vm.go(Place.AGENDA, "notice", e.id + "~" + meta.quotes.indexOf(q))
+                    }
             }
 }

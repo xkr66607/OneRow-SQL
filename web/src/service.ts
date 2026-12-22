@@ -1,6 +1,6 @@
 import { z } from 'zod'
 import { calculation, type Mode } from './model.ts'
-export type Server = { url: string; token: string; info?: GatewayInfo }
+export type Server = { url: string; token: string; info?: GatewayInfo; account?: string }
 export type Quote = { id: string; text: string }
 export const modes = {
   diagnose: '看我的思路',
@@ -56,6 +56,8 @@ const gatewayErrors: Record<string, string> = {
   model_length: '模型回复被截断。可以缩短材料后手动重试。',
   model_changed: '网关的模型已经更换。请重新连接并核对去向。',
   incomplete_check: '这次换题不完整或提前给出了参考。请换一种表述，或先用本机提示。',
+  missing_amount:
+    '缺少实际金额。下标、期次和循环次数不能当作金额。请选入带金额和单位的原句，或改问计算方法。',
   unverified_sources: '这次引用或判断缺少已确认的原句支持，未保存。请补充依据或使用本机提示。',
   hint_inconsistent: '提示没有问到关键条件，或与原句有冲突，已拦截。可先用本机提示。',
   hint_too_direct: '这条提示可能直接给出答案，已拦截。',

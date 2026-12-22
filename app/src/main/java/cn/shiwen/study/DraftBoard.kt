@@ -175,6 +175,7 @@ fun LocalInkCheck(
     s: InkStep,
     image: Bitmap?,
     dismiss: () -> Unit,
+    divided: (String) -> Unit,
     verified: (String) -> Unit,
 ) {
     val ctx = LocalContext.current
@@ -257,7 +258,14 @@ fun LocalInkCheck(
                 if (busy) LinearProgressIndicator(Modifier.fillMaxWidth())
                 if (issue.isNotBlank()) Notice(issue, tone = Sand)
                 Field(result, { result = it }, "校正后文字", lines = 2, max = 360)
-                Action("确认并替换这行", enabled = !busy && result.isNotBlank()) {
+                DivideInk(a, s, result, busy) { divided(result) }
+                Action(
+                    "确认并替换这行",
+                    enabled =
+                        !busy &&
+                            result.isNotBlank() &&
+                            (s.tag !in listOf("推导", "分录") || sheetLines(result).size == 1),
+                ) {
                     verified(result.trim())
                 }
                 Link("取消") { dismiss() }

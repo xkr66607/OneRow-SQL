@@ -1,8 +1,16 @@
 import { day, addDays, type Entry, begin, withHelp } from './model.ts'
 import { currentGuide, type Method, type Session } from './guide.ts'
-import { concept, localHints, computedQuestion } from '../../server/learning/step.mjs'
+import { concept, localHints, transferFor } from '../../server/learning/step.mjs'
 
 export const examples = {
+  loop: {
+    unit: 'rpy3',
+    contrast: '同一张清单，如果从中间的一行开始读，前面的项目不会自动计入。',
+    next: '只改循环的起点，第一轮读到的元素和最后累计值分别受什么影响？',
+    analogy:
+      '像登记入库单，行号帮你找到这次的数量，账面余额记录上一轮的结果。类比只适用于每次逐项相加的程序。',
+    criteria: ['下标,索引,行号,起点', '初值,旧值,原值,上一次', '累计,累加,逐项,更新'],
+  },
   integral: {
     unit: 'rcal7',
     contrast: '若曲线始终在横轴下方，定积分为负，围出的几何面积仍为正。',
@@ -34,6 +42,7 @@ export function localPractice(e: Entry, s: Session, lines: { id: string; text: s
   if (!topic) return
   return {
     topic,
+    sources,
     guidance: localHints(topic, s.tried),
     source: sources.map((x) => x.id + ' ' + x.text).join('\n'),
   }
@@ -50,7 +59,7 @@ export function makePractice(e: Entry, s: Session, lines: { id: string; text: st
     !e.guidance?.some((g) => g.id === s.id && g.at === s.at)
   )
     throw Error('这轮讨论还未保存，请先检查资料。')
-  const { next, reference, calculation } = computedQuestion(practice.topic)
+  const { next, reference, calculation } = transferFor(practice.topic, practice.sources)
   const at = Math.max(Date.now(), (e.chat.at(-1)?.at ?? 0) + 1)
   const chat: Exchange = {
     question: s.question,
@@ -68,6 +77,8 @@ export type Exchange = Entry['chat'][number]
 export type Calculation = NonNullable<NonNullable<Exchange['probe']>['calculation']>
 export function labels(x: Calculation) {
   switch (x.kind) {
+    case 'loop':
+      return ['第二轮读取的下标', '第二轮结束时的累计值']
     case 'motion':
       return ['位移（米）', '路程（米）']
     case 'area':
@@ -77,6 +88,10 @@ export function labels(x: Calculation) {
   }
 }
 export function numbers(x: Calculation) {
+  if (x.kind === 'loop') {
+    const counts = [9, 4, 7, 3, 8, 5]
+    return [x.a + 1, x.b + counts[x.a] + counts[x.a + 1]]
+  }
   return x.kind === 'share' ? [x.b - x.a, x.b / 2 - x.a] : [x.a - x.b, x.a + x.b]
 }
 export function numeric(s: string) {

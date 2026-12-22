@@ -46,6 +46,7 @@ fun AccountPage(vm: StudyModel, s: Shelf) {
         verticalArrangement = Arrangement.spacedBy(15.dp),
     ) {
         Head("我的拾问", 28)
+        LightAction("学习账号 · AI 辅导与加密同步") { vm.go(Place.STUDIO) }
         Link("共读与接力") { vm.go(Place.STUDIO) }
         Panel(bg = Night, pad = 19, gap = 15) {
             Row(
@@ -74,6 +75,7 @@ fun AccountPage(vm: StudyModel, s: Shelf) {
             }
             Body("独立完成只统计本机规则核实的无提示作答。示例不计入这些数字。", 12, Bud)
         }
+        ComfortPanel()
         Panel(pad = 12, gap = 5) {
             LineItem("学习项目", Icons.Outlined.Route, "空间回忆、作品对比、研究记录") { vm.go(Place.PROJECTS) }
             LineItem("答卷与错题", Icons.AutoMirrored.Outlined.Assignment, "查看课内练习、复测和错题") {
@@ -91,7 +93,7 @@ fun AccountPage(vm: StudyModel, s: Shelf) {
             LineItem(
                 "伙伴记忆",
                 Icons.Outlined.Spa,
-                "${real.count {it.memo.isNotBlank() && !it.protected && !it.reviewSource}} 条由你确认的经验",
+                "${real.count {it.memo.isNotBlank() && TeachingMemory.eligible(it)}} 条由你确认的经验",
                 Celery to Pine,
             ) {
                 vm.go(Place.MEMORIES)
@@ -105,7 +107,8 @@ fun AccountPage(vm: StudyModel, s: Shelf) {
             LineItem(
                 "模型服务",
                 Icons.Outlined.CloudQueue,
-                if (s.profile.enabled) "已配置 · 每次发送前确认" else "未连接 · 仅使用本机能力",
+                if (vm.studio?.attachedModel != null) "已连接账号模型"
+                else if (s.profile.enabled) "已配置 · 每次发送前确认" else "未连接 · 仅使用本机能力",
                 Sky to Ocean,
             ) {
                 vm.go(Place.AI_SETTINGS)
@@ -199,12 +202,12 @@ fun Memories(vm: StudyModel, s: Shelf) {
                 vm.job { settings { it.copy(memoryAllowed = choice) } }
             }
         }
-        Notice("不会从一次错误推断你的能力。跨课程复用需要你确认，开启记忆不会开启模型服务。", icon = Icons.Outlined.Spa)
-        val rows = s.real.filter { it.memo.isNotBlank() && !it.protected && !it.reviewSource }
+        Notice("不会从一次错误推断你的能力。只在同一课程中给出提醒。使用模型前只附上确认的通用讲法，不上传你写的私人提醒。", icon = Icons.Outlined.Spa)
+        val rows = s.real.filter { it.memo.isNotBlank() && TeachingMemory.eligible(it) }
         if (rows.isEmpty()) Caption("暂时没有记忆。试试写下“先给我看一个例子，再讲公式”。")
         rows.forEach { x ->
             Panel {
-                Caption("${x.course} · ${formatTime(x.touched)}")
+                Caption("${x.course} · v${x.version} · ${TeachingStyle.suggest(x.memo).label}")
                 Label(x.question, 15)
                 Body(x.memo)
                 Row {
@@ -232,7 +235,7 @@ fun Privacy(vm: StudyModel, s: Shelf) {
     val ctx = LocalContext.current
     val scope = rememberCoroutineScope()
     var confirm by remember { mutableStateOf(false) }
-    val count = s.real.count { it.accessible && !it.protected }
+    val count = remember(s.items) { s.usableSources().size }
     val output =
         rememberLauncherForActivityResult(
             ActivityResultContracts.CreateDocument("application/json"),
@@ -289,7 +292,7 @@ fun Privacy(vm: StudyModel, s: Shelf) {
         Panel(bg = Sand) {
             Label("导出个人文字记录", 16, Ochre)
             Body(
-                "导出 $count 条可用且非保密记录，包括问题、原文、笔记、作答、修订与计划。无示例、公共课进度、学习项目、照片、整份 PDF、录音原件、聊天、草稿、伙伴记忆或密钥。",
+                "导出 $count 条可用记录，包括问题、原文、笔记、作答、修订与计划。保密、归档、待核查或上游受限的记录不导出。无示例、公共课进度、学习项目、照片、整份 PDF、录音原件、聊天、草稿、伙伴记忆或密钥。",
             )
             Caption("导出为可读的明文 JSON，仅供个人留档。本版不支持导回。")
             Action(

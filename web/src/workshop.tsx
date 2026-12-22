@@ -1,4 +1,9 @@
+import { TakeRecorder, RehearsalPanel } from './rehearsal.tsx'
+import { lessonFor, onOpen } from './retrieval.ts'
+import { comparisonOf } from './passage-compare.ts'
+import { RetrievalPanel } from './passage-actions.tsx'
 import { lazy, useEffect, useState, useRef } from 'react'
+import { practicePair } from './practice-record.ts'
 import {
   ArrowRight,
   ArrowUpRight,
@@ -46,7 +51,11 @@ import {
 } from './studio.ts'
 
 const Manuscript = lazy(() => import('./manuscript.tsx'))
-type Change = (patch: Partial<Project>, added?: Entry[]) => Promise<boolean>
+type Change = (
+  patch: Partial<Project>,
+  added?: Entry[],
+  files?: Map<string, Blob>,
+) => Promise<boolean>
 type Pad = { p: Project; put: Change }
 function Write({
   name,
@@ -158,7 +167,7 @@ function WorkList() {
         )}
       </section>
       <small>
-        资料和记录保存在当前浏览器。三种方法分别保留回忆表现、本人自评和研究依据，不合成总分。
+        记录先存本机。开启学习库同步后，可在其他网页端恢复符合条件的文字项目。回忆、自评和研究依据分开记录。
       </small>
     </>
   )
@@ -671,7 +680,7 @@ function RoundEditor({ p, put }: Pad) {
       wait(false)
     }
   }
-  const [form, showForm] = useState(!p.sources?.length || !!r.body || !!r.family || !!r.ref)
+  const [form, showForm] = useState(!!r.body || !!r.family || edit >= 0)
   return (
     <>
       {research && (
@@ -682,12 +691,20 @@ function RoundEditor({ p, put }: Pad) {
             aria-expanded={form}
             onClick={() => showForm(!form)}
           >
-            {form ? '收起手记' : '手动记一条依据'}
+            {form ? '收起手记' : '补充研究信息'}
           </button>
         </>
       )}
       {(!research || form) && (
         <section className="stack record-entry">
+          {research && (
+            <Write
+              name="想弄清的问题"
+              hint="可以先留原句，等有了想法再写"
+              v={p.goal}
+              write={(goal) => put({ goal })}
+            />
+          )}
           <h2>
             {research
               ? edit >= 0
@@ -695,6 +712,7 @@ function RoundEditor({ p, put }: Pad) {
                 : '添加一条依据'
               : '第 ' + (p.rounds.length + 1) + ' 次尝试'}
           </h2>
+          {!research && <TakeRecorder p={p} put={put} />}
           <PinPicker r={r} owner={p.id} choose={(ref) => set({ ref })} />
           {research ? (
             <>
@@ -782,13 +800,13 @@ function RoundEditor({ p, put }: Pad) {
               </label>
             </>
           )}
-          {!p.goal.trim() && <small>先在上方写下本次要解决的问题。</small>}
+          {!p.goal.trim() && !research && <small>先在上方写下本次要解决的问题。</small>}
           <button
             className="primary"
             disabled={
               busy ||
               restricted ||
-              !p.goal.trim() ||
+              (!research && !p.goal.trim()) ||
               (!r.ref && !r.body.trim()) ||
               (!research && (!r.condition.trim() || !r.review.trim()))
             }
@@ -819,8 +837,11 @@ function RoundEditor({ p, put }: Pad) {
   )
 }
 function Skill({ p, put }: Pad) {
-  const [start, from] = useState(0)
-  const [end, to] = useState(-1)
+  const [start, from] = useState(() => practicePair(p).first)
+  const [end, to] = useState(() => {
+    const idx = practicePair(p).last
+    return idx === p.rounds.length - 1 ? -1 : idx
+  })
   const b = end < 0 ? p.rounds.length - 1 : end
   const first = p.rounds[start],
     second = p.rounds[b]
@@ -868,6 +889,7 @@ function Skill({ p, put }: Pad) {
               </select>
             </label>
           </div>
+          <RehearsalPanel a={first} b={second} p={p} put={put} />
           <Pair first={first} second={second} p={p} />
           <Write
             name="只改哪一处"
@@ -915,7 +937,10 @@ function Skill({ p, put }: Pad) {
                 if (!window.confirm('移除这一次作品记录？关联的原件不受影响。')) return
                 from(0)
                 to(-1)
-                await put({ rounds: p.rounds.filter((x) => x.id !== r.id) })
+                await put({
+                  rounds: p.rounds.filter((x) => x.id !== r.id),
+                  rehearsal: p.rehearsal?.a === r.id || p.rehearsal?.b === r.id ? undefined : p.rehearsal,
+                })
               }}
             >
               移除此条
@@ -936,6 +961,8 @@ function Evidence({ p, put, edit }: Pad & { edit: (i: number) => void }) {
     right = p.rounds[current]
   const { lib, notice } = useApp()
   const active = focusOf(p)
+  const compared = comparisonOf(p)
+  const thought = active && compared?.ids.includes(active.id) ? compared.thought.trim() : ''
   const withdrawn = p.rounds.some((r) => r.ref && !lookup(lib.entries, r.ref))
   const stale = !!left && !!right && [left, right].some((r) => r.ref && !lookup(lib.entries, r.ref))
   return (
@@ -995,7 +1022,7 @@ function Evidence({ p, put, edit }: Pad & { edit: (i: number) => void }) {
                     key={r.id}
                   >
                     <h3>
-                      材料 {i + 1} · {r.stance}
+                      材料 {i + 1} · {thought && r.stance === '待判断' ? '已写对照判断' : r.stance}
                     </h3>
                     <small>
                       {r.extent} · {r.family || '上游待查'} · {stamp(r.at)}
@@ -1004,7 +1031,8 @@ function Evidence({ p, put, edit }: Pad & { edit: (i: number) => void }) {
                     {r.body && <blockquote>{r.body}</blockquote>}
                     <p className="constraint">局限　{r.limit || '暂未说明还缺什么'}</p>
                     {r.method && <p>方法　{r.method}</p>}
-                    <p>判断　{r.review || '待补充'}</p>
+                    {thought && !withdrawn && <p>对照判断　{thought}</p>}
+                    {(r.review || !thought) && <p>单条判断　{r.review || '可以稍后补充'}</p>}
                     <OpenQuestion p={p} put={put} active={r} />
                     <div className="row wrap">
                       <button className="link" onClick={() => edit(i)}>
@@ -1018,6 +1046,8 @@ function Evidence({ p, put, edit }: Pad & { edit: (i: number) => void }) {
                           second(-1)
                           await put({
                             rounds: p.rounds.filter((x) => x.id !== r.id),
+                            comparisons: p.comparisons?.filter((c) => !c.ids.includes(r.id)),
+                            preview: undefined,
                             ...(p.draft.id === r.id ? { draft: createProject(p.kind).draft } : {}),
                           })
                         }}
@@ -1032,127 +1062,132 @@ function Evidence({ p, put, edit }: Pad & { edit: (i: number) => void }) {
         </>
       )}
       {!active && <OpenQuestion p={p} put={put} />}
-      <h2 id="check-evidence" tabIndex={-1}>
-        验证与反思
-      </h2>
-      <Write
-        name="我的解释"
-        v={p.insight}
-        lines={2}
-        max={2000}
-        write={(insight) => put({ insight })}
-      />
-      <Write
-        name="其他可能的解释或反证"
-        v={p.alternative}
-        lines={2}
-        max={2000}
-        write={(alternative) => put({ alternative })}
-      />
-      <Write
-        name="怎么验证"
-        v={p.question}
-        lines={2}
-        max={2000}
-        write={(question) => put({ question })}
-      />
-      <Write
-        name="结果和修订理由"
-        v={p.test}
-        lines={2}
-        max={2000}
-        write={(test) => put({ test })}
-      />
-      <Pick
-        name="当前判断"
-        value={p.status}
-        options={['尚未验证', '得到支持', '假设被推翻', '暂时无法判断']}
-        onChange={(status) => put({ status })}
-      />
-      <button
-        className="soft"
-        disabled={!p.question.trim() || !p.test.trim()}
-        onClick={() =>
-          put({
-            checks: [
-              ...p.checks,
-              { action: p.question, outcome: p.test, state: p.status, at: Date.now() },
-            ],
-            question: '',
-            test: '',
-            status: '尚未验证',
-          })
-        }
-      >
-        保存验证记录
-      </button>
-      {p.checks.map((x, i) => (
-        <div className="log-entry" key={i}>
-          <b>
-            {stamp(x.at)} · {x.state}
-          </b>
-          <p>{x.action}</p>
-          <p>{x.outcome}</p>
-        </div>
-      ))}
+      <details className="research-notes">
+        <summary>验证、反思与提纲</summary>
+        <h2 id="check-evidence" tabIndex={-1}>
+          验证与反思
+        </h2>
+        <Write
+          name="我的解释"
+          v={p.insight}
+          lines={2}
+          max={2000}
+          write={(insight) => put({ insight })}
+        />
+        <Write
+          name="其他可能的解释或反证"
+          v={p.alternative}
+          lines={2}
+          max={2000}
+          write={(alternative) => put({ alternative })}
+        />
+        <Write
+          name="怎么验证"
+          v={p.question}
+          lines={2}
+          max={2000}
+          write={(question) => put({ question })}
+        />
+        <Write
+          name="结果和修订理由"
+          v={p.test}
+          lines={2}
+          max={2000}
+          write={(test) => put({ test })}
+        />
+        <Pick
+          name="当前判断"
+          value={p.status}
+          options={['尚未验证', '得到支持', '假设被推翻', '暂时无法判断']}
+          onChange={(status) => put({ status })}
+        />
+        <button
+          className="soft"
+          disabled={!p.question.trim() || !p.test.trim()}
+          onClick={() =>
+            put({
+              checks: [
+                ...p.checks,
+                { action: p.question, outcome: p.test, state: p.status, at: Date.now() },
+              ],
+              question: '',
+              test: '',
+              status: '尚未验证',
+            })
+          }
+        >
+          保存验证记录
+        </button>
+        {p.checks.map((x, i) => (
+          <div className="log-entry" key={i}>
+            <b>
+              {stamp(x.at)} · {x.state}
+            </b>
+            <p>{x.action}</p>
+            <p>{x.outcome}</p>
+          </div>
+        ))}
 
-      <button
-        className="outline"
-        disabled={!p.goal.trim() || withdrawn}
-        onClick={() => {
-          accept(false)
-          show(true)
-        }}
-      >
-        <Download />
-        预览研究提纲
-      </button>
-      {withdrawn && (
-        <Banner tone="warn">旧引用已失效。请在研究与写作中按段核对，移除失效引用后再导出。</Banner>
-      )}
-      {preview && !withdrawn && (
-        <Modal title="核对导出内容" onClose={() => show(false)} wide>
-          <p>
-            仅下载到本机，材料只列序号、范围与关系。导出文件是明文。请逐行检查本人输入是否含有受限内容。
-          </p>
-          <pre className="report-preview">{report(p)}</pre>
-          <label className="toggle">
-            <input type="checkbox" checked={ok} onChange={(e) => accept(e.target.checked)} />
-            已核实内容、署名与使用权限
-          </label>
-          <button
-            className="primary"
-            disabled={!ok}
-            onClick={async () => {
-              try {
-                const latest = await load()
-                const current = latest.projects.list.find((v) => v.id === p.id)
-                if (
-                  !current ||
-                  latest.rev !== lib.rev ||
-                  current.archived ||
-                  current.rounds.some((r) => r.ref && !lookup(latest.entries, r.ref)) ||
-                  report(current) !== report(p)
-                ) {
-                  show(false)
-                  notice('原件或提纲已变化，请重新打开后核对。')
+        <button
+          className="outline"
+          disabled={(!p.goal.trim() && !p.rounds.length) || withdrawn}
+          onClick={() => {
+            accept(false)
+            show(true)
+          }}
+        >
+          <Download />
+          预览研究提纲
+        </button>
+        {withdrawn && (
+          <Banner tone="warn">
+            旧引用已失效。请在研究与写作中按段核对，移除失效引用后再导出。
+          </Banner>
+        )}
+        {preview && !withdrawn && (
+          <Modal title="核对导出内容" onClose={() => show(false)} wide>
+            <p>
+              仅下载到本机，材料只列序号、范围与关系。导出文件是明文。请逐行检查本人输入是否含有受限内容。
+            </p>
+            <pre className="report-preview">{report(p)}</pre>
+            <label className="toggle">
+              <input type="checkbox" checked={ok} onChange={(e) => accept(e.target.checked)} />
+              已核实内容、署名与使用权限
+            </label>
+            <button
+              className="primary"
+              disabled={!ok}
+              onClick={async () => {
+                try {
+                  const latest = await load()
+                  const current = latest.projects.list.find((v) => v.id === p.id)
+                  if (
+                    !current ||
+                    latest.rev !== lib.rev ||
+                    current.archived ||
+                    current.rounds.some((r) => r.ref && !lookup(latest.entries, r.ref)) ||
+                    report(current) !== report(p)
+                  ) {
+                    show(false)
+                    notice('原件或提纲已变化，请重新打开后核对。')
+                    return
+                  }
+                } catch {
+                  notice('无法确认当前授权，未导出。')
                   return
                 }
-              } catch {
-                notice('无法确认当前授权，未导出。')
-                return
-              }
-              download(
-                new Blob([report(p)], { type: 'text/markdown;charset=utf-8' }),
-                '拾问-研究提纲.md',
-              )
-              show(false)
-            }}
-          >
-            下载已核对的提纲
-          </button>
-        </Modal>
-      )}
+                download(
+                  new Blob([report(p)], { type: 'text/markdown;charset=utf-8' }),
+                  '拾问-研究提纲.md',
+                )
+                show(false)
+              }}
+            >
+              下载已核对的提纲
+            </button>
+          </Modal>
+        )}
+      </details>
     </>
   )
 }
@@ -1167,7 +1202,7 @@ function ReadingChoice({ p }: { p: Project }) {
   const parent = book.list.find((item) => item.id === p.parent)
   return (
     <>
-      {p.origin && (
+      {p.origin && (!p.rounds.length || p.kind !== 'research' || !focusOf(p)?.ref) && (
         <section className="sheet stack">
           <h2>出发点</h2>
           <PinView pin={p.origin} owner={p.id} />
@@ -1246,15 +1281,24 @@ function ReadingChoice({ p }: { p: Project }) {
 function PadPage({ initial }: { initial: Project }) {
   const { lib, save, go, notice, route } = useApp()
   const { add } = useProject()
-  const [p, set] = useState(initial)
+  const [opening] = useState(() => {
+    const review = initial.retrieval
+    if (!review || initial.archived || !lookup(lib.entries, initial.origin)) return initial
+    const resumed = onOpen(review)
+    return resumed === review ? initial : { ...initial, retrieval: resumed }
+  })
+  const [p, set] = useState(opening)
   const [status, state] = useState('已存本机')
   const [problem, problemAt] = useState(false)
-  const current = useRef(initial)
+  const current = useRef(opening)
   const revision = useRef(initial.updated)
+  const resetOnEntry = useRef(opening !== initial)
   const failed = useRef(false)
   const row = lib.projects.list.find((v) => v.id === p.id)
+  const lesson = lessonFor(p.topic)
+  const unfinished = !p.archived && p.retrieval && !p.retrieval.revealed && !p.retrieval.hint
   usePrevent(problem ? '当前修改未保存，确定放弃本页修改？' : '')
-  const put: Change = async (patch, added = []) => {
+  const put: Change = async (patch, added = [], files) => {
     const draft = { ...current.current, ...patch }
     set(draft)
     current.current = draft
@@ -1267,7 +1311,7 @@ function PadPage({ initial }: { initial: Project }) {
       const projects = saveProject(d.projects, draft)
       revision.current = projects.list[0].updated
       return { ...d, projects, entries: added.length ? [...added, ...d.entries] : d.entries }
-    })
+    }, files)
     if (!ok) {
       failed.current = true
       problemAt(true)
@@ -1296,6 +1340,11 @@ function PadPage({ initial }: { initial: Project }) {
     }
   }
   useEffect(() => {
+    if (!resetOnEntry.current) return
+    resetOnEntry.current = false
+    void put({ retrieval: opening.retrieval })
+  }, [opening])
+  useEffect(() => {
     if (!row) state('此项目已移除')
   }, [row])
   if (route === 'manuscript')
@@ -1321,8 +1370,24 @@ function PadPage({ initial }: { initial: Project }) {
         <Title
           title={labels[p.kind]}
           subtitle={p.archived ? '已结束 · 可随时继续' : status}
-          back="projects"
+          back={lesson ? undefined : 'projects'}
         >
+          {lesson && (
+            <button
+              className="soft"
+              onClick={async () => {
+                if (
+                  unfinished &&
+                  p.retrieval &&
+                  !(await put({ retrieval: { ...p.retrieval, hint: true } }))
+                )
+                  return
+                go('semester/' + lesson.course + '~' + lesson.lesson)
+              }}
+            >
+              <BookOpen /> 回本节{unfinished ? ' · 记为帮助' : ''}
+            </button>
+          )}
           <button className="outline" onClick={() => put({ archived: !p.archived })}>
             <Archive />
             {p.archived ? '继续这个项目' : '结束项目'}
@@ -1348,20 +1413,12 @@ function PadPage({ initial }: { initial: Project }) {
           className={'sheet stack project-pad' + (p.kind === 'research' ? ' research-desk' : '')}
         >
           <fieldset disabled={p.archived} className="stack">
-            <Write name={goal} hint={hint} v={p.goal} write={(goal) => put({ goal })} />
-            {p.kind === 'research' && (
-              <button
-                className="outline"
-                disabled={problem}
-                onClick={async () => {
-                  if (await put({})) go('manuscript/' + p.id)
-                }}
-              >
-                <BookOpen />
-                研究与写作 <ArrowRight />
-              </button>
+            {p.kind !== 'research' && !p.retrieval && (
+              <Write name={goal} hint={hint} v={p.goal} write={(goal) => put({ goal })} />
             )}
-            {p.kind === 'memory' ? (
+            {p.retrieval ? (
+              <RetrievalPanel p={p} put={put} />
+            ) : p.kind === 'memory' ? (
               <Memory p={p} put={put} />
             ) : p.kind === 'skill' ? (
               <Skill p={p} put={put} />
@@ -1371,9 +1428,21 @@ function PadPage({ initial }: { initial: Project }) {
           </fieldset>
         </section>
         <aside className="sidecol">
-          <ReadingChoice p={p} />
+          {p.kind === 'research' && (
+            <button
+              className="outline"
+              disabled={problem || p.archived}
+              onClick={async () => {
+                if (await put({})) go('manuscript/' + p.id)
+              }}
+            >
+              <BookOpen />
+              研究与写作 <ArrowRight />
+            </button>
+          )}
+          {!p.retrieval && <ReadingChoice p={p} />}
           <small>
-            项目只存在当前浏览器。原件引用在查看时按当前版本重新核对。本人输入、下载或复制出的文字请自行保管。
+            项目先存本机。开启学习库同步后，符合条件的文字项目可在其他网页端恢复。受限原句和录音项目留在本机。
           </small>
         </aside>
       </div>
@@ -1384,5 +1453,5 @@ export default function Workshop() {
   const { id, route, lib } = useApp()
   const p = lib.projects.list.find((x) => x.id === id)
   if (route === 'projects') return <WorkList />
-  return p ? <PadPage initial={p} /> : <Title title="本机未找到这份项目" back="projects" />
+  return p ? <PadPage key={p.id} initial={p} /> : <Title title="本机未找到这份项目" back="projects" />
 }

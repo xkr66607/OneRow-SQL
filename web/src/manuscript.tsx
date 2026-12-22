@@ -16,7 +16,8 @@ import { load } from './storage.ts'
 import { type Project } from './studio.ts'
 import { type Draft, type Paragraph, section, newManuscript } from './dossier.ts'
 import { stamp } from './model.ts'
-import { Links, Choice, ResearchShelf, type PageData } from './manuscript-sources.tsx'
+import { Links, Choice, ResearchShelf, RangeInfo, type PageData } from './manuscript-sources.tsx'
+import { defenseRoles, resumeReply, replyFor, recordReply } from './defense.ts'
 import { Ideas, Measures } from './manuscript-records.tsx'
 import {
   chooseEdit,
@@ -28,9 +29,16 @@ import {
   restoreVersion,
   diffDraft,
   questions,
+  review,
+  bibliographic,
+  linksFor,
   type Proof,
 } from './evidence.ts'
 import { slides } from './slides.ts'
+import { powerpoint } from './powerpoint.ts'
+import { PaperRecord } from './paper-record.tsx'
+import { researchLinks } from './paper-credit.ts'
+import { InviteReview } from './review-invite.tsx'
 import { stats } from './series.ts'
 import './manuscript.css'
 
@@ -348,68 +356,171 @@ function History({ page }: { page: PageData }) {
 }
 
 function Defense({ page }: { page: PageData }) {
-  const { d, update, move } = page
-  const [role, change] = useState('方法评委')
-  const [i, choose] = useState(0)
-  const part = d.draft.paragraphs[i]
-  const [s, type] = useState('')
-  const [again, flag] = useState(false)
+  const { d, p, update } = page
+  const { lib } = useApp()
+  const [initial] = useState(() => resumeReply(d))
+  const [role, change] = useState(initial?.role ?? defenseRoles[0])
+  const [selected, choose] = useState(initial?.para ?? '')
+  const [expanded, show] = useState(false)
+  const part = d.draft.paragraphs.find((x) => x.id === selected) ?? d.draft.paragraphs[0]
   if (!part) return null
   const question = questions(part, role)
+  const note = replyFor(d, part, role)
+  const full = !note && d.practice.length >= 80
+  const links = linksFor(part, d).filter(
+    (l, i, a) => a.findIndex((v) => v.row === l.row && v.edition === l.edition) === i,
+  )
+  const edit = (patch: Parameters<typeof recordReply>[3], done = false) =>
+    void update({ practice: recordReply(d, part, role, patch, done) })
   return (
     <>
       <h2>模拟答辩</h2>
-      <small>按角色给出本机追问，练习结果由自己标记。</small>
+      <small>
+        追问由本机生成。未完成的回答按段落和提问者暂存，跟随项目同步，不随报告或评议发送。
+      </small>
       <Choice
         label="提问者"
         value={role}
-        menu={['方法评委', '跨专业同学', '组会导师']}
-        on={change}
+        menu={defenseRoles}
+        on={(next) => {
+          change(next)
+          show(false)
+        }}
       />
-      <select aria-label="练习段落" value={i} onChange={(e) => choose(Number(e.target.value))}>
+      <select
+        aria-label="练习段落"
+        value={part.id}
+        onChange={(e) => {
+          choose(e.target.value)
+          show(false)
+        }}
+      >
         {d.draft.paragraphs.map((x, j) => (
-          <option key={x.id} value={j}>
+          <option key={x.id} value={x.id}>
             {j + 1} · {x.heading}
           </option>
         ))}
       </select>
       <blockquote className="ms-quote">{question}</blockquote>
-      <button className="link" onClick={() => move('正文/' + part.id)}>
-        回看本段与依据
-      </button>
-      <Input label="我的回答" set={type} value={s} multi={4} max={1200} />
-      <label className="toggle">
-        <input type="checkbox" checked={again} onChange={(e) => flag(e.target.checked)} />
-        下次再练
-      </label>
+      {full ? (
+        <Banner tone="warn">已保存 80 条回答。可继续未交的草稿，或删除不用的记录。</Banner>
+      ) : (
+        <>
+          {note && <small>{note.consulted ? '未答完 · 已回看依据' : '未答完 · 已暂存'}</small>}
+          <Input
+            key={part.id + role}
+            label="我的回答"
+            set={(reply) => edit({ reply })}
+            value={note?.reply ?? ''}
+            multi={4}
+            max={1200}
+          />
+          <label className="toggle">
+            <input
+              type="checkbox"
+              checked={!!note?.retry}
+              onChange={(e) => edit({ retry: e.target.checked })}
+            />
+            下次再练
+          </label>
+        </>
+      )}
       <button
-        className="primary"
-        disabled={!s.trim() || d.practice.length >= 80}
-        onClick={async () => {
-          if (
-            await update({
-              practice: [
-                ...d.practice,
-                { at: Date.now(), role, para: part.id, question, reply: s, retry: again },
-              ],
-            })
-          ) {
-            type('')
-            flag(false)
-          }
+        className="link"
+        aria-expanded={expanded}
+        onClick={() => {
+          if (!expanded && !full) edit({ consulted: true })
+          show(!expanded)
         }}
       >
-        记录这一轮
+        {expanded ? '收起依据，继续作答' : '回看本段与依据'}
       </button>
-      {[...d.practice].reverse().map((x, j) => (
-        <details key={j} className="ms-decision">
-          <summary>
-            {x.role} · {stamp(x.at)} · {x.retry ? '待重练' : '已练'}
-          </summary>
-          <p>{x.question}</p>
-          <b>{x.reply}</b>
-        </details>
-      ))}
+      {expanded && (
+        <section aria-label="作答时核对依据" className="sheet stack">
+          <strong>本人工作稿</strong>
+          <p>{part.text || '本段尚未写入正文。'}</p>
+          {!links.length && <small>这一段还没有引用原句。</small>}
+          {links.map((l, i) => {
+            const idx = p.rounds.findIndex((v) => v.id === l.row)
+            const r = p.rounds[idx]
+            const error = review(r, lib.entries, l)
+            return (
+              <div key={i}>
+                {error || !r ? (
+                  <small className="ms-error">
+                    {l.side} · {error}
+                  </small>
+                ) : (
+                  <>
+                    <small>
+                      {l.side} · {bibliographic(r, idx, lib.entries)}
+                    </small>
+                    <RangeInfo r={r} />
+                  </>
+                )}
+              </div>
+            )
+          })}
+        </section>
+      )}
+      {!full && (
+        <button
+          className="primary"
+          disabled={!note?.reply.trim()}
+          onClick={() => {
+            edit({}, true)
+            show(false)
+          }}
+        >
+          记录这一轮
+        </button>
+      )}
+      {!!d.practice.length && <h3>回答记录</h3>}
+      {[...d.practice].reverse().map((x, j) => {
+        const idx = d.draft.paragraphs.findIndex((a) => a.id === x.para)
+        const target = d.draft.paragraphs[idx]
+        return (
+          <details key={x.para + x.role + x.at + j} className="ms-decision">
+            <summary>
+              {x.role} · {stamp(x.at)} · {x.pending ? '未答完' : x.retry ? '待重练' : '已练'}
+            </summary>
+            <p>{x.question}</p>
+            <b>{x.reply || '尚未输入回答'}</b>
+            {x.consulted !== undefined && (
+              <p>{x.consulted ? '本轮回看过依据' : '本轮未展开依据'}</p>
+            )}
+            {x.pending &&
+              (target &&
+              defenseRoles.includes(x.role) &&
+              questions(target, x.role) === x.question ? (
+                <button
+                  className="link"
+                  onClick={() => {
+                    choose(x.para)
+                    change(x.role)
+                    show(false)
+                    window.scrollTo(0, 0)
+                  }}
+                >
+                  继续第 {idx + 1} 段回答
+                </button>
+              ) : (
+                <small>原段落或追问已变化，草稿仅供回看。</small>
+              ))}
+            <button
+              className="link ms-danger"
+              onClick={() => {
+                if (confirm('只删除这条回答？稿件和原件保留。')) {
+                  if (x === note) show(false)
+                  void update({ practice: d.practice.filter((v) => v !== x) })
+                }
+              }}
+            >
+              删除这条回答
+            </button>
+          </details>
+        )
+      })}
     </>
   )
 }
@@ -418,19 +529,41 @@ function CheckPage({ page, ready }: { page: PageData; ready: boolean }) {
   const { lib, notice } = useApp()
   const { p, d, move } = page
   const summary = paperReview(p, lib.entries, d)
+  const records = researchLinks(p, lib.entries)
   const [proof, open] = useState<Proof>()
   const [consent, set] = useState(false)
-  const [kind, choose] = useState<'talk' | 'text'>('text')
+  const [kind, choose] = useState<'talk' | 'text' | 'pptx'>('text')
+  const [excluded, exclude] = useState<string[]>([])
+  const [busy, working] = useState(false)
+  const only = d.draft.paragraphs.map((x) => x.id).filter((id) => !excluded.includes(id))
+  const allow =
+    only.length > 0 &&
+    !summary.errors.length &&
+    !summary.blocked.some((x) => only.includes(x.part.id))
   const [error, warn] = useState('')
+  const task = useRef<AbortController | undefined>(undefined)
+  useEffect(() => () => task.current?.abort(), [])
+  function cancel() {
+    task.current?.abort()
+    open(undefined)
+  }
   async function verify(output = false) {
+    if (task.current) return
+    const operation = new AbortController()
+    task.current = operation
+    working(true)
     warn('')
-    try {
-      if (!ready) throw Error('请先等待本机保存。')
+    async function snapshot() {
       const fresh = await load()
       const latest = fresh.projects.list.find((x) => x.id === p.id)
       if (!latest || latest.archived || fresh.rev !== lib.rev || !latest.dossier)
         throw Error('记录已变化，请重新打开这份项目核对。')
-      const value = preview(latest, fresh.entries, latest.dossier)
+      return preview(latest, fresh.entries, latest.dossier, only)
+    }
+    try {
+      if (!ready) throw Error('请先等待本机保存。')
+      const value = await snapshot()
+      if (operation.signal.aborted) return
       if (!output) {
         open(value)
         set(false)
@@ -438,18 +571,30 @@ function CheckPage({ page, ready }: { page: PageData; ready: boolean }) {
       }
       if (!consent || !proof || JSON.stringify(proof) !== JSON.stringify(value))
         throw Error('请重新预览并核对权限。')
-      const deck = kind === 'talk'
-      download(
-        new Blob([deck ? slides(value) : documentText(value)], {
-          type: deck ? 'text/html;charset=utf-8' : 'text/plain;charset=utf-8',
-        }),
-        deck ? '拾问-研究汇报.html' : '拾问-研究报告.txt',
-      )
+      if (kind === 'pptx') {
+        const file = await powerpoint(value, operation.signal)
+        const latest = await snapshot()
+        if (operation.signal.aborted) return
+        if (JSON.stringify(proof) !== JSON.stringify(latest))
+          throw Error('依据已改变，请重新核对。')
+        download(file, '拾问-研究汇报.pptx')
+      } else {
+        const deck = kind === 'talk'
+        download(
+          new Blob([deck ? slides(value) : documentText(value)], {
+            type: deck ? 'text/html;charset=utf-8' : 'text/plain;charset=utf-8',
+          }),
+          deck ? '拾问-研究汇报.html' : '拾问-研究报告.txt',
+        )
+      }
       open(undefined)
       notice('已请求浏览器下载，请核对下载目录')
     } catch (e) {
       open(undefined)
-      warn(errorText(e))
+      if (!operation.signal.aborted) warn(errorText(e))
+    } finally {
+      if (task.current === operation) task.current = undefined
+      working(false)
     }
   }
   return (
@@ -465,33 +610,83 @@ function CheckPage({ page, ready }: { page: PageData; ready: boolean }) {
       </div>
       {summary.errors.length > 0 && <Banner tone="bad">{summary.errors.join('。')}</Banner>}
       {summary.alerts.length > 0 && <small>{summary.alerts.join('。')}</small>}
+      <small>想让同学只看一段？先到“版本”保存当前稿，再单独预览该段的评议范围。</small>
+      <small>本次只导出勾选的段落及其引用。若某段有问题，可保留私人草稿，单独导出其他段落。</small>
       {summary.byPart.map((x) => (
-        <button className="ms-review" key={x.part.id} onClick={() => move('正文/' + x.part.id)}>
-          <strong>
-            第 {x.number} 段　{x.part.heading}
-          </strong>
-          <span>
-            {x.linked.length} 项引用 · {x.evidence} 个已标出处{x.run ? ' · 1 组数据' : ''}
-          </span>
-          {x.issues.map((s) => (
-            <b key={s} className="ms-error">
-              {s}
-            </b>
-          ))}
-          {x.alerts.map((s) => (
-            <small key={s}>{s}</small>
-          ))}
-        </button>
+        <div key={x.part.id}>
+          <label className="toggle">
+            <input
+              type="checkbox"
+              disabled={busy}
+              checked={only.includes(x.part.id)}
+              onChange={(e) =>
+                exclude(
+                  e.target.checked
+                    ? excluded.filter((id) => id !== x.part.id)
+                    : [...excluded, x.part.id],
+                )
+              }
+            />
+            导出第 {x.number} 段
+          </label>
+          <button className="ms-review" onClick={() => move('正文/' + x.part.id)}>
+            <strong>
+              第 {x.number} 段　{x.part.heading}
+            </strong>
+            <span>
+              {x.linked.length} 项引用 · {x.evidence} 个已标出处{x.run ? ' · 1 组数据' : ''}
+            </span>
+            {x.issues.length > 0 && <b className="ms-error">第 {x.number} 段及对应演示页须复核</b>}
+            {x.issues.map((s) => (
+              <b key={s} className="ms-error">
+                {s}
+              </b>
+            ))}
+            {x.alerts.map((s) => (
+              <small key={s}>{s}</small>
+            ))}
+          </button>
+          <div className="row wrap">
+            <InviteReview
+              page={page}
+              number={x.number}
+              ready={ready && !busy && !x.issues.length}
+            />
+            {records
+              .filter(
+                (link) =>
+                  link.ref.id === x.part.id &&
+                  !x.issues.length &&
+                  JSON.stringify(x.part) ===
+                    JSON.stringify(
+                      d.versions.at(-1)?.draft.paragraphs.find((q) => q.id === x.part.id),
+                    ),
+              )
+              .map((link) => (
+                <PaperRecord
+                  key={link.ref.id + link.ref.version}
+                  project={p.id}
+                  item={link}
+                  ready={ready && !busy}
+                />
+              ))}
+          </div>
+        </div>
       ))}
       <small>
         仅检查引用定位、版本和填写情况。论点是否成立、署名和使用范围需要本人核对。明文文件含正文、讲稿、引用索引和选中的统计摘要，不带原件和原始数据行。
       </small>
-      {!summary.allow && <Banner tone="bad">还有未解决的项目。点上方段落处理后再导出。</Banner>}
+      {!allow && (
+        <Banner tone="bad">
+          {!only.length ? '至少选择一段。' : '请先处理所选段落和作品信息。'}
+        </Banner>
+      )}
+      <small>已经下载或另行转发的文件无法收回。撤回依据后请通知接收人停止使用旧文件。</small>
       {error && <Banner tone="bad">{error}</Banner>}
       <div className="ms-options">
         <button
           className="primary"
-          disabled={!ready || !summary.allow}
+          disabled={!ready || !allow || busy}
           onClick={() => {
             choose('text')
             void verify()
@@ -502,7 +697,7 @@ function CheckPage({ page, ready }: { page: PageData; ready: boolean }) {
         </button>
         <button
           className="outline"
-          disabled={!ready || !summary.allow}
+          disabled={!ready || !allow || busy}
           onClick={() => {
             choose('talk')
             void verify()
@@ -511,25 +706,54 @@ function CheckPage({ page, ready }: { page: PageData; ready: boolean }) {
           <Presentation />
           预览演示
         </button>
+        <button
+          className="outline"
+          disabled={!ready || !allow || busy}
+          onClick={() => {
+            choose('pptx')
+            void verify()
+          }}
+        >
+          <Presentation />
+          预览可编辑 PPT
+        </button>
       </div>
       {proof && (
         <Modal
-          title={kind === 'talk' ? '离线演示预览' : '报告预览'}
-          onClose={() => open(undefined)}
+          title={
+            kind === 'talk' ? '离线演示预览' : kind === 'pptx' ? 'PowerPoint 内容预览' : '报告预览'
+          }
+          onClose={cancel}
           wide
         >
+          {kind === 'pptx' && (
+            <small>
+              标题和正文可在 PowerPoint 里修改。长段自动续页，口头讲解写入备注。以下为导出文字。
+            </small>
+          )}
           {kind === 'talk' ? (
             <iframe className="ms-deck" sandbox="" title="演示页" srcDoc={slides(proof)} />
           ) : (
             <pre className="ms-proof">{documentText(proof)}</pre>
           )}
           <label className="toggle">
-            <input type="checkbox" checked={consent} onChange={(e) => set(e.target.checked)} />
+            <input
+              type="checkbox"
+              disabled={busy}
+              checked={consent}
+              onChange={(e) => set(e.target.checked)}
+            />
             我已核实内容、引用权限和署名
           </label>
-          <button className="primary" disabled={!consent} onClick={() => verify(true)}>
+          <button className="primary" disabled={!consent || busy} onClick={() => verify(true)}>
             <Download />
-            {kind === 'talk' ? '下载离线演示' : '下载报告'}
+            {busy
+              ? '生成中…'
+              : kind === 'talk'
+                ? '下载离线演示'
+                : kind === 'pptx'
+                  ? '下载可编辑 PPT'
+                  : '下载报告'}
           </button>
         </Modal>
       )}
@@ -607,7 +831,7 @@ export default function Manuscript({
         {tab === '对照' ? (
           <ResearchShelf page={page} />
         ) : tab === '想法' ? (
-          <Ideas page={page} />
+          <Ideas page={page} ready={status === '已存本机'} />
         ) : tab === '正文' ? (
           <Editor page={page} active={active} />
         ) : tab === '版本' ? (

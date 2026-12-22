@@ -1,5 +1,6 @@
 import { createServer } from 'node:http'
 import { timingSafeEqual, createHash } from 'node:crypto'
+import { missingAmount } from './learning/evidence.mjs'
 import { GatewayIssue, allowedModes } from './providers.mjs'
 
 const digest = (s) => createHash('sha256').update(s).digest()
@@ -75,9 +76,12 @@ export function createGateway({
   webOrigin = '',
   metadata,
   local,
+  account,
   limit = Infinity,
 }) {
-  if (!/^[!-~]{24,256}$/.test(token || '') || token.startsWith('sk-'))
+  if (account && (local || token || typeof account.authorize !== 'function' || !metadata))
+    throw Error('An account service must use only its own session authority')
+  if (!account && (!/^[!-~]{24,256}$/.test(token || '') || token.startsWith('sk-')))
     throw Error('Set a separate random STUDY_TOKEN (24–256 ASCII characters)')
   // CORS only controls browser access. All real requests still require the bearer token.
   if (webOrigin) {
@@ -90,18 +94,19 @@ export function createGateway({
     throw Error('The demo must use a loopback origin')
   if (limit !== Infinity && (!Number.isSafeInteger(limit) || limit < 1))
     throw Error('Invalid request limit')
-  const expected = digest('Bearer ' + token)
+  const expected = account ? null : digest('Bearer ' + token)
   let used = 0
-  const info = () => ({
+  const info = (personal = Infinity) => ({
     provider: metadata.provider,
     model: metadata.model,
     capabilities: [...allowedModes],
-    remaining: limit === Infinity ? null : limit - used,
+    remaining:
+      Math.min(limit - used, personal) === Infinity ? null : Math.min(limit - used, personal),
   })
   let busy = 0,
     count = 0,
     window = clock()
-  // Single team installation: one shared budget. No database, cookies, access logs or prompt cache.
+  // A single gateway has a process budget. Team accounts also check durable daily allowances.
   return createServer(
     { maxHeaderSize: 8192, requestTimeout: 15000, headersTimeout: 10000 },
     async (req, res) => {
@@ -143,7 +148,23 @@ export function createGateway({
       if (!known || req.method !== 'POST') return respond(res, 404, { error: 'not_found' })
       if (pair && req.headers['sec-fetch-site'] && req.headers['sec-fetch-site'] !== 'same-origin')
         return respond(res, 403, { error: 'origin_denied' })
+      const credential = req.headers.authorization
+      const authorize = (charge = false) => {
+        if (!account) return Infinity
+        const remaining = account.authorize(credential, charge)
+        if (!Number.isSafeInteger(remaining) || remaining < 0)
+          throw new GatewayIssue(401, 'unauthorized')
+        return remaining
+      }
+      if (account) {
+        try {
+          authorize()
+        } catch {
+          return respond(res, 401, { error: 'unauthorized' })
+        }
+      }
       if (
+        !account &&
         !pair &&
         !timingSafeEqual(digest(req.headers.authorization || ''), expected) &&
         !local?.pairing.accepts(req.headers.authorization)
@@ -180,7 +201,7 @@ export function createGateway({
             return respond(res, 200, { ...info(), token })
           }
           if (Object.keys(parsed).length) invalid()
-          return respond(res, 200, info())
+          return respond(res, 200, info(authorize()))
         }
         const task = validate(parsed)
         if (
@@ -188,12 +209,17 @@ export function createGateway({
           (!metadata || parsed.target !== metadata.provider + ' / ' + metadata.model)
         )
           return respond(res, 409, { error: 'model_changed' })
+        if (missingAmount(task)) return respond(res, 422, { error: 'missing_amount' })
         if (used >= limit) return respond(res, 429, { error: 'session_limit' })
         if (clock() - window >= 60000) {
           count = 0
           window = clock()
         }
         if (busy >= parallel || count >= quota) return respond(res, 429, { error: 'try_later' })
+        if (account) {
+          if (!parsed.target) return respond(res, 409, { error: 'model_changed' })
+          if (!authorize(true)) return respond(res, 429, { error: 'session_limit' })
+        }
         busy++
         used++
         count++
@@ -202,6 +228,7 @@ export function createGateway({
         timer = setTimeout(abort, timeout)
         const result = await ask(task, controller.signal)
         if (controller.signal.aborted) throw new GatewayIssue(504, 'timeout')
+        if (account) authorize()
         respond(res, 200, result)
       } catch (error) {
         if (controller.signal.aborted) respond(res, 504, { error: 'timeout' })

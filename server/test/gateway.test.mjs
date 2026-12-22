@@ -88,6 +88,18 @@ test('valid request is forwarded once with the selected text only', async (t) =>
   assert.deepEqual(await r.json(), generated())
   assert.deepEqual(seen, [task])
 })
+test('a missing amount costs no quota, selecting actual amounts allows the next request', async t => {
+  let calls=0
+  const { send }=await use(t,{limit:1,ask:()=>{calls++;return generated()}})
+  const query={...task, question:'第二周的车费比第一周多几元？',sources:[{id:'S1',text:'车费存在 fare[0] 和 fare[1]。'}]}
+  const blocked=await send(query)
+  assert.equal(blocked.status,422)
+  assert.deepEqual(await blocked.json(),{error:'missing_amount'})
+  assert.equal(calls,0)
+  assert.equal((await send({...query,sources:[...query.sources,{id:'S2',text:'每周分别 5 元和 8 元。'}]})).status,200)
+  assert.equal((await send(task)).status,429)
+  assert.equal(calls,1)
+})
 test('invalid or invented citations and hint leakage are rejected', () => {
   for (const value of [
     'not JSON',

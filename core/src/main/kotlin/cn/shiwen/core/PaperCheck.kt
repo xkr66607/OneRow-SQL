@@ -131,7 +131,13 @@ fun Project.paperReview(s: Shelf, doc: PaperDraft = checkNotNull(manuscript).dra
     return PaperCheck(rows, errors, alerts)
 }
 
-data class PrintedPart(val title: String, val lines: List<String>, val speech: String)
+data class PrintedPart(
+    val title: String,
+    val lines: List<String>,
+    val speech: String,
+    val number: Int,
+    val references: List<Int>,
+)
 
 data class PrintablePaper(
     val title: String,
@@ -195,9 +201,11 @@ data class PrintablePaper(
     }
 }
 
-fun Project.printable(s: Shelf): PrintablePaper {
+fun Project.printable(s: Shelf, only: Set<String>? = null): PrintablePaper {
     val d = checkNotNull(manuscript).draft
-    val result = paperReview(s)
+    val chosen = d.paragraphs.filter { only == null || it.id in only }
+    require(only == null || only.size == chosen.size)
+    val result = paperReview(s, d.copy(paragraphs = chosen))
     check(!archived && kind == ActivityKind.INQUIRY && result.allow)
     val used = mutableSetOf<Int>()
     val parts =
@@ -217,7 +225,14 @@ fun Project.printable(s: Shelf): PrintablePaper {
                 if (x.part.reason.isNotBlank()) add("差异与局限　" + x.part.reason)
                 addAll(x.alerts.map { "核对　" + it })
             }
-            PrintedPart(x.number.toString() + "　" + x.part.heading, lines, x.part.speak)
+            val number = d.paragraphs.indexOf(x.part) + 1
+            PrintedPart(
+                number.toString() + "　" + x.part.heading,
+                lines,
+                x.part.speak,
+                number,
+                x.uses.map { l -> rounds.indexOfFirst { it.id == l.row } + 1 }.distinct(),
+            )
         }
     return PrintablePaper(
         d.title,

@@ -68,7 +68,7 @@ data class Guidance(
         )
         val draft =
             if (aid == Aid.NONE) e.draft
-            else (e.draft ?: Work()).let { it.copy(help = it.help.plus(aid)) }
+            else (e.draft ?: Work()).withAid(aid)
         return e.copy(
             guidance = listOf(this) + e.guidance.filterNot { it.id == id },
             draft = draft,

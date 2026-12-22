@@ -4,6 +4,8 @@ import java.math.BigDecimal
 import java.math.RoundingMode
 import kotlin.math.abs
 import kotlin.random.Random
+import kotlinx.serialization.EncodeDefault
+import kotlinx.serialization.ExperimentalSerializationApi
 import kotlinx.serialization.Serializable
 
 data class LoopFrame(val number: Int, val prior: Long, val value: Long, val total: Long)
@@ -24,6 +26,9 @@ data class Loop(
     val printed: Boolean = false,
     val lineByLine: Boolean = false,
     val loaded: Boolean = false,
+    @OptIn(ExperimentalSerializationApi::class)
+    @EncodeDefault(EncodeDefault.Mode.NEVER)
+    val python: PythonNotebook? = null,
 ) {
     fun state(): List<LoopFrame> {
         var sum = 0L
@@ -274,11 +279,13 @@ data class LabNote(
     val loop: Loop? = null,
     val rate: Rate? = null,
     val field: FieldSheet? = null,
+    val experiment: Experiment? = null,
     val name: String =
-        if (field != null) (if (field.demo) "双时段练习" else "校园双时段观察")
+        if (experiment != null) experiment.input.mode.title + "实验"
+        else if (field != null) (if (field.demo) "双时段练习" else "校园双时段观察")
         else if (loop != null) "我的循环推演" else if (rate?.transfer == true) "独立换题" else "我的月份比较",
 ) {
     init {
-        require(listOfNotNull(loop, rate, field).size == 1)
+        require(listOfNotNull(loop, rate, field, experiment).size == 1)
     }
 }

@@ -20,7 +20,7 @@ import {
   Undo2,
 } from 'lucide-react'
 import { Banner, Modal, Title, Input, download, useApp } from './ui.tsx'
-import { stamp, type Entry } from './model.ts'
+import { day, stamp, type Entry } from './model.ts'
 import {
   type Todo,
   type Term,
@@ -34,6 +34,8 @@ import {
   detailKinds,
   dueMs,
   edits,
+  proposals,
+  unchangedNotice,
   elapsed,
   finishClock,
   matching,
@@ -45,6 +47,15 @@ import {
   removeTask,
   weekday,
 } from './term.ts'
+import { lessonState } from './preclass.ts'
+import {
+  noticeOverlaps,
+  receiptView,
+  receiptStates,
+  setReceipt,
+  type ReceiptState,
+} from './notice-review.ts'
+import { EffectivePanel } from './effective-page.tsx'
 import './agenda.css'
 
 function useAgenda() {
@@ -205,17 +216,41 @@ function FormFields({
     </>
   )
 }
-function Split() {
-  const { term, commit, notice, go, today, lib } = useAgenda()
-  const [course, subject] = useState(term.course),
+function Split({ audio = '' }: { audio?: string }) {
+  const { term, save, notice, go, today, lib } = useAgenda()
+  const [requested, index] = audio.split('~')
+  const first = audio ? lib.entries.find((e) => e.id === requested && accessible(e)) : undefined
+  const [course, subject] = useState(first?.course || term.course),
     [body, type] = useState(term.draft)
-  const [source, from] = useState(''),
+  const [source, from] = useState(requested),
     [rows, list] = useState<Proposal[]>([])
   const [error, warn] = useState(''),
     [busy, set] = useState(false)
   const ref = useRef<HTMLDivElement>(null)
   const items = lib.entries.filter((e) => accessible(e) && (e.text || e.prompt)).slice(0, 500)
-  const chosen = items.find((x) => x.id === source)
+  const chosen = lib.entries.find((x) => x.id === source && accessible(x))
+  const fromAudio = !!audio && source === requested
+  const selectedQuote = fromAudio ? chosen?.lecture?.verified?.[Number(index)] : undefined
+  const material = fromAudio
+    ? selectedQuote && chosen?.media?.kind === 'audio' && chosen.text.includes(selectedQuote.text)
+      ? selectedQuote.text
+      : ''
+    : chosen
+      ? chosen.text || chosen.prompt
+      : source
+        ? ''
+        : body
+  const dateBase = chosen?.media?.kind === 'audio' ? new Date(chosen.created) : null
+  const [excluded, retain] = useState<string[]>([])
+  const [stamp, stampPreview] = useState(-1)
+  const [reviewed, rememberTasks] = useState<Todo[]>([])
+  const scheduleChanged =
+    !!rows.length &&
+    (reviewed.length !== term.tasks.length ||
+      term.tasks.some((v, i) => reviewed[i].id !== v.id || reviewed[i].updated !== v.updated))
+  const warnings = rows.length ? noticeOverlaps(term.tasks, rows) : []
+  const stale = !!source && (!chosen || !material || (rows.length > 0 && chosen.updated !== stamp))
+  if (chosen && !items.includes(chosen)) items.unshift(chosen)
   const page = chosen?.media
   const basis: Omit<Witness, 'body' | 'at'> = chosen
     ? {
@@ -224,14 +259,13 @@ function Split() {
         version: version(chosen),
       }
     : { type: '文字', from: '', version: '' }
-  const material = chosen ? chosen.text || chosen.prompt : body
   const selected = rows.filter((r) => r.checked)
   function draft(next: string, course: string) {
     type(next)
     subject(course)
     list([])
     warn('')
-    void commit((t) => ({ ...t, course, draft: next }))
+    void save((d) => ({ ...d, term: { ...d.term, course, draft: next } }))
   }
   function split() {
     if (!material.trim() || !course.trim()) {
@@ -239,8 +273,15 @@ function Split() {
       return
     }
     try {
-      const preview = edits(term, course, material, today)
-      if (!preview.length) throw Error('没有可用的任务行')
+      const base = dateBase ? day(dateBase) : today
+      const preview = edits(term, course, material, base)
+      const fixed = proposals(material, base)
+        .filter((v) => unchangedNotice(v.raw))
+        .map((v) => v.raw)
+      retain(fixed)
+      stampPreview(chosen?.updated ?? -1)
+      if (!preview.length) throw Error(fixed.length ? '通知未要求改动日程。' : '没有可用的任务行')
+      rememberTasks(term.tasks)
       list(preview)
       warn('')
       requestAnimationFrame(() => ref.current?.scrollIntoView({ block: 'start' }))
@@ -249,36 +290,46 @@ function Split() {
     }
   }
   function update(i: number, data: Partial<Proposal>) {
-    list(rows.map((r, j) => (i === j ? { ...r, ...data } : r)))
+    list(rows.map((r, j) => (i === j ? { ...r, ...data, checked: data.checked ?? false } : r)))
     warn('')
   }
   async function submit() {
-    if (busy || !selected.length) return
+    if (busy || !selected.length || stale || scheduleChanged) return
     set(true)
     try {
       const plan = accept(term, course, rows, basis)
-      const ok = await commit((d) => {
+      const ok = await save((state) => {
+        const d = state.term
+        if (
+          source &&
+          !state.entries.some((e) => e.id === source && accessible(e) && e.updated === stamp)
+        )
+          throw Error('原件已变化，重新选择并核对。')
         if (
           d.tasks.length !== term.tasks.length ||
-          d.tasks.some((v, i) => v.updated !== term.tasks[i].updated)
+          d.tasks.some((v, i) => v.id !== term.tasks[i].id || v.updated !== term.tasks[i].updated)
         )
           throw Error('日程有更新，请重看预览')
         return {
-          ...d,
-          tasks: plan.term.tasks,
-          course,
-          draft: chosen
-            ? d.draft
-            : rows
-                .filter((r) => !r.checked)
-                .map((r) => r.raw)
-                .join('\n'),
+          ...state,
+          term: {
+            ...d,
+            tasks: plan.term.tasks,
+            course,
+            draft: chosen
+              ? d.draft
+              : rows
+                  .filter((r) => !r.checked)
+                  .map((r) => r.raw)
+                  .join('\n'),
+          },
         }
       })
       if (!ok) return
       const saved =
         '新增 ' + plan.added + ' 项 · 合并 ' + plan.merged + ' 项 · 变更 ' + plan.changed + ' 项'
       if (selected.length < rows.length) {
+        rememberTasks(plan.term.tasks)
         list(rows.filter((r) => !r.checked))
         if (!chosen)
           type(
@@ -335,6 +386,11 @@ function Split() {
         )}
         {chosen ? (
           <>
+            {fromAudio && (
+              <small>
+                只从这句已校对的录音提取。相对日期按录音当天 {dateBase && day(dateBase)} 推算。
+              </small>
+            )}
             <blockquote>
               {material.slice(0, 600)}
               {material.length > 600 ? '…' : ''}
@@ -351,6 +407,8 @@ function Split() {
             max={5000}
           />
         )}
+        {stale && <Banner tone="warn">原件或授权已变化，重新选择并核对。</Banner>}
+        {rows.length > 0 && excluded.map((s, i) => <small key={i}>保持原安排 · {s}</small>)}
         <small>
           按逗号、顿号或换行分项，建议一项写一个时间。用本机规则拆解，时间按设备时区。空时刻按全天。
         </small>
@@ -383,7 +441,7 @@ function Split() {
               const k = ' ' + (i + 1)
               const candidates = matching(term, course, r).same
               const prior = candidates.find((t) => t.id === r.update)
-              const overlaps = conflicts(term.tasks, { ...r, id: r.update })
+              const overlaps = warnings[i]
               return (
                 <article key={i} className={'notice-row' + (r.checked ? ' selected' : '')}>
                   <p className="evidence-notice">
@@ -448,7 +506,9 @@ function Split() {
                   )}
                   {!!overlaps.length && (
                     <Banner tone="warn">
-                      和 {overlaps.map((t) => t.title).join('、')} 时间重叠
+                      时间重叠 · {overlaps.slice(0, 3).join('、')}
+                      {overlaps.length > 3 ? ' 等 ' + overlaps.length + ' 处' : ''}
+                      。可改时间或仅勾选本次需要的安排。
                     </Banner>
                   )}
                   <label className="check">
@@ -462,8 +522,13 @@ function Split() {
                 </article>
               )
             })}
+            {scheduleChanged && <Banner tone="warn">已有日程发生变化，请重新拆开核对。</Banner>}
             {error && <Banner tone="warn">{error}</Banner>}
-            <button className="primary" disabled={busy || !selected.length} onClick={submit}>
+            <button
+              className="primary"
+              disabled={busy || !selected.length || stale || scheduleChanged}
+              onClick={submit}
+            >
               保存勾选的 {selected.length} 项
             </button>
           </>
@@ -475,6 +540,9 @@ function Split() {
 
 function TaskView({ task: x }: { task: Todo }) {
   const { term, commit, lib, go, notice } = useAgenda()
+  const lesson = lessonState(x, lib.growth.previews)
+  const receipt = receiptView(x)
+  const [note, chooseNote] = useState<ReceiptState | ''>('')
   const [mode, panel] = useState(''),
     [draft, set] = useState(x),
     [part, write] = useState(''),
@@ -525,6 +593,8 @@ function TaskView({ task: x }: { task: Todo }) {
           {x.course}　/　{x.kind}　{x.done ? '已完成' : x.closed ? '已取消' : ''}
         </small>
         <h2>{x.title}</h2>
+        <EffectivePanel task={x} now={clock} />
+        <small>完成状态由本人记录。学校是否收到提交，请以提交平台回执为准。</small>
         <p className="term-date">
           <CalendarDays />
           {describe(x)} · {x.minutes} 分钟
@@ -642,9 +712,9 @@ function TaskView({ task: x }: { task: Todo }) {
                 {x.closed ? '恢复安排' : '取消安排'}
               </button>
             </div>
-            {!x.closed && (
+            {(lesson.active || lesson.earlier.length > 0) && (
               <button className="link" onClick={() => go('preclass/' + x.id)}>
-                五分钟预习 <ChevronRight />
+                {lesson.status} <ChevronRight />
               </button>
             )}
             <h3>
@@ -708,8 +778,66 @@ function TaskView({ task: x }: { task: Todo }) {
         )}
       </section>
       <section className="stack">
-        <h2>通知依据 · {x.basis.length}</h2>
-        {x.basis.map((r, i) => {
+        {(x.kind === '交付' || receipt.note) && (
+          <>
+            <h2>学校回执摘记</h2>
+            <p>
+              {x.done ? '本人已完成' : '本人尚未标记完成'} ·{' '}
+              {receipt.note
+                ? '本人摘记为“' + receipt.state + '” · ' + stamp(receipt.note.at)
+                : '未记录学校回执'}
+            </p>
+            <small>
+              未连接学校系统。请自行到提交平台核对。只保存状态和摘记时间，随日程备份，更新会替换旧摘记。
+            </small>
+            {receipt.outdated && (
+              <Banner tone="warn">安排已变更，此前摘记只对应旧安排，请重新核对。</Banner>
+            )}
+            {receipt.notices.length >= 40 ? (
+              <small>已达到依据数量上限，原通知保留。</small>
+            ) : (
+              !x.closed && (
+                <>
+                  <label className="field">
+                    本人看到的平台状态
+                    <select
+                      aria-label="本人看到的平台状态"
+                      value={note}
+                      onChange={(e) => chooseNote(e.target.value as ReceiptState | '')}
+                    >
+                      <option value="">核对后选择</option>
+                      {receiptStates.map((s) => (
+                        <option key={s}>{s}</option>
+                      ))}
+                    </select>
+                  </label>
+                  <button
+                    className="outline"
+                    disabled={!note || busy}
+                    onClick={async () => {
+                      if (note && (await change((row) => setReceipt(row, note)))) chooseNote('')
+                    }}
+                  >
+                    仅保存回执摘记
+                  </button>
+                </>
+              )
+            )}
+            {receipt.note && (
+              <button
+                className="link"
+                disabled={busy}
+                onClick={async () => {
+                  if (await change((row) => setReceipt(row, ''))) chooseNote('')
+                }}
+              >
+                清除摘记
+              </button>
+            )}
+          </>
+        )}
+        <h2>通知依据 · {receipt.notices.length}</h2>
+        {receipt.notices.map((r, i) => {
           const linked = lib.entries.find(
             (e) => r.from === e.id && accessible(e) && version(e) === r.version,
           )
@@ -720,6 +848,10 @@ function TaskView({ task: x }: { task: Todo }) {
               </small>
               {!r.from ? (
                 <p>{r.body}</p>
+              ) : r.version === 'class-video-v1' && /^mark-[\w-]{1,80}$/.test(r.from) ? (
+                <button className="link" onClick={() => go('record/' + r.from)}>
+                  回到本机作业片段 <ChevronRight />
+                </button>
               ) : linked ? (
                 <button className="link" onClick={() => go('item/' + r.from)}>
                   {linked.prompt} <ChevronRight />
@@ -832,6 +964,7 @@ function Diary() {
           })}
         </div>
       </section>
+      <EffectivePanel now={now} />
       <div className="term-split timeline-split">
         <section className="stack">
           <div className="spread">
@@ -864,6 +997,7 @@ function Diary() {
           <div className="day-tasks">
             {visible.slice(0, size).map((t) => {
               const overdue = dueMs(t) < now && !t.done && !t.closed
+              const receipt = receiptView(t)
               const required = term.tasks.find((v) => v.id === t.prereq && !v.done)
               return (
                 <button
@@ -890,7 +1024,12 @@ function Diary() {
                         t.closed ? '已取消' : t.done ? '已完成' : '',
                         required ? '前置未完成' : '',
                         conflicts(term.tasks, t).length ? '有重叠' : '',
-                        t.basis.length > 1 ? t.basis.length + ' 处依据' : '',
+                        receipt.notices.length > 1 ? receipt.notices.length + ' 处依据' : '',
+                        receipt.note
+                          ? receipt.outdated
+                            ? '旧摘记待复核'
+                            : '摘记 · ' + receipt.state
+                          : '',
                       ]
                         .filter(Boolean)
                         .join(' · ')}
@@ -979,6 +1118,9 @@ function Diary() {
   )
 }
 
+import { FocusReminder } from './comfort.tsx'
+import { FocusAids } from './focus-aids.tsx'
+
 function Focus() {
   const { term, commit, notice } = useAgenda()
   const now = useNow(term.focus ? 500 : 60000)
@@ -1026,7 +1168,7 @@ function Focus() {
               </small>
               <h2>{f.target}</h2>
               <strong role="timer">{timeText(f.length - active)}</strong>
-              <progress value={active} max={f.length} />
+              <progress aria-label="本次专注进度" value={active} max={f.length} />
               {!finished && (
                 <button
                   className="outline"
@@ -1048,6 +1190,12 @@ function Focus() {
                 </button>
               )}
             </article>
+            <FocusAids
+              key={f.id}
+              running={!!f.started && !finished}
+              finished={!!finished}
+              remaining={Math.max(0, f.length - active)}
+            />
             <Input
               label="实际完成了什么"
               value={note}
@@ -1085,6 +1233,7 @@ function Focus() {
         ) : (
           <>
             <h2>这段时间，只做一件事</h2>
+            <small>计时不用摄像头和麦克风，查词、停顿都不影响学习判断。</small>
             <Input
               label="这次要做什么"
               value={target}
@@ -1118,6 +1267,7 @@ function Focus() {
         )}
       </section>
       <aside className="stack term-settings">
+        <FocusReminder />
         <label className="check">
           <SavedToggle
             value={term.memory}
@@ -1194,17 +1344,16 @@ function Focus() {
 export default function Agenda() {
   const { id, term } = useAgenda()
   const v = term.tasks.find((x) => x.id === id)
+  const split = id === 'notice' || id.startsWith('notice~')
   return (
     <div className="term-page">
       <Title
-        title={
-          v ? '查看安排' : id === 'notice' ? '核对通知' : id === 'focus' ? '专注一会儿' : '学习日程'
-        }
+        title={v ? '查看安排' : split ? '核对通知' : id === 'focus' ? '专注一会儿' : '学习日程'}
         back={id ? 'agenda' : 'today'}
       />
       {menu(term)}
-      {id === 'notice' ? (
-        <Split />
+      {split ? (
+        <Split key={id} audio={id.slice(7)} />
       ) : id === 'focus' ? (
         <Focus />
       ) : v ? (

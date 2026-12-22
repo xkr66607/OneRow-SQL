@@ -207,52 +207,113 @@ fun PaperHistory(w: WritingDesk) {
 }
 
 @Composable
-fun Rehearse(w: WritingDesk) {
-    val d = w.m
-    var pos by rememberSaveable { mutableIntStateOf(0) }
-    var role by rememberSaveable { mutableStateOf("方法评委") }
-    var content by rememberSaveable { mutableStateOf("") }
-    var retry by rememberSaveable { mutableStateOf(false) }
-    val part = d.draft.paragraphs[pos]
-    val ask = part.question(role)
-    var busy by remember { mutableStateOf(false) }
-    Head("模拟答辩", 20)
-    Body("按角色给出本机追问，练习结果由自己标记。", 15, Sub)
-    DeskOptions(listOf("方法评委", "跨专业同学", "组会导师"), role) { role = it }
-    if (d.draft.paragraphs.size > 1)
-        d.draft.paragraphs.forEachIndexed { i, x ->
-            Choose((i + 1).toString() + " · " + x.heading, i == pos) { pos = i }
-        }
-    Panel(bg = Bud) { Body(ask) }
-    Link("回看本段与依据") { w.go("正文", pos) }
-    Field(content, { content = it }, "我的回答", lines = 4)
-    Toggle("下次再练", retry) { retry = it }
-    Action("记录这一轮", enabled = !busy && content.isNotBlank() && d.practice.size < 80) {
-        busy = true
-        val entry = Rehearsal(role, ask, content, retry, part.id)
-        w.vm.job {
-            try {
-                project(w.p.id) { p ->
-                    val old = checkNotNull(p.manuscript)
-                    p.copy(manuscript = old.copy(practice = old.practice + entry))
-                }
-                if (entry.reply == content) {
-                    content = ""
-                    retry = false
-                }
-            } finally {
-                busy = false
+private fun AnswerSources(w: WritingDesk, part: ClaimNote) {
+    val links = w.m.links(part).distinctBy { it.row to it.edition }
+    Panel(bg = Bud) {
+        Head("本人工作稿", 16)
+        Body(part.text.ifBlank { "本段尚未写入正文。" })
+        if (links.isEmpty()) Body("这一段还没有引用原句。", 14, Sub)
+        links.forEach { link ->
+            val i = w.p.rounds.indexOfFirst { it.id == link.row }
+            val row = w.p.rounds.getOrNull(i)
+            val reason = row?.problem(w.shelf, link) ?: "记录不存在"
+            HorizontalDivider(color = Mist)
+            if (reason.isNotEmpty() || row == null) Body(link.side + " · " + reason, 14, Ochre)
+            else {
+                Body(link.side + " · " + row.sourceInfo(w.shelf, i + 1), 14, Pine)
+                Body(row.quote(w.shelf).orEmpty())
             }
         }
     }
-    d.practice.asReversed().forEach { x ->
-        var shown by rememberSaveable(x.at) { mutableStateOf(false) }
-        Link(x.role + " · " + stamp(x.at) + if (x.retry) " · 待重练" else " · 已练") { shown = !shown }
-        if (shown)
-            Panel {
-                Body(x.question, 15, Sub)
-                Body(x.reply)
+}
+
+@Composable
+fun Rehearse(w: WritingDesk) {
+    val d = w.m
+    val initial = remember(w.p.id) { d.resumeReply() }
+    var selected by rememberSaveable { mutableStateOf(initial?.para) }
+    var role by rememberSaveable { mutableStateOf(initial?.role ?: DefenseRoles.first()) }
+    val part =
+        d.draft.paragraphs.find { it.id == selected } ?: d.draft.paragraphs.firstOrNull() ?: return
+    val current = role
+    val ask = part.question(current)
+    val note = d.replyFor(part, current)
+    val full = note == null && d.practice.size >= 80
+    fun edit(change: (Rehearsal) -> Rehearsal) = w.write { m ->
+        m.recordReply(part.id, current, ask, edit = change)
+    }
+    Head("模拟答辩", 20)
+    Body("追问由本机生成。未完成的回答按段落和提问者暂存，跟随项目同步，不随报告或评议发送。", 14, Sub)
+    DeskOptions(DefenseRoles, role) { role = it }
+    if (d.draft.paragraphs.size > 1)
+        d.draft.paragraphs.forEachIndexed { i, x ->
+            Choose((i + 1).toString() + " · " + x.heading, x.id == part.id) { selected = x.id }
+        }
+    Panel(bg = Bud) { Body(ask) }
+    key(part.id, current, ask) {
+        var expanded by remember { mutableStateOf(false) }
+        if (full) Notice("已保存 80 条回答。可继续未交的草稿，或删除不用的记录。", tone = Sand)
+        else {
+            if (note != null)
+                Body(if (note.consulted == true) "未答完 · 已回看依据" else "未答完 · 已暂存", 14, Sub)
+            ProjectText(note?.reply.orEmpty(), "我的回答", lines = 4, max = 1200) { reply ->
+                edit { it.copy(reply = reply) }
             }
+            Toggle("下次再练", note?.retry == true) { tick -> edit { it.copy(retry = tick) } }
+        }
+        Link(if (expanded) "收起依据，继续作答" else "回看本段与依据") {
+            if (!expanded && !full) edit { it.copy(consulted = true) }
+            expanded = !expanded
+        }
+        if (expanded) AnswerSources(w, part)
+        if (!full)
+            Action("记录这一轮", enabled = !note?.reply.isNullOrBlank()) {
+                w.write { old ->
+                    check(old.replyFor(part, current) == note)
+                    old.recordReply(part.id, current, ask, done = true) { it }
+                }
+                expanded = false
+            }
+    }
+    if (d.practice.isNotEmpty()) Section("回答记录")
+    d.practice.asReversed().forEach { x ->
+        key(x.at, x.para, x.role) {
+            var shown by remember { mutableStateOf(false) }
+            var deleting by remember { mutableStateOf(false) }
+            val label =
+                when {
+                    x.pending -> "未答完"
+                    x.retry -> "待重练"
+                    else -> "已练"
+                }
+            val position = d.draft.paragraphs.indexOfFirst { it.id == x.para }
+            val linked = d.draft.paragraphs.getOrNull(position)
+            Link(x.role + " · " + stamp(x.at) + " · " + label) { shown = !shown }
+            if (shown)
+                Panel {
+                    Body(x.question, 15, Sub)
+                    Body(x.reply.ifBlank { "尚未输入回答" })
+                    x.consulted?.let { Body(if (it) "本轮回看过依据" else "本轮未展开依据", 14, Sub) }
+                    if (x.pending) {
+                        if (
+                            linked != null &&
+                                x.role in DefenseRoles &&
+                                linked.question(x.role) == x.question
+                        ) {
+                            Link("继续第 " + (position + 1) + " 段回答") {
+                                selected = x.para
+                                role = x.role
+                                shown = false
+                            }
+                        } else Body("原段落或追问已变化，草稿仅供回看。", 14, Ochre)
+                    }
+                    Link("删除这条回答", color = Red) { deleting = true }
+                }
+            if (deleting)
+                Confirm("删除这条回答？", "只删除本条回答，稿件和原件保留。", "确认删除", true, { deleting = false }) {
+                    w.write { it.copy(practice = it.practice - x) }
+                }
+        }
     }
 }
 
@@ -260,6 +321,11 @@ fun Rehearse(w: WritingDesk) {
 fun PaperExport(w: WritingDesk) {
     val m = w.m
     val result = w.p.paperReview(w.shelf)
+    var excluded by remember(w.p.id) { mutableStateOf(emptySet<String>()) }
+    val only = m.draft.paragraphs.map { it.id }.toSet() - excluded
+    val allow =
+        only.isNotEmpty() && result.errors.isEmpty() && result.blocked.none { it.part.id in only }
+    var editable by remember { mutableStateOf(false) }
     val ctx = LocalContext.current
     var before by remember { mutableStateOf<PrintablePaper?>(null) }
     var agree by remember { mutableStateOf(false) }
@@ -270,12 +336,13 @@ fun PaperExport(w: WritingDesk) {
         val file = uri
         val proof = before
         val html = deck
+        val ppt = editable
         waiting = false
         if (file == null || proof == null || !agree) return
         before = null
         agree = false
         vm.job {
-            val saved = savePaperFile(ctx, vm.store, w.p, proof, html, file)
+            val saved = savePaperFile(ctx, vm.store, w.p, proof, html, file, only, ppt)
             vm.notice(if (saved) "已导出核对后的作品" else "资料或权限已改变，文件未写入。")
         }
     }
@@ -287,7 +354,12 @@ fun PaperExport(w: WritingDesk) {
         rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument("text/plain")) {
             save(it)
         }
-    fun preview(html: Boolean) {
+    val pptx =
+        rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument(PowerPointMime)) {
+            save(it)
+        }
+    fun preview(html: Boolean, ppt: Boolean = false) {
+        editable = ppt
         val s = vm.store.shelf.value
         val b = s.projects.find { it.id == w.p.id }
         if (w.p != b) {
@@ -296,7 +368,7 @@ fun PaperExport(w: WritingDesk) {
         }
         deck = html
         agree = false
-        before = runCatching { w.p.printable(s) }.getOrNull()
+        before = runCatching { w.p.printable(s, only) }.getOrNull()
         if (before == null) vm.notice("当前引用或内容尚未通过检查。")
     }
     Head("交付前检查", 20)
@@ -314,7 +386,13 @@ fun PaperExport(w: WritingDesk) {
     if (m.draft.rubric.isNotBlank()) Body(m.draft.rubric)
     result.errors.forEach { Body(it, 15, Red) }
     result.alerts.forEach { Body(it, 15, Ochre) }
+    Body("想让同学只看一段？先到“版本”保存当前稿，再选择要评议的段落。", 15, Sub)
+    Body("仅导出勾选的段落和对应的引用。取消勾选不会更改原稿。", 15, Sub)
+    val records = w.p.researchLinks(w.shelf)
     result.paragraphs.forEach { x ->
+        Toggle("导出第 " + x.number + " 段", x.part.id in only) {
+            excluded = if (it) excluded - x.part.id else excluded + x.part.id
+        }
         Panel(
             bg = if (x.issues.isEmpty()) PaperWhite else SoftRed,
             onClick = { w.go("正文", x.number - 1) },
@@ -329,18 +407,28 @@ fun PaperExport(w: WritingDesk) {
                 15,
                 Sub,
             )
+            if (x.issues.isNotEmpty()) Body("第 " + x.number + " 段及对应演示页须复核", 15, Red)
             x.issues.forEach { Body(it, 15, Red) }
             x.alerts.forEach { Body(it, 14, Ochre) }
         }
+        InviteReview(w, x)
+        if (
+            x.issues.isEmpty() &&
+                m.versions.lastOrNull()?.draft?.paragraphs?.contains(x.part) == true
+        )
+            records.find { it.link.ref.id == x.part.id }?.let { PaperRecord(w, it) }
     }
     Body("仅检查定位、版本和填写情况。论点、授权及署名由本人核对。明文文件含正文、讲稿、索引和统计摘要，不带原始数据行。", 15, Sub)
-    if (!result.allow) Notice("点上方段落处理未解决的项目后再导出。", tone = Sand)
-    Action("预览报告", enabled = result.allow) { preview(false) }
-    LightAction("预览演示", enabled = result.allow) { preview(true) }
+    if (!allow) Notice(if (only.isEmpty()) "至少选择一段。" else "请先处理所选段落和作品信息。", tone = Sand)
+    Body("已下载或转发的文件无法收回。撤回依据后请通知接收人停用旧文件。", 15, Sub)
+    Action("预览报告", enabled = allow) { preview(false) }
+    LightAction("预览演示", enabled = allow) { preview(true) }
+    LightAction("预览可编辑 PPT", enabled = allow) { preview(false, true) }
     before?.let { v ->
         Dialog(onDismissRequest = { if (!waiting) before = null }) {
             Panel(Modifier.verticalScroll(rememberScrollState())) {
-                Head(if (deck) "离线演示预览" else "报告预览", 19)
+                Head(if (editable) "PowerPoint 内容预览" else if (deck) "离线演示预览" else "报告预览", 19)
+                if (editable) Body("标题和正文可在 PowerPoint 里修改。长段自动续页，口头讲解写入备注。", 15, Sub)
                 if (deck) {
                     Panel(bg = Night) {
                         Head(v.title, 21, color = PaperWhite)
@@ -358,9 +446,13 @@ fun PaperExport(w: WritingDesk) {
                     v.citations.forEach { Body(it, 14, Sub) }
                 } else Body(v.plain(), 15)
                 Toggle("我已核实内容、引用权限和署名", agree) { agree = it }
-                Action(if (deck) "保存离线演示" else "保存报告", enabled = agree && !waiting) {
+                Action(
+                    if (editable) "保存可编辑 PPT" else if (deck) "保存离线演示" else "保存报告",
+                    enabled = agree && !waiting,
+                ) {
                     waiting = true
-                    if (deck) slides.launch("拾问-研究汇报.html") else text.launch("拾问-研究报告.txt")
+                    if (editable) pptx.launch("拾问-研究汇报.pptx")
+                    else if (deck) slides.launch("拾问-研究汇报.html") else text.launch("拾问-研究报告.txt")
                 }
                 Link("关闭预览") { if (!waiting) before = null }
             }
@@ -375,9 +467,14 @@ suspend fun savePaperFile(
     proof: PrintablePaper,
     html: Boolean,
     file: Uri,
+    only: Set<String>? = null,
+    editable: Boolean = false,
 ): Boolean =
     withContext(Dispatchers.IO) {
-        val bytes = (if (html) proof.slides() else proof.plain()).toByteArray()
+        if (editable && html) return@withContext false
+        val bytes =
+            if (editable) proof.powerPoint(ctx)
+            else (if (html) proof.slides() else proof.plain()).toByteArray()
         val s = store.shelf.value
         val fresh = s.projects.firstOrNull { it.id == p.id }
         if (
@@ -385,7 +482,7 @@ suspend fun savePaperFile(
                 file.authority == ctx.packageName + ".camera" ||
                 fresh == null ||
                 fresh != p ||
-                runCatching { fresh.printable(s) != proof }.getOrDefault(true)
+                runCatching { fresh.printable(s, only) != proof }.getOrDefault(true)
         )
             return@withContext false
         checkNotNull(ctx.contentResolver.openOutputStream(file, "wt")).use { out ->

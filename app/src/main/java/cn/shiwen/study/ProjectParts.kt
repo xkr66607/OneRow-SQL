@@ -16,6 +16,7 @@ internal data class ProjectIndex(
     val ideas: Int = 0,
     val experiments: Int = 0,
     val speeches: Int = 0,
+    val comparisons: Int = 0,
 ) {
     private val prefix
         get() = "project/${header.id}/"
@@ -24,6 +25,7 @@ internal data class ProjectIndex(
         header.copy(
             rounds = read<RoundNote>(pages, "round", rounds),
             checks = read<Finding>(pages, "finding", findings),
+            comparisons = read<ComparisonNote>(pages, "comparison", comparisons),
             manuscript =
                 header.manuscript?.copy(
                     versions = read(pages, "author", revisions, 1),
@@ -66,6 +68,14 @@ internal data class ProjectIndex(
                 change(old?.rounds.orEmpty(), p.rounds, prefix + "round/", write, remove)
             if (p.checks !== old?.checks)
                 change(old?.checks.orEmpty(), p.checks, prefix + "finding/", write, remove)
+            if (p.comparisons !== old?.comparisons)
+                change(
+                    old?.comparisons.orEmpty(),
+                    p.comparisons,
+                    prefix + "comparison/",
+                    write,
+                    remove,
+                )
             if (p.log !== old?.log)
                 change(
                     old?.log.orEmpty().asReversed(),
@@ -105,6 +115,7 @@ internal data class ProjectIndex(
                 p.copy(
                     rounds = emptyList(),
                     checks = emptyList(),
+                    comparisons = emptyList(),
                     log = emptyList(),
                     manuscript = header,
                 ),
@@ -115,6 +126,7 @@ internal data class ProjectIndex(
                 b?.ideas?.size ?: 0,
                 b?.runs?.size ?: 0,
                 b?.practice?.size ?: 0,
+                p.comparisons.size,
             )
         }
 

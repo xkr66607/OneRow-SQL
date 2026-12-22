@@ -95,6 +95,93 @@ private fun LocalLink(vm: StudyModel, d: ResourceIndex, registered: () -> Unit, 
     }
 }
 
+@Composable
+private fun ReadingChoice(vm: StudyModel, s: Shelf, row: ResourceRow, close: () -> Unit) {
+    var route by remember { mutableStateOf("") }
+    var busy by remember { mutableStateOf(false) }
+    val selected = s.growth.routes.find { it.id == route }
+    val used = selected?.steps?.any { it.unit == row.id } == true
+    val full = !used && selected != null && selected.steps.size >= 40
+    val held = s.holdsChapter(row.id)
+    val unavailable = route.isNotBlank() && selected == null
+    AlertDialog(
+        onDismissRequest = close,
+        title = { Head("核对资料与去向", 19) },
+        text = {
+            Column(
+                Modifier.verticalScroll(rememberScrollState()),
+                verticalArrangement = Arrangement.spacedBy(8.dp),
+            ) {
+                Label(row.scope + " · " + row.title)
+                Body(
+                    row.price +
+                        " · " +
+                        row.lang +
+                        " · " +
+                        row.access +
+                        " · 约 " +
+                        row.minutes +
+                        " 分钟",
+                )
+                Caption(row.accessScope(held))
+                Label("目标路线")
+                Choose("新建今日短读路线", route == "") { route = "" }
+                s.growth.routes.forEachIndexed { i, t ->
+                    Choose((i + 1).toString() + ". " + t.goal + " · " + t.term, route == t.id) {
+                        route = t.id
+                    }
+                }
+                if (selected != null)
+                    Caption(
+                        when {
+                            used -> "路线已有本章，已保留原进度。"
+                            full -> "这条路线已有 40 步，请换一条路线。"
+                            else -> "只追加本章，日期留待安排。原有步骤、日期和证明均保留。"
+                        },
+                    )
+            }
+        },
+        confirmButton = {
+            TextButton(
+                enabled = !busy && !full && !held && !unavailable,
+                onClick = {
+                    if (used) {
+                        close()
+                        vm.go(Place.PATHS, route)
+                    } else {
+                        busy = true
+                        val destination = route
+                        vm.job {
+                            try {
+                                val next = row.addReading(selected)
+                                journal { existing ->
+                                    val current = existing.routes.find { it.id == destination }
+                                    require(
+                                        destination.isBlank() ||
+                                            current != null && current.updated == selected?.updated,
+                                    )
+                                    require(!vm.store.shelf.value.holdsChapter(row.id))
+                                    existing.put(
+                                        if (current == null) next else row.addReading(current),
+                                    )
+                                }
+                                vm.notice(if (selected == null) "已建短读路线" else "已追加到路线末尾，请按需要安排日期。")
+                                close()
+                                vm.go(Place.PATHS, next.id)
+                            } finally {
+                                busy = false
+                            }
+                        }
+                    }
+                },
+            ) {
+                Text(if (used) "查看已有步骤" else "核对后加入路线")
+            }
+        },
+        dismissButton = { TextButton(onClick = close) { Text("取消") } },
+    )
+}
+
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
 fun SourceHub(vm: StudyModel, s: Shelf) {
@@ -106,11 +193,26 @@ fun SourceHub(vm: StudyModel, s: Shelf) {
     var target by remember { mutableStateOf<ResourceRow?>(null) }
     var deleting by remember { mutableStateOf("") }
     var setting by remember { mutableStateOf("") }
+    val focus = LocalFocusManager.current
     val handler = LocalUriHandler.current
-    val results = remember(q, f, d, s.items) { d.find(vm.handbook, s.items, q, f) }
+    var chosen by remember { mutableStateOf<ResourceRow?>(null) }
+    val held =
+        remember(s.booklets) {
+            s.booklets
+                .filterNot { it.done }
+                .flatMap { p -> p.rows.map { it.question.id.substringBefore('-') } }
+                .toSet()
+        }
+    val intent = remember(q, f) { searchIntent(q, f) }
+    val active = intent.effective
+    val results = remember(q, f, d, s.items, held) { d.find(vm.handbook, s.items, q, f, held) }
     fun apply(next: ResourceFilter) {
         f = next
         limit = 14
+    }
+    fun filters(next: ResourceFilter) {
+        if (intent.labels.isNotBlank()) q = intent.topic
+        apply(next)
     }
     fun put(edit: (ResourceIndex) -> ResourceIndex) {
         vm.job { settings { it.copy(resourceIndex = edit(it.resourceIndex)) } }
@@ -130,12 +232,14 @@ fun SourceHub(vm: StudyModel, s: Shelf) {
             ResourceIndex.facets.forEach { v -> Choose(v, f.type == v) { apply(f.copy(type = v)) } }
         }
         FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-            Choose("中文", f.chinese) { apply(f.copy(chinese = !f.chinese)) }
-            Choose("带练习", f.exercise) { apply(f.copy(exercise = !f.exercise)) }
-            Choose("可下载", f.save) { apply(f.copy(save = !f.save)) }
-            Choose("十分钟内", f.quick) { apply(f.copy(quick = !f.quick)) }
-            Choose("仅书签", f.pins) { apply(f.copy(pins = !f.pins)) }
+            Choose("中文", active.chinese) { filters(active.copy(chinese = !active.chinese)) }
+            Choose("带练习", active.exercise) { filters(active.copy(exercise = !active.exercise)) }
+            Choose("可下载", active.save) { filters(active.copy(save = !active.save)) }
+            Choose("十分钟内", active.quick) { filters(active.copy(quick = !active.quick)) }
+            Choose("仅书签", active.pins) { filters(active.copy(pins = !active.pins)) }
         }
+        if (intent.labels.isNotEmpty()) Caption("搜索词已限定 · " + intent.labels + "。调整勾选会保留主题。")
+        if (active.save && held.isNotEmpty()) Caption("可下载结果已排除尚未交卷的章节。")
         Caption("搜本机目录。时长按每分钟 180 字加 1 分钟估算，不含答题。外链只存入口。输入关键词或选择“个人”后才列个人资料。")
         Section("找到 " + results.size + " 条", "重置筛选") {
             q = ""
@@ -174,6 +278,7 @@ fun SourceHub(vm: StudyModel, s: Shelf) {
                         (if (r.minutes > 0) " · 约 " + r.minutes + " 分钟" else ""),
                     15,
                 )
+                Caption(r.accessScope(r.id in held))
                 if (r.url.isNotBlank())
                     Caption(
                         java.net.URI(r.url).host +
@@ -188,11 +293,13 @@ fun SourceHub(vm: StudyModel, s: Shelf) {
                         r.personal.isNotEmpty() -> Link("查看本人原件") { vm.item(r.personal) }
                         else -> Link("访问入口") { target = r }
                     }
+                    if (r.unit.isNotEmpty() && r.id !in held) Link("加入路线") { chosen = r }
                     if (r.book.isNotBlank()) Link("规划该科路线") { vm.go(Place.NEW_PATH, r.book) }
                     if (r.unit == "rprob5") Link("去做双时段观察") { vm.go(Place.LABS) }
                 }
                 if (r.url.isNotBlank()) {
                     Link(if (setting == r.id) "收起访问情况" else "记录访问情况") {
+                        focus.clearFocus()
                         setting = if (setting == r.id) "" else r.id
                     }
                     if (setting == r.id) {
@@ -211,6 +318,7 @@ fun SourceHub(vm: StudyModel, s: Shelf) {
         }
         if (results.size > limit) Link("再看 14 条") { limit += 14 }
     }
+    chosen?.let { row -> ReadingChoice(vm, s, row) { chosen = null } }
     if (form)
         LocalLink(
             vm,
@@ -234,11 +342,10 @@ fun SourceHub(vm: StudyModel, s: Shelf) {
             runCatching { handler.openUri(r.url) }.onFailure { vm.notice("无法打开，请检查网络或默认浏览器。") }
         }
     }
-    if (deleting != "")
+    val linkToRemove = deleting
+    if (linkToRemove.isNotBlank())
         Confirm("移除本机入口？", "移除书签与访问标记，不影响校内原件。", "确认移除入口", true, { deleting = "" }) {
-            val key = deleting
-            deleting = ""
-            put { it.drop(key) }
+            put { it.drop(linkToRemove) }
         }
 }
 

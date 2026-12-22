@@ -78,6 +78,8 @@ const speech = z.object({
   question: note,
   reply: note,
   retry: z.boolean(),
+  pending: z.boolean().optional(),
+  consulted: z.boolean().optional(),
   at: instant,
   para: id,
 })

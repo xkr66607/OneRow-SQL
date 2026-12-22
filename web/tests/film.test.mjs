@@ -1,7 +1,7 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import {
-  newFilm,
+  newFilm,correctCaption,outdated,attachVoice,
   chapters,
   parseCues,
   chooseChapters,
@@ -24,6 +24,26 @@ import { groupWords, mediaKey } from '../src/local-track.ts'
 const mock = () => newFilm('三刻钟', 400, '0'.repeat(64), 2700000, true)
 const sample =
   '00:00:00.000 --> 00:00:03.000\n第一章\n\n00:08:00.000 --> 00:08:03.000\n例题一\n\n00:15:00.000 --> 00:15:01.000\n请看坐标轴\n\n00:16:00.000 --> 00:16:03.000\n定义二\n\n00:30:00.000 --> 00:30:03.000\n例题二\n\n00:37:00.000 --> 00:37:03.000\n小结'
+test('a checked bilingual line links a take, every time or text change requires rechecking',()=>{
+  const f=mock()
+  f.cues=parseCues(sample,f.duration).rows
+  const project=crypto.randomUUID()
+  assert.throws(()=>attachVoice(f,shifted(f)[0],project))
+  f.cues[0]=correctCaption(f.cues[0],'图书馆有变','The library changed.')
+  f.cues=attachVoice(f,shifted(f)[0],project)
+  assert.match(subText(f),/图书馆有变\nThe library changed\./)
+  assert.equal(outdated(shifted(f)[0]),false)
+  const c=shifted(f)[0]
+  assert.equal(outdated(correctCaption(c,'改字',c.translation)),true)
+  f.shift=500
+  assert.equal(outdated(shifted(f)[0]),true)
+  assert.throws(()=>attachVoice(f,c,project))
+  f.cues=attachVoice(f,shifted(f)[0],project)
+  assert.equal(outdated(shifted(f)[0]),false)
+  assert.equal(f.cues[0].shadow.start,500)
+  assert.equal(filmSchema.parse(putFilm(emptyFilms(),f)).list[0].cues[0].shadow.project,project)
+})
+
 test('45-minute course, a 10-minute cap takes only an 8-minute complete example', () => {
   const f = mock()
   assert.equal(chapters(f).length, 9)

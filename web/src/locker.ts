@@ -75,24 +75,30 @@ export async function sealCards(session: Unlocked, cards: PrivateCards): Promise
   }
 }
 
+import { generationOf, localScope, onSpaceExit } from './local-space.ts'
 let db: Promise<IDBDatabase> | undefined
+onSpaceExit(() => {
+  void db?.then(conn => conn.close(), () => {})
+  db = undefined
+})
 function privateDB(): Promise<IDBDatabase> {
   if (!db) {
+    const stamp = generationOf()
     db = new Promise<IDBDatabase>((resolve, reject) => {
-      const request = indexedDB.open('shiwen-private-1:' + new URL('./', location.href).pathname, 1)
+      const request = indexedDB.open('shiwen-private-1:' + localScope(), 1)
       request.onupgradeneeded = () => request.result.createObjectStore('locked')
       request.onerror = () => reject(request.error)
       request.onsuccess = () => {
         const x = request.result
         x.onversionchange = () => {
           x.close()
-          db = undefined
+          if (stamp === generationOf()) db = undefined
         }
         resolve(x)
       }
     })
     db.catch(() => {
-      db = undefined
+      if (stamp === generationOf()) db = undefined
     })
   }
   return db

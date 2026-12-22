@@ -96,7 +96,42 @@ with scenario("studio") as app, studio(app.base) as (endpoint, regcode):
     checkpoint(
         "two real sessions, pending invitation cancelled before text, one attributed note, another nonretained, task credited"
     )
+    hit("成员与邀请")
+    hit("移交项目")
+    see("撤销移交")
     app.page = b
+    hit("刷新房间")
+    hit("成员与邀请 · 待接管")
+    hit("婉拒移交")
+    expect(app.btn("确认接管")).to_have_count(0)
+    app.page = a
+    hit("刷新房间")
+    hit("移交项目")
+    see("撤销移交")
+    for old, new in [(a, b), (b, a)]:
+        app.page = new
+        hit("刷新房间")
+        hit("确认接管")
+        see("关闭并删除房间")
+        app.page = old
+        hit("刷新房间")
+        see("退出房间")
+        expect(app.btn("生成短时邀请码")).to_have_count(0)
+        app.page = new
+        hit("分工")
+        see("已完成 · 叶子")
+        hit("共同稿")
+        see("单独提出 · 叶子")
+        hit("成员与邀请")
+        if new is b:
+            hit("移交项目")
+            see("撤销移交")
+    checkpoint("decline and accept handover both ways, original tasks and attributed work retained")
+    app.page = a
+    hit("共同稿")
+    app.page = b
+    hit("对读")
+    see(secret)
     b.context.set_offline(True)
     see("已离线")
     assert secret not in b.locator("body").inner_text()

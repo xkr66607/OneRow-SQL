@@ -1,12 +1,15 @@
 import { currentGuide } from './guide.ts'
-import { nextStep } from './step-check.ts'
+import { FocusLine, nextTasks } from './focus-line.tsx'
+import { directory } from './syllabus-index.ts'
+import { WorkbookDue } from './course-results.tsx'
+import './today-focus.css'
 import { units, edition } from './hand.ts'
 import './study-start.css'
 import { StepDue } from './step-try.tsx'
 import { MyTools } from './toolbox.tsx'
-import { LibraryNav, FirstLinks, ResumeStudy } from './bookmarks.tsx'
-import { recalls } from './study.ts'
+import { LibraryNav, FirstLinks } from './bookmarks.tsx'
 import { ProjectLink } from './method-links.tsx'
+import { PrivateCueQueue } from './private-recall-view.tsx'
 import { Feature, CourseReview, Pending, Timeline } from './campus.tsx'
 import { useState, useEffect, useRef } from 'react'
 import {
@@ -272,7 +275,7 @@ function QuickNote() {
     } else working(false)
   }
   return (
-    <section className="quick">
+    <section className={"quick"+(!text?" brief":"")}>
       <div className="sectionhead">
         <h2>随手记</h2>
         {!text && (
@@ -287,11 +290,11 @@ function QuickNote() {
       <div className="sheet notepad">
         <textarea
           aria-label="随手记下疑问"
-          placeholder="哪一步没听懂？留一句疑问，课后接着学。"
+          placeholder="随手记个问题，课后接着学"
           value={text}
           maxLength={1200}
           onChange={(e) => set(e.target.value)}
-          rows={3}
+          rows={text?3:1}
           onKeyDown={(e) => {
             if (e.key === 'Enter' && (e.ctrlKey || e.metaKey)) void submit()
           }}
@@ -377,7 +380,7 @@ function QuickNote() {
 const stepDrawing = new URL('./study-step.svg', import.meta.url).href
 const introQuestion = '为什么这个定积分是零，面积却不为零？'
 
-function GetStarted({ drag }: { drag: boolean }) {
+export function GetStarted({ drag }: { drag: boolean }) {
   const { openFile, add, go, lib } = useApp()
   const [sample, preview] = useState(false)
   const [busy, wait] = useState(false)
@@ -443,31 +446,32 @@ function GetStarted({ drag }: { drag: boolean }) {
   )
 }
 
+import {useLatestVideo,RecentVideo} from './today-video.tsx'
 export function Home() {
   const { lib, go, find, today, openFile, library, save } = useApp()
   const ready = dueOn(lib.entries, today)
   const [drag, setDrag] = useState(false)
-  const current = resume(lib)
-  const n = lib.entries.filter(needsReview).length
-  const tasks = lib.study.layout === 'tasks'
-  const blind = recalls(lib.study, today).length > 0 || lib.study.session?.mode === 'recall'
-  const scheduled = nextStep(lib.entries, today)
-  const canStudy = !blind && !lib.study.session && !scheduled
-  const otherStudy =
-    lib.hand.last || lib.hand.papers.length || lib.films.list.length || lib.benches.list.length
-  const first = !!(
-    canStudy &&
-    !current &&
-    !lib.study.journals.length &&
-    !lib.study.joined.length &&
-    !otherStudy
-  )
-  const showLesson =
-    canStudy && (first || lib.study.journals.length > 0 || lib.study.joined.length > 0)
+  const video=useLatestVideo()
+  const cards=nextTasks(lib,today,video)
+  const current=cards[0]
+  const n=lib.entries.filter(needsReview).length
+  const topReview=current?.kind==='personalReview'?ready.find(e=>current.dest==='test/'+e.id):undefined
+  const restReviews=ready.filter(e=>current?.dest.split('/')[1]!==e.id)
+  const tasks=lib.study.layout==='tasks'
+  const first=!current&&!lib.workbook.visits.length&&!lib.workbook.sheets.length&&!lib.entries.length&&!lib.workbook.focus.skip
+  const offerShortCourse=first||(current?.kind==='video'&&cards.length===1&&!lib.entries.length&&!lib.workbook.visits.length&&!lib.workbook.sheets.length&&!lib.workbook.focus.skip)
+  const focus=<FocusLine picks={cards}>
+    {topReview?<section className="duepanel sheet"><Row entry={topReview} onClick={()=>go('test/'+topReview.id)} detail={topReview.draft?'继续作答':'今天到期 · 先独立试一次'}/></section>:
+    current?.kind==='video'&&video?<RecentVideo video={video}/>:
+    current?.kind==='personal'?<Continue/>:
+    current?.kind==='pending'?<Pending/>:
+    current?.kind==='course'?<Feature/>:
+    current?.kind==='review'?<CourseReview full/>:
+    current?.kind==='project'?<ProjectLink/>:null}
+  </FocusLine>
   const personal = (
     <>
-      {current && current.id !== scheduled?.e.id && <Continue />}
-      {(ready.length > 0 || n > 0) && (
+      {(restReviews.length > 0 || n > 0) && (
         <section className="duepanel sheet">
           <div className="sectionhead">
             <h2>个人复习</h2>
@@ -475,7 +479,7 @@ export function Home() {
               全部 <ChevronRight />
             </button>
           </div>
-          {ready.slice(0, 2).map((e) => (
+          {restReviews.slice(0, 2).map((e) => (
             <Row
               key={e.id}
               entry={e}
@@ -518,7 +522,7 @@ export function Home() {
             <BookOpenCheck />
           </span>
           <b>找课程学</b>
-          <small>免登录 · 直接学</small>
+          <small>{directory.length} 门 · 按章学</small>
         </button>
         {first ? (
           <button aria-label="录课堂并标记疑问" onClick={() => go('record')}>
@@ -526,7 +530,7 @@ export function Home() {
               <Mic />
             </span>
             <b>录课堂</b>
-            <small>标记没听懂的时刻</small>
+            <small>录像 · 录音 · 标疑</small>
           </button>
         ) : (
           <button aria-label="用我的资料提问" onClick={() => openFile()}>
@@ -537,7 +541,7 @@ export function Home() {
             <small>也可导入讲义</small>
           </button>
         )}
-        <button aria-label="考前练习" onClick={() => go('exam/linear')}>
+        <button aria-label="考前练习" onClick={() => go('courses/exams')}>
           <span>
             <ClipboardCheck />
           </span>
@@ -571,28 +575,23 @@ export function Home() {
       </header>
       <div className="homegrid dashboard">
         <div className="maincol">
-          <StepDue />
-          {blind ? (
-            <CourseReview full />
-          ) : (
-            <>
-              <TermRibbon />
-              <Pending />
-              {!scheduled && <ResumeStudy />}
-            </>
-          )}
-          {!first && !scheduled && !tasks && showLesson && <Feature />}
-          {personal}
+          {focus}
+          <StepDue show={current?.kind==='due'}/>
           {actions}
-          {first && <Feature />}
+          {lib.workbook.joins.some(j=>j.active)&&<button className="sw-return-line" onClick={()=>go('courses/joined')}><BookOpenCheck size={18}/>我在学 · {lib.workbook.joins.filter(j=>j.active).length} 门<ChevronRight size={16}/></button>}
+          {video&&current?.kind!=='video'&&lib.workbook.focus.skip!=='video/'+video.id&&<button className="sw-return-line" onClick={()=>go('record/mark-'+video.marks[0].id)}><Mic size={18}/>本机录像 · 标了 {video.marks.length} 处<ChevronRight size={16}/></button>}
+          {first&&!tasks&&<Feature/>}
           <QuickNote />
-          {!first && tasks && showLesson && <Feature />}
-          {!blind && <MyTools />}
+          {offerShortCourse && (first ? tasks : !tasks) && <Feature/>}
+          <MyTools />
           <FirstLinks />
+          {!first&&offerShortCourse&&tasks&&<Feature/>}
+          <TermRibbon/>
+          {personal}
         </div>
         <div className="sidecol">
-          {!blind && <CourseReview />}
-          <ProjectLink />
+          {current?.kind!=='project'&&<ProjectLink/>}
+          {current?.kind!=='review'&&<CourseReview/>}
           <section className="sheet shortcuts">
             <div className="sectionhead">
               <h2>我的学习</h2>
@@ -621,7 +620,7 @@ export function Home() {
                 <Mic />
                 录课堂
               </button>
-              <button onClick={() => go('history/wrong')}>
+              <button onClick={() => go(lib.workbook.sheets.length?'workbook':'history/wrong')}>
                 <FilePenLine />
                 错题本
               </button>
@@ -656,7 +655,7 @@ export function LibraryPage() {
   const filtered = lib.entries
     .filter(
       (e) =>
-        (!activeCourse || e.course === activeCourse) &&
+        (!activeCourse || (!e.local && (e.course === activeCourse || e.courseLinks?.includes(activeCourse)))) &&
         (filter === '已存档' ? e.archived : !e.archived) &&
         (filter !== '收藏' || e.favorite) &&
         (filter !== '含附件' || e.media) &&
@@ -784,7 +783,7 @@ export function Review() {
     <>
       <Title
         title="复习计划"
-        subtitle={'今天有 ' + back.length + ' 条到期，先独立作答，交卷后再查看原文。'}
+        subtitle={'个人资料有 ' + back.length + ' 条到期，先独立作答，交卷后再查看原文。'}
       >
         <button
           className="primary"
@@ -803,7 +802,10 @@ export function Review() {
         </button>
       </div>
       <div className="study-tasks">
+        <WorkbookDue/>
         <CourseReview full />
+        <ProjectLink reviewOnly />
+        <PrivateCueQueue />
         <details className="dailyplan">
           <summary>个人资料复习日历</summary>
           <Calendar />

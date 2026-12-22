@@ -32,6 +32,10 @@ class Vault(private val ctx: Context, private val label: String = "study") :
         setWriteAheadLoggingEnabled(true)
     }
 
+    // Account labels are derived from an authenticated service/user pair.
+    // The original device space keeps its existing filenames and key alias.
+    internal val fileScope get() = if(label.startsWith("account-")) "-" + label else ""
+
     override fun onCreate(db: SQLiteDatabase) {
         db.execSQL(
             "CREATE TABLE content (id TEXT PRIMARY KEY, kind TEXT NOT NULL, sort INTEGER NOT NULL, payload BLOB NOT NULL)",
@@ -112,7 +116,21 @@ class Vault(private val ctx: Context, private val label: String = "study") :
     }
 
     private fun put(id: String, type: String, sort: Long, text: String) {
-        val raw = text.encodeToByteArray()
+        val encoded = text.encodeToByteArray()
+        // A large exam can exceed CursorWindow even though each individual answer is small.
+        // The encrypted manifest and all pieces are written in the same SQLite transaction.
+        val canSplit = type in setOf("wb-drafts", "wb-sheets", "item")
+        val raw =
+            if (encoded.size >= 1_200_000 && canSplit) {
+                check(writableDatabase.inTransaction())
+                require(encoded.size <= 16 * 1024 * 1024)
+                eraseMedia("content/$id")
+                store("content/$id", encoded)
+                "#pieces/${encoded.size}/${replicaHash(text)}".encodeToByteArray()
+            } else {
+                if (canSplit) eraseMedia("content/$id")
+                encoded
+            }
         require(raw.size < 1_500_000) { "这条记录已接近单条容量限制，请拆分材料" }
         writableDatabase
             .insertWithOnConflict(
@@ -145,6 +163,18 @@ class Vault(private val ctx: Context, private val label: String = "study") :
             val id = identify(row)
             if (prev[id] != row) put(name + "/" + id, name, stamp(row), codec.encodeToString(row))
         }
+    }
+
+    fun put(w: Workbook, prior: Workbook) {
+        if (w.focus != prior.focus) put("wb-focus", "wb-focus", 0L, codec.encodeToString(w.focus))
+        collection("wb-joins", w.joins, prior.joins, { it.id }) { it.at }
+        collection("wb-visits", w.visits, prior.visits, { it.id }) { it.at }
+        collection("wb-notes", w.notes, prior.notes, { it.id }) { it.at }
+        collection("wb-drafts", w.drafts, prior.drafts, { it.id }) { it.at }
+        collection("wb-sheets", w.sheets, prior.sheets, { it.id }) { it.at }
+        collection("wb-ratings", w.ratings, prior.ratings, { it.id }) { it.at }
+        collection("wb-dates", w.dates, prior.dates, { it.id }) { it.at }
+        collection("wb-issues", w.issues, prior.issues, { it.id }) { it.at }
     }
 
     fun putDegree(fresh: List<DegreeProfile>, old: List<DegreeProfile>) {
@@ -200,6 +230,23 @@ class Vault(private val ctx: Context, private val label: String = "study") :
     fun put(b: Booklet) = put("sheet/" + b.id, "sheet", b.updated, codec.encodeToString(b))
 
     fun put(l: LabNote) = put("lab/" + l.id, "lab", l.updated, codec.encodeToString(l))
+
+    // Scratch rows use the same per-install encryption and transaction as study
+    // items, but never enter snapshot(), exported packets or the sync projector.
+    fun scratch(key: String): StepScratch {
+        require(key.startsWith("step/"))
+        readableDatabase.rawQuery(
+            "SELECT payload FROM content WHERE kind='step-scratch' AND id=?", arrayOf(key),
+        ).use {
+            if (!it.moveToFirst()) return StepScratch()
+            val bytes = open(dataKey, "step-scratch/$key", it.getBlob(0))
+            return codec.decodeFromString<StepScratch>(bytes.decodeToString())
+        }
+    }
+    fun saveScratch(key:String, value:StepScratch) {
+        require(key.startsWith("step/") && value.stamp.isNotEmpty())
+        put(key, "step-scratch", 0L, codec.encodeToString(value))
+    }
 
     fun put(item: Entry) = put(item.id, "item", item.touched, codec.encodeToString(item))
 
@@ -338,6 +385,86 @@ class Vault(private val ctx: Context, private val label: String = "study") :
         )
     }
 
+    private val checkId = "library/base"
+
+    fun claimLibrary(owner: String): LibraryCheck {
+        require(owner.length == 43)
+        val tag = "library.owner"
+        val prior =
+            readableDatabase.rawQuery("SELECT data FROM meta WHERE id=?", arrayOf(tag)).use {
+                if (it.moveToFirst()) open(dataKey, tag, it.getBlob(0)).decodeToString() else null
+            }
+        if (prior == null)
+            writableDatabase.execSQL(
+                "INSERT INTO meta VALUES(?,?)",
+                arrayOf(tag, seal(dataKey, tag, owner.toByteArray())),
+            )
+        else if (prior != owner) throw LibraryOwnerChanged()
+        val has =
+            readableDatabase
+                .rawQuery("SELECT 1 FROM media WHERE id=? LIMIT 1", arrayOf(checkId))
+                .use { it.moveToFirst() }
+        return if (has)
+            codec.decodeFromString<LibraryCheck>(
+                read(checkId).decodeToString(throwOnInvalidSequence = true),
+            )
+        else LibraryCheck()
+    }
+
+    fun writeLibrary(
+        owner: String,
+        before: Shelf,
+        next: Shelf,
+        prior: LibraryCheck,
+        check: LibraryCheck,
+    ) {
+        check(claimLibrary(owner) == prior && check.rev >= prior.rev)
+        if (next !== before) {
+            fun <T> save(
+                old: List<T>,
+                new: List<T>,
+                id: (T) -> String,
+                remove: (String) -> Unit,
+                put: (T, T?) -> Unit,
+            ) {
+                if (old === new) return
+                val prev = old.associateBy(id)
+                val fresh = new.map(id).toSet()
+                require(fresh.size == new.size)
+                (prev.keys - fresh).forEach(remove)
+                new.forEach { x ->
+                    val previous = prev[id(x)]
+                    if (previous != x) put(x, previous)
+                }
+            }
+            save(before.items, next.items, { it.id }, ::remove) { x, _ -> put(x) }
+            put(next.workbook, before.workbook)
+            put(next.term, before.term)
+            put(next.growth, before.growth)
+            putDegree(next.degrees, before.degrees)
+            if (before.campus != next.campus) put(next.campus)
+            save(
+                before.campus.records,
+                next.campus.records,
+                { it.id },
+                { remove("answer/" + it) },
+            ) { x, _ ->
+                put(x)
+            }
+            save(before.booklets, next.booklets, { it.id }, { remove("sheet/" + it) }) { x, _ ->
+                put(x)
+            }
+            save(before.labs, next.labs, { it.id }, { remove("lab/" + it) }) { x, _ -> put(x) }
+            save(before.notes, next.notes, { it.unit }, { remove("margin/" + it) }) { x, _ ->
+                put(x)
+            }
+            save(before.projects, next.projects, { it.id }, ::eraseProject, ::saveProject)
+            save(before.volumes, next.volumes, { it.id }, ::eraseVolume, ::putVolume)
+        }
+        eraseMedia(checkId)
+        store(checkId, codec.encodeToString(check).encodeToByteArray())
+    }
+
     fun saveReceipts(list: List<SendNote>) = put("sends", "sends", 0L, codec.encodeToString(list))
 
     fun snapshot(): Shelf {
@@ -360,18 +487,36 @@ class Vault(private val ctx: Context, private val label: String = "study") :
         val routes = mutableListOf<LearningRoute>()
         val artifacts = mutableListOf<Artifact>()
         val warmups = mutableListOf<Warmup>()
+        val wbjoins = mutableListOf<CourseJoin>()
+        val wbvisits = mutableListOf<CourseVisit>()
+        val wbnotes = mutableListOf<LessonMemo>()
+        val wbdrafts = mutableListOf<CourseDraft>()
+        val wbsheets = mutableListOf<CourseSheet>()
+        val wbratings = mutableListOf<CourseMark>()
+        val wbdates = mutableListOf<CourseDate>()
+        val wbissues = mutableListOf<CourseIssue>()
+        var wbFocus = BookFocus()
         val degrees = mutableListOf<DegreeProfile>()
         var withdrawn = emptyList<String>()
         val todos = mutableListOf<Todo>()
         val sessions = mutableListOf<SessionLog>()
         val k = dataKey
         readableDatabase
-            .rawQuery("SELECT id,kind,payload FROM content ORDER BY sort DESC", null)
+            .rawQuery("SELECT id,kind,payload FROM content WHERE kind <> 'step-scratch' ORDER BY sort DESC", null)
             .use { rows ->
                 while (rows.moveToNext()) {
                     val id = rows.getString(0)
                     val type = rows.getString(1)
-                    val s = open(k, "$type/$id", rows.getBlob(2)).decodeToString()
+                    val data = open(k, "$type/$id", rows.getBlob(2)).decodeToString()
+                    val s =
+                        if (data.startsWith("#pieces/")) {
+                            val joined = read("content/$id")
+                            val text = joined.decodeToString(throwOnInvalidSequence = true)
+                            check("#pieces/${joined.size}/${replicaHash(text)}" == data) {
+                                "本机分片不完整"
+                            }
+                            text
+                        } else data
                     when (type) {
                         "item" -> items.add(codec.decodeFromString<Entry>(s))
                         "lecture" -> talks.add(codec.decodeFromString<Lecture>(s))
@@ -382,6 +527,15 @@ class Vault(private val ctx: Context, private val label: String = "study") :
                         "withdrawn" -> withdrawn = codec.decodeFromString(s)
                         "route" -> routes.add(codec.decodeFromString<LearningRoute>(s))
                         "artifact" -> artifacts.add(codec.decodeFromString<Artifact>(s))
+                        "wb-joins" -> wbjoins.add(codec.decodeFromString<CourseJoin>(s))
+                        "wb-visits" -> wbvisits.add(codec.decodeFromString<CourseVisit>(s))
+                        "wb-notes" -> wbnotes.add(codec.decodeFromString<LessonMemo>(s))
+                        "wb-drafts" -> wbdrafts.add(codec.decodeFromString<CourseDraft>(s))
+                        "wb-sheets" -> wbsheets.add(codec.decodeFromString<CourseSheet>(s))
+                        "wb-ratings" -> wbratings.add(codec.decodeFromString<CourseMark>(s))
+                        "wb-dates" -> wbdates.add(codec.decodeFromString<CourseDate>(s))
+                        "wb-issues" -> wbissues.add(codec.decodeFromString<CourseIssue>(s))
+                        "wb-focus" -> wbFocus = codec.decodeFromString(s)
                         "degree" -> degrees.add(codec.decodeFromString<DegreeProfile>(s))
                         "warmup" -> warmups.add(codec.decodeFromString<Warmup>(s))
                         "term" -> agenda = codec.decodeFromString(s)
@@ -429,10 +583,22 @@ class Vault(private val ctx: Context, private val label: String = "study") :
             Growth(routes, artifacts, warmups, withdrawn),
             degrees,
             volumes,
+            Workbook(
+                wbjoins,
+                wbvisits,
+                wbnotes,
+                wbdrafts,
+                wbsheets,
+                wbratings,
+                wbdates,
+                wbissues,
+                wbFocus,
+            ),
         )
     }
 
     fun remove(id: String) {
+        eraseMedia("content/$id")
         writableDatabase.delete("content", "id=?", arrayOf(id))
     }
 
@@ -486,8 +652,12 @@ class Vault(private val ctx: Context, private val label: String = "study") :
     }
 }
 
-class Store private constructor(ctx: Context) {
-    val db = Vault(ctx)
+class LibraryOwnerChanged : IllegalStateException()
+
+class LibraryEdited : IllegalStateException()
+
+class Store private constructor(ctx: Context, label: String = "study") {
+    val db = Vault(ctx, label)
     private val changes = Mutex()
     private val data = MutableStateFlow(Shelf())
     val shelf = data.asStateFlow()
@@ -499,7 +669,10 @@ class Store private constructor(ctx: Context) {
             check(ok.value)
             val before = data.value
             var updated = before
-            db.transaction { updated = block(before) }
+            db.transaction {
+                updated = TeachingMemory.keep(before,block(before),db::put)
+                StepScratch.retired(before.items, updated.items).forEach(db::remove)
+            }
             data.value = updated
         }
     }
@@ -508,7 +681,11 @@ class Store private constructor(ctx: Context) {
         withContext(Dispatchers.IO) {
             changes.withLock {
                 if (!ok.value) {
-                    val snapshot = db.snapshot()
+                    val loaded = db.snapshot()
+                    val snapshot = loaded.restrictOrphans()
+                    if (loaded !== snapshot) db.transaction {
+                        snapshot.items.forEachIndexed { i, e -> if (loaded.items[i] !== e) db.put(e) }
+                    }
                     val fixed =
                         snapshot.lectures.map {
                             if (it.ended) it
@@ -519,6 +696,51 @@ class Store private constructor(ctx: Context) {
                 }
             }
         }
+
+    suspend fun scratch(id: String, a: Turn, next: StepScratch? = null, prior: String = ""): StepScratch {
+        var answer = StepScratch()
+        write { shelf ->
+            val key = requireNotNull(StepScratch.key(requireNotNull(shelf.entry(id)), a))
+            val saved = db.scratch(key)
+            answer = next ?: saved
+            if (next != null) {
+                check(saved.stamp == prior) { "草稿已在别处更改" }
+                db.saveScratch(key, next)
+            }
+            shelf
+        }
+        return answer
+    }
+
+    suspend fun libraryCheckpoint(owner: String): LibraryCheck {
+        var result = LibraryCheck()
+        write { before ->
+            result = db.claimLibrary(owner)
+            before
+        }
+        return result
+    }
+
+    suspend fun commitLibrary(
+        owner: String,
+        expected: Shelf,
+        next: Shelf,
+        prior: LibraryCheck,
+        check: LibraryCheck,
+        guard: () -> Boolean,
+    ) = write { before ->
+        if (before !== expected || !guard()) throw LibraryEdited()
+        db.writeLibrary(owner, before, next, prior, check)
+        if (!guard()) throw LibraryEdited()
+        next
+    }
+
+    suspend fun workbook(change: (Workbook) -> Workbook) = write { before ->
+        val next = change(before.workbook)
+        if (next == before.workbook) return@write before
+        db.put(next, before.workbook)
+        before.copy(workbook = next)
+    }
 
     suspend fun campus(change: (Campus) -> Campus) = write { before ->
         val original = before.campus
@@ -643,6 +865,18 @@ class Store private constructor(ctx: Context) {
         before.copy(booklets = listOf(saved) + before.booklets.filterNot { it.id == id })
     }
 
+    // Both writes share the shelf transaction, including a fresh check of the source line.
+    suspend fun bindVoice(id:String,index:Int,expected:CaptionLine,p:Project) = write {before->
+        val current=before.films.single{it.id==id}
+        val known=before.projects.firstOrNull{it.id==p.id}
+        require(p.kind==ActivityKind.SKILL && !p.archived)
+        require(known==null && expected.shadow?.project!=p.id || known==p && expected.shadow?.project==p.id)
+        val saved=current.bindVoice(index,expected,p.id).copy(updated=maxOf(current.updated+1,now()))
+        if(known==null)db.put(p)
+        db.putMovie(saved,current)
+        before.copy(films=listOf(saved)+before.films.filterNot{it.id==id},projects=if(known==null)listOf(p)+before.projects else before.projects)
+    }
+
     suspend fun addMovie(item: Footage) = write { before ->
         check(
             before.films.size < 120 &&
@@ -687,7 +921,8 @@ class Store private constructor(ctx: Context) {
     }
 
     suspend fun openLab(item: LabNote) = write { before ->
-        check(before.labs.none { it.id == item.id })
+        check(before.labs.none { it.id == item.id } && before.labs.size < 400)
+        item.experiment?.parent?.let { check(it.valid(before.entry(it.id))) }
         db.put(item)
         before.copy(labs = listOf(item) + before.labs)
     }
@@ -719,6 +954,68 @@ class Store private constructor(ctx: Context) {
         before.copy(projects = listOf(p) + before.projects)
     }
 
+    suspend fun retainStudy(
+        p: Project,
+        e: Entry,
+        note: String,
+        created: Boolean,
+        previous: Project? = null,
+    ) = write { before ->
+        val old = before.entry(e.id)
+        check((created && old == null) || (!created && old == e))
+        val changed =
+            if (old != null && note != old.note)
+                old.copy(note = note, touched = maxOf(now(), old.touched + 1))
+            else e
+        val next =
+            if (changed == old) before
+            else before.copy(items = listOf(changed) + before.items.filterNot { it.id == e.id })
+        check(before.projects.find { it.id == p.id } == previous && !p.archived)
+        p.origin?.let { check(it.lookup(next) != null) }
+        p.preview.forEach { check(it.excerpt(next) != null) }
+        val saved = p.copy(updated = maxOf(now(), (previous?.updated ?: 0L) + 1))
+        if (changed != old) db.put(changed)
+        db.saveProject(saved, previous)
+        next.copy(projects = listOf(saved) + next.projects.filterNot { it.id == saved.id })
+    }
+
+    suspend fun attachTake(id: String, draftId: String, bytes: ByteArray) = write { before ->
+        val p = checkNotNull(before.projects.find { it.id == id })
+        check(
+            !p.archived &&
+                p.kind == ActivityKind.SKILL &&
+                p.draft.ref == null &&
+                p.draft.id == draftId,
+        )
+        require(bytes.size in 32..3840000)
+        val title = "练习 · 第 " + (p.rounds.size + 1) + " 次"
+        val recording = Lecture(title = title, duration = bytes.size / 32L, ended = true)
+        val e =
+            Entry(
+                course = "实践训练",
+                question = title,
+                anchor = Anchor(recording = recording.id, fileLabel = title),
+            )
+        val next =
+            p.copy(
+                draft = p.draft.copy(ref = Pinpoint.from(e)),
+                updated = maxOf(now(), p.updated + 1),
+            )
+        for (start in bytes.indices step 32000) db.part(
+            recording.id,
+            start / 32000,
+            bytes.copyOfRange(start, minOf(start + 32000, bytes.size)),
+        )
+        db.put(recording)
+        db.put(e)
+        db.saveProject(next, p)
+        before.copy(
+            lectures = listOf(recording) + before.lectures,
+            items = listOf(e) + before.items,
+            projects = listOf(next) + before.projects.filterNot { it.id == id },
+        )
+    }
+
     suspend fun appendDocuments(id: String, items: List<Entry>, existing: List<Pinpoint>) =
         write { before ->
             val p = checkNotNull(before.projects.find { it.id == id })
@@ -739,7 +1036,20 @@ class Store private constructor(ctx: Context) {
             check(items.distinctBy { it.source.trim() }.size == items.size)
             val pins = p.documents + existing + items.map { Pinpoint.from(it) }
             check(pins.size <= 12 && pins.distinct().size == pins.size)
-            val next = p.copy(documents = pins, updated = maxOf(now(), p.updated + 1))
+            val suggested =
+                PassageCompare.preview(
+                    p,
+                    pins.drop(p.documents.size),
+                    before.copy(items = items + before.items),
+                )
+            val usedSelection = suggested.size == 2 && p.singleHighlight() == suggested.first()
+            val next =
+                p.copy(
+                    documents = pins,
+                    preview = suggested,
+                    highlights = if (usedSelection) emptyList() else p.highlights,
+                    updated = maxOf(now(), p.updated + 1),
+                )
             items.forEach(db::put)
             db.saveProject(next, p)
             before.copy(
@@ -782,31 +1092,39 @@ class Store private constructor(ctx: Context) {
         )
     }
 
-    suspend fun authorise(note: SendNote, consent: Profile, request: Request, expected: Entry) =
-        write { before ->
-            val e = checkNotNull(before.entry(note.entry))
-            check(
-                e == expected &&
-                    e.version == note.version &&
-                    !e.hidden &&
-                    Dialogue.permitted(e, before.profile.enabled),
-            )
-            check(note.mode == request.mode && note.segments.distinct() == note.segments)
-            check(
-                before.profile.gateway == consent.gateway &&
-                    before.profile.token == consent.token &&
-                    before.profile.modelTarget == consent.modelTarget &&
-                    note.target == Tutor.endpoint(consent.gateway),
-            )
-            check(
-                request.sources.size in 1..4 &&
-                    request.sources.all { it in Tutor.lines(e) } &&
-                    request.sources.map { it.id } == note.segments,
-            )
-            val receipts = (listOf(note) + before.receipts).take(200)
-            db.saveReceipts(receipts)
-            before.copy(receipts = receipts)
-        }
+    suspend fun authorise(
+        note: SendNote,
+        consent: Profile,
+        request: Request,
+        expected: Entry,
+        activeProfile: (Profile) -> Profile = { it },
+        reminder: Entry? = null,
+    ) = write { before ->
+        val active = activeProfile(before.profile)
+        val e = checkNotNull(before.entry(note.entry))
+        check(
+            e == expected &&
+                e.version == note.version &&
+                !e.hidden &&
+                Dialogue.permitted(e, active.enabled),
+        )
+        if(reminder!=null)check(TeachingMemory.current(before,e,reminder)&&request.question.endsWith(TeachingStyle.suggest(reminder.memo).cue)) { "讲法或权限已变，请重新核对。" }
+        check(note.mode == request.mode && note.segments.distinct() == note.segments)
+        check(
+            active.gateway == consent.gateway &&
+                active.token == consent.token &&
+                active.modelTarget == consent.modelTarget &&
+                note.target == Tutor.endpoint(consent.gateway),
+        )
+        check(
+            request.sources.size in 1..4 &&
+                request.sources.all { it in Tutor.lines(e) } &&
+                request.sources.map { it.id } == note.segments,
+        )
+        val receipts = (listOf(note) + before.receipts).take(200)
+        db.saveReceipts(receipts)
+        before.copy(receipts = receipts)
+    }
 
     suspend fun receipt(id: String, state: String) = write { before ->
         val receipts = before.receipts.map { if (it.id == id) it.copy(state = state) else it }
@@ -826,7 +1144,7 @@ class Store private constructor(ctx: Context) {
         document: ByteArray? = null,
         verify: (Shelf) -> Unit = {},
     ) = write { before ->
-        check(before.entry(e.id) == null && e.permit == null)
+        check(before.entry(e.id) == null && e.permit == null && e.privateRecall == null)
         verify(before)
         e.links.forEach { link ->
             val bound = checkNotNull(before.entry(link.ownerId))
@@ -850,6 +1168,8 @@ class Store private constructor(ctx: Context) {
             val update = Recall.retire(old, change(old))
             val proposed =
                 update.copy(
+                    anchor = if (update.anchor.inkReturn != null && (!update.protected || update.hidden || update.source != old.source))
+                        update.anchor.copy(inkReturn = null) else update.anchor,
                     touched = maxOf(now(), old.touched + 1),
                     privacyEpoch =
                         old.privacyEpoch +
@@ -874,8 +1194,14 @@ class Store private constructor(ctx: Context) {
                 db.store(art.first, art.second)
             } else check(added.isEmpty())
             (old.artIds - item.artIds).forEach(db::eraseMedia)
-            if (old.protected && !item.protected)
-                check(item.links.none { r -> before.entry(r.ownerId)?.protected == true })
+            if (old.protected && !item.protected && item.ownerIds().isNotEmpty()) {
+                val proposedShelf = before.copy(items = before.items.map { if (it.id == id) item else it })
+                check(id in proposedShelf.usableSources()) { "上游资料仍受限或待核对，请先处理原件。" }
+            }
+            val derived =
+                if ((!old.protected && item.protected) || (!old.hidden && item.hidden))
+                    before.descendantsOf(id)
+                else emptySet()
             db.put(item)
             val profile =
                 if (item.hidden && before.profile.pinned == id)
@@ -885,10 +1211,11 @@ class Store private constructor(ctx: Context) {
                 before.items
                     .filterNot { it.id == id }
                     .map { x ->
-                        if (!old.protected && item.protected && x.links.any { it.ownerId == id }) {
+                        if (x.id in derived) {
                             x.copy(
                                     protected = true,
                                     memo = "",
+                                    privateRecall = null,
                                     permit = null,
                                     privacyEpoch = x.privacyEpoch + 1,
                                 )
@@ -938,6 +1265,13 @@ class Store private constructor(ctx: Context) {
         before.copy(profile = p)
     }
 
+    suspend fun saveReminder(e:Entry,memo:String)=write{before->
+        val current=checkNotNull(before.entry(e.id))
+        check(current==e && TeachingMemory.eligible(e) && before.profile.memoryAllowed && memo.length<=250) { "原文、记忆或权限已变，请重新检查。" }
+        val fresh=current.copy(memo=memo.trim()).also(db::put)
+        before.copy(items=before.items.map{if(it.id==e.id)fresh else it})
+    }
+
     suspend fun forgetMemos() = write { before ->
         val items =
             before.items.map { if (it.memo.isEmpty()) it else it.copy(memo = "").also(db::put) }
@@ -975,7 +1309,7 @@ class Store private constructor(ctx: Context) {
         check(
             before.campus.focusPin?.id != id &&
                 before.projects.none { x ->
-                    x.origin?.id == id || x.draft.ref?.id == id || x.rounds.any { it.ref?.id == id }
+                    x.includes(id)
                 },
         )
         db.remove(id)
@@ -1000,11 +1334,14 @@ class Store private constructor(ctx: Context) {
             db.eraseMedia(x.anchor.document)
             x.artIds.forEach(db::eraseMedia)
         }
+        val remaining = before.items - deleting.toSet()
+        val retained = before.copy(items = remaining).restrictOrphans().items
+        retained.forEachIndexed { i, e -> if (remaining[i] !== e) db.put(e) }
         val receipts = before.receipts.filterNot { r -> deleting.any { x -> x.id == r.entry } }
         if (receipts != before.receipts) db.saveReceipts(receipts)
         before.copy(
             receipts = receipts,
-            items = before.items - deleting.toSet(),
+            items = retained,
             profile =
                 before.profile.let { p ->
                     if (deleting.any { it.id == p.pinned }) p.copy(pinned = "").also(db::put) else p
@@ -1047,6 +1384,7 @@ class Store private constructor(ctx: Context) {
                                     markMs = 0,
                                 ),
                             guidance = emptyList(),
+                            privateRecall = null,
                             permit = null,
                             privacyEpoch = item.privacyEpoch + 1,
                             source = "",
@@ -1065,6 +1403,19 @@ class Store private constructor(ctx: Context) {
 
     companion object {
         @Volatile private var instance: Store? = null
+        private val local = mutableMapOf<String, java.lang.ref.WeakReference<Store>>()
+
+        suspend fun forAccount(ctx: Context, endpoint: String, user: String): Store {
+            val label = "account-" + replicaHash(user + "\n" + endpoint)
+            val chosen = synchronized(local) {
+                local.entries.removeAll { it.value.get() == null }
+                local[label]?.get() ?: Store(ctx.applicationContext, label).also {
+                    local[label] = java.lang.ref.WeakReference(it)
+                }
+            }
+            chosen.init()
+            return chosen
+        }
 
         fun get(ctx: Context): Store =
             instance

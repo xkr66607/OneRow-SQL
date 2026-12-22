@@ -6,6 +6,78 @@ import org.junit.Test
 
 class FootageTest {
     @Test
+    fun translatedHitsUseShiftButNotesKeepTheirMediaPosition() {
+        val cue = CaptionLine(SectionTime(0, 2000), "原名").correct("人名", "Qu Li")
+        val memo = Bookmark(SectionTime(4000, 5600), SegmentDraft(note = "Qu Li 的展示"), "")
+        val file =
+            Footage(
+                "课",
+                "local",
+                "x",
+                9000,
+                1024,
+                cues = listOf(cue),
+                notes = listOf(memo),
+                shift = 500,
+            )
+        val hits = file.findFilmHits("Qu li")
+        assertEquals(listOf(500L, 4000L), hits.map { it.span.start })
+        assertEquals(4000L, file.jumpToHit(hits.last()).position)
+        assertEquals("片段笔记", file.copy(shift = -2500).findFilmHits("qu li").single().kind)
+    }
+
+    @Test
+    fun repeatedBilingualTrackKeepsOnlyUnambiguousLinks() {
+        val start = SectionTime(800, 3000)
+        val c = CaptionLine(start, "校对前").correct("图书馆扩建", "Our library has expanded.")
+        val raw = Footage("课", "local", "x", 9000, 1024, cues = listOf(c)).bindVoice(0, c, "p")
+        val rows = Footage.parse(raw.vtt(), raw.duration).first
+        val same = raw.reviewCaptions(rows)
+        assertEquals(1, same.kept)
+        assertTrue(same.cues.single().checked)
+        assertEquals(c.translation, same.cues.single().translation)
+        assertEquals("p", same.cues.single().shadow?.project)
+        val renamed = raw.reviewCaptions(rows.map { it.copy(text = "校对后") })
+        assertEquals(1, renamed.pending)
+        assertTrue(renamed.cues.single().outdated)
+        assertFalse(renamed.cues.single().checked)
+        val moved = raw.reviewCaptions(rows.map { it.copy(range = SectionTime(900, 3100)) })
+        assertEquals(1, moved.pending)
+        assertTrue(moved.cues.single().outdated)
+        val duplicate = raw.reviewCaptions(rows + rows)
+        assertEquals(1, duplicate.detached)
+        assertTrue(duplicate.cues.none { it.shadow != null })
+        val other = rows.map {
+            it.copy(
+                text = "无关句子",
+                range = SectionTime(3500, 5000),
+                shadow = ShadowLink("injected", start),
+            )
+        }
+        assertNull(raw.reviewCaptions(other).cues.single().shadow)
+    }
+
+    @Test
+    fun captionCorrectionAndShiftInvalidateVoiceWithoutCopyingTheSource() {
+        val span = SectionTime(800, 3000)
+        val c = CaptionLine(span, "校对前")
+        val raw = Footage("课", "local", "x", 9000, 1024, cues = listOf(c))
+        assertTrue(runCatching { raw.bindVoice(0, c, "a") }.isFailure)
+        val fixed = c.correct("图书馆有变", "The library changed.")
+        val v = raw.copy(cues = listOf(fixed)).bindVoice(0, fixed, "a")
+        assertTrue(v.vtt().contains("图书馆有变\nThe library changed."))
+        assertFalse(v.cues.single().outdated)
+        val changed = v.cues.single().correct("变化", fixed.translation)
+        assertTrue(changed.outdated)
+        val shifted = v.copy(shift = 500)
+        assertTrue(shifted.timeline().single().second.outdated)
+        assertTrue(runCatching { shifted.bindVoice(0, fixed, "a") }.isFailure)
+        val renewed = shifted.bindVoice(0, shifted.timeline().single().second, "a")
+        assertEquals(1300L, renewed.position)
+        assertFalse(renewed.timeline().single().second.outdated)
+    }
+
+    @Test
     fun fullExamples() {
         val file =
             Footage(

@@ -24,6 +24,9 @@ import {
 } from './guide.ts'
 import { localPractice, makePractice, localProvider, examples } from './step-check.ts'
 import { StepCheck } from './step-try.tsx'
+import { NoticeLookup } from './exam-notice.tsx'
+import ExperimentDoor from './experiment-door.tsx'
+import {returnPoint,selectReturnPoint} from './ink-return.ts'
 import { Coach } from './coach.tsx'
 import { scopeQuestion } from './catalog.ts'
 import { probe } from './probe.ts'
@@ -114,10 +117,15 @@ function Evidence({
   )
 }
 
+import { MemoryChoice } from './companion-panel.tsx'
 export default function Guided({ entry: e }: { entry: Entry }) {
-  const { go, save, edit } = useApp()
+  const { go, save, edit, lib } = useApp()
+  const point=e.inkReturn && e.local ? returnPoint(lib.entries,e.id) : undefined
   const prior = e.guidance ?? []
-  const [s, set] = useState(() => prior.find((v) => currentGuide(e, v)) ?? startGuide(e))
+  const [s, set] = useState(() => {
+    const requested = location.hash.split('/')[3]
+    return prior.find((v)=>v.id===requested && currentGuide(e,v)) ?? prior.find((v) => currentGuide(e, v)) ?? startGuide(e)
+  })
   const latest = useRef(s),
     cursor = useRef(e.updated),
     failed = useRef(false)
@@ -258,6 +266,9 @@ export default function Guided({ entry: e }: { entry: Entry }) {
           历次 · {prior.length}
         </button>
       </Title>
+      {e.inkReturn && e.local && !brief && (point ? <button className="link" disabled={status==='保存中…'||failed.current} onClick={async()=>{
+       if(await save(d=>selectReturnPoint(d,e.id,point.owner.id)))go('ink/'+point.owner.id)
+      }}>回到原稿这一步</button> : <small>原稿已变更或不可用，保留这份已确认的副本。</small>)}
       {history && (
         <section className="guide-log">
           <div className="spread">
@@ -344,6 +355,7 @@ export default function Guided({ entry: e }: { entry: Entry }) {
                   本机无法确认本班考查内容。请核对班级、老师、学期和正式通知。
                 </Banner>
               )}
+              {scope && <NoticeLookup key={s.id}/>}
               <div className="spread">
                 <small>{line ? '本人选取 · ' + line.id : '不会自动引用整篇材料'}</small>
                 {source.length > 0 ? (
@@ -464,6 +476,11 @@ export default function Guided({ entry: e }: { entry: Entry }) {
               {!practice && !s.pick && !uncertain && ranked[0] && (
                 <small>识别到 {ranked[0].cues.join('、')}，可以手动改。</small>
               )}
+              {!brief&&!!s.tried.trim()&&valid&&<MemoryChoice local entry={e} apply={r=>{
+                if(r?.style==='analogy')void change({compare:true,pick:pin},'read')
+                if(r?.style==='contrast')void change({contrast:true,pick:pin},'read')
+                if(r?.style==='steps')void change({step:Math.max(1,s.step),pick:pin},'hint')
+              }}/>}
               {!s.tried.trim() && s.step === 0 && <p>先写一步。我会留住后面的线索。</p>}
               {hints.slice(0, s.step).map((v, i) => (
                 <div className="guide-line" key={i}>
@@ -480,6 +497,12 @@ export default function Guided({ entry: e }: { entry: Entry }) {
                   {previous ? '查看这道换题' : '换个情境试试'} <ArrowRight size={16} />
                 </button>
               )}
+              {s.step > 0 &&
+                !brief &&
+                valid &&
+                has &&
+                !failed.current &&
+                status !== '保存中…' && <ExperimentDoor e={e} session={s} />}
               {s.step < 3 && (
                 <button
                   className="primary"

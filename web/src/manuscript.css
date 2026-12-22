@@ -617,3 +617,21 @@
     scroll-margin-top: 105px;
   }
 }
+
+.ms .ms-idea-capture {
+  display: grid;
+  gap: 0.75rem;
+  min-width: 0;
+  padding: 1rem;
+  background: var(--pale, #f2f7f3);
+  border-radius: 1rem;
+  overflow-wrap: anywhere;
+}
+.ms-idea-line {
+  display: grid;
+  gap: 0.5rem;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 12rem), 1fr));
+  align-items: center;
+  padding-block: 0.6rem;
+  border-top: 1px solid var(--rule);
+}

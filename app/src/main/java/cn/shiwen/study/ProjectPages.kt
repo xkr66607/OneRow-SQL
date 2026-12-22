@@ -1,10 +1,13 @@
 package cn.shiwen.study
 
+import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.*
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.outlined.Article
 import androidx.compose.material.icons.outlined.*
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
@@ -14,6 +17,8 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.*
 import androidx.compose.ui.platform.*
 import androidx.compose.ui.semantics.*
+import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.text.input.TextFieldValue
 import androidx.compose.ui.unit.*
 import cn.shiwen.core.*
 import kotlinx.coroutines.*
@@ -39,13 +44,14 @@ fun StudyModel.newProject(p: Project, before: Entry? = null, note: String = "") 
 
 fun StudyModel.returnToProject(id: String) {
     val inquiry = store.shelf.value.projects.any { it.id == id && it.kind == ActivityKind.INQUIRY }
+    val paired = route.place == Place.SOURCE && route.opt == "pair"
     val found = stack.indexOfLast { it.place == Place.PROJECT && it.id == id }
     if (found != -1) repeat(stack.size - 1 - found) { back() } else go(Place.PROJECT, id)
-    if (inquiry) replace(Place.PROJECT, id, "resume")
+    if (inquiry) replace(Place.PROJECT, id, if (paired) "pair" else "resume")
     job { campus { it.copy(returning = "", focusPin = null) } }
 }
 
-fun StudyModel.openEvidence(owner: String, pin: Pinpoint) = job {
+fun StudyModel.openEvidence(owner: String, pin: Pinpoint, paired: Boolean = false) = job {
     val current = pin.lookup(shelf.value)
     if (current == null) {
         notice("原件已更改、受限或删除。")
@@ -53,7 +59,7 @@ fun StudyModel.openEvidence(owner: String, pin: Pinpoint) = job {
     }
     campus { it.copy(returning = owner, focusPin = pin) }
     edit(current.id) { it.inspectReference() }
-    if (pin.lookup(shelf.value) != null) go(Place.SOURCE, current.id)
+    if (pin.lookup(shelf.value) != null) go(Place.SOURCE, current.id, if (paired) "pair" else "")
 }
 
 @Composable
@@ -104,7 +110,7 @@ fun MethodActions(
     val allowed =
         e != null && e.accessible && !e.hidden && !e.protected && !e.sample && !e.reviewSource
     val rows = if (allowed) Tutor.lines(checkNotNull(e)) else emptyList()
-    Link(if (e == null) "换个学法" else "用这份资料继续") { open = !open }
+    Link(if (e == null) "换个学法" else if (e.protected) "另建空白项目" else "用这份资料继续") { open = !open }
     if (!open) return
     if (allowed) {
         Caption("只关联原句位置。打开项目时会先保存当前笔记。")
@@ -113,8 +119,18 @@ fun MethodActions(
     ActivityKind.entries.forEach { kind ->
         LightAction(kind.label) {
             val pin = if (allowed) Pinpoint.from(checkNotNull(e), segment) else null
+            val raw = Project.create(kind, vm.packs, pin, topic?.id.orEmpty())
+            val word = rows.getOrNull(segment)?.text?.let(KeywordReview::terms)?.firstOrNull()
+            val next =
+                when {
+                    kind == ActivityKind.MEMORY && pin != null && word != null ->
+                        KeywordReview.project(pin, raw.topic, listOf(word))
+                    kind == ActivityKind.INQUIRY && pin != null && rows.isNotEmpty() ->
+                        raw.copy(preview = listOf(pin), documents = listOf(pin.copy(segment = 0)))
+                    else -> raw
+                }
             vm.newProject(
-                Project.create(kind, vm.packs, pin, topic?.id.orEmpty()),
+                next,
                 if (e?.accessible == true) e else null,
                 note,
             )
@@ -132,12 +148,37 @@ fun MethodActions(
 }
 
 @Composable
-fun LineSelect(lines: List<Passage>, segment: Int, pick: (Int) -> Unit) {
+fun LineSelect(
+    lines: List<Passage>,
+    segment: Int,
+    selectWord: ((WordGap) -> Unit)? = null,
+    pick: (Int) -> Unit,
+) {
     if (lines.isEmpty()) return
     var list by remember { mutableStateOf(false) }
     var query by remember { mutableStateOf("") }
     val selected = lines.getOrNull(segment)
-    if (selected != null) Body("${selected.id}　${selected.text}", 14, Sub, lines = 4)
+    if (selected != null) {
+        if (selectWord == null) Body("${selected.id}　${selected.text}", 14, Sub, lines = 4)
+        else {
+            var text by remember(selected) { mutableStateOf(TextFieldValue(selected.text)) }
+            val word =
+                KeywordReview.selectedWord(selected.text, text.selection.min, text.selection.max)
+            Caption("${selected.id} · 长按原句划词，最多 120 个字符。")
+            BasicTextField(
+                value = text,
+                onValueChange = { if (it.text == selected.text) text = it },
+                readOnly = true,
+                modifier =
+                    Modifier.fillMaxWidth().background(PaperWhite, Mini).padding(11.dp).semantics {
+                        contentDescription = "在原句里划词"
+                    },
+                textStyle = TextStyle(color = Ink, fontSize = 16.sp, lineHeight = 26.sp),
+            )
+            if (word != null) LightAction("遮住所选词") { selectWord(word) }
+            else if (!text.selection.collapsed) Caption("请只选关键词，留一点上下文。")
+        }
+    }
     if (lines.size > 1) Link("选择原句") { list = true }
     if (list)
         AlertDialog(
@@ -162,19 +203,54 @@ fun LineSelect(lines: List<Passage>, segment: Int, pick: (Int) -> Unit) {
 }
 
 @Composable
-fun ProjectLink(vm: StudyModel, s: Shelf) {
-    val active = s.projects.firstOrNull { !it.archived }
+fun ProjectLink(vm: StudyModel, s: Shelf, reviewOnly: Boolean = false) {
+    val waiting =
+        s.projects.mapNotNull { p ->
+            val r = p.retrieval ?: return@mapNotNull null
+            if (p.archived || p.origin?.lookup(s) == null) return@mapNotNull null
+            val due = r.cues.getOrNull(r.dueIndex(vm.today))?.due ?: return@mapNotNull null
+            p to due
+        }
+    val due =
+        if (reviewOnly)
+            waiting
+                .minWithOrNull(
+                    compareBy<Pair<Project, Long>> { it.second }.thenBy { it.first.updated },
+                )
+                ?.first
+        else waiting.firstOrNull()?.first
+    fun review(p: Project) {
+        val original = vm.route
+        vm.job {
+            project(p.id) { current ->
+                val r = current.retrieval
+                if (r == null || current.archived || current.origin?.lookup(shelf.value) == null)
+                    current
+                else current.copy(retrieval = r.onOpen(review = true))
+            }
+            if (vm.route == original) vm.go(Place.PROJECT, p.id)
+        }
+    }
+    if (reviewOnly) {
+        if (due != null)
+            LightAction("到期回忆 · 先独立试试" + if (waiting.size > 1) "　${waiting.size} 组" else "") {
+                review(due)
+            }
+        return
+    }
+    val active = due ?: s.projects.firstOrNull { !it.archived }
     Panel(bg = Celery, pad = 12, gap = 1) {
         Section("学习项目", "全部") { vm.go(Place.PROJECTS) }
         if (active == null)
             LineItem("试试其他学法", Icons.Outlined.Route, "空间回忆、两次尝试、对照证据") { vm.go(Place.PROJECTS) }
         else
             LineItem(
-                "继续 · " + active.kind.label,
+                if (due != null) "到期回忆 · 先独立试试"
+                else if (active.retrieval != null) "继续 · 主动回忆" else "继续 · " + active.kind.label,
                 Icons.Outlined.Route,
-                formatTime(active.updated) + " · 仅本机",
+                formatTime(active.updated) + " · 已存本机",
             ) {
-                vm.go(Place.PROJECT, active.id)
+                review(active)
             }
     }
 }
@@ -241,7 +317,7 @@ fun ProjectsPage(vm: StudyModel, s: Shelf, r: Route) {
     if (r.place == Place.PROJECTS) {
         var archive by rememberSaveable { mutableStateOf(false) }
         FlowPage(vm, "学习项目", actions = { Link("共读与接力") { vm.go(Place.STUDIO) } }) {
-            Body("选一件现在要做的事，随时可以离开。记录只在本机。")
+            Body("记录先存本机。开启学习库同步后，符合条件的文字项目可在其他安卓设备恢复。受限原句和录音项目留在本机。")
             val options =
                 listOf(Icons.Outlined.Layers, Icons.Outlined.GraphicEq, Icons.Outlined.Compare)
             val notes = listOf("放进房间，沿路回忆，也能改用卡片。", "对齐两版作品和条件，只练一个难点。", "标明来源，保留反例和研究依据。")
@@ -287,9 +363,68 @@ fun ProjectsPage(vm: StudyModel, s: Shelf, r: Route) {
                 vm.replace(Place.PROJECTS)
             }
         }
+    // Today, project lists and deep links can all open a review without touching the review queue.
+    val overdue =
+        remember(r.nonce, p.id) {
+            p.retrieval?.takeIf { !p.archived && p.origin?.lookup(s) != null && it.onOpen() != it }
+        }
+    if (overdue != null && p.retrieval == overdue && !p.archived) {
+        LaunchedEffect(r.nonce, p.id) {
+            try {
+                vm.store.project(p.id) { saved ->
+                    if (saved.retrieval != overdue || saved.archived) saved
+                    else saved.copy(retrieval = overdue.onOpen())
+                }
+            } catch (cancelled: CancellationException) {
+                throw cancelled
+            } catch (_: Exception) {
+                vm.notice("未能恢复到期回忆，请重试。")
+                if (vm.route == r) vm.back()
+            }
+        }
+        Caption("正在准备到期回忆…")
+        return
+    }
+    val lesson = CourseOrigin.parse(p.topic)
+    val prior = vm.stack.getOrNull(vm.stack.lastIndex - 1)
+    val fromLesson =
+        lesson != null &&
+            prior?.place == Place.SEMESTER &&
+            prior.id == lesson.course &&
+            prior.opt == lesson.lesson
+    val fromOriginal =
+        prior != null &&
+            prior.place in listOf(Place.ITEM, Place.SOURCE) &&
+            prior.id == p.origin?.id &&
+            p.origin?.lookup(s) != null
+    val active = p.retrieval
+    val peek = !p.archived && active != null && !active.revealed && !active.hint
+    fun backToSource(useStack: Boolean) {
+        if (!useStack && lesson == null) return
+        vm.job {
+            if (peek)
+                project(p.id) { saved ->
+                    val r = saved.retrieval
+                    if (
+                        r == null ||
+                            r.revealed ||
+                            r.active != active.active ||
+                            r.log.firstOrNull() != active.log.firstOrNull()
+                    )
+                        saved
+                    else saved.copy(retrieval = r.copy(hint = true))
+                }
+            if (vm.route != r) return@job
+            if (useStack || fromLesson) vm.back()
+            else if (lesson != null) vm.replace(Place.SEMESTER, lesson.course, lesson.lesson)
+        }
+    }
+    val returning = (fromLesson || fromOriginal) && peek
+    if (returning) BackHandler { backToSource(true) }
     FlowPage(
         vm,
         p.kind.label,
+        onBack = if (returning) ({ backToSource(true) }) else null,
         actions = {
             Link(if (p.archived) "继续" else "结束项目") { manage { it.copy(archived = !it.archived) } }
             IconTouch(Icons.Outlined.DeleteOutline, "删除项目") { confirm = true }
@@ -300,16 +435,28 @@ fun ProjectsPage(vm: StudyModel, s: Shelf, r: Route) {
             Notice("项目已结束，继续后可查看和编辑。")
             Action("继续这个项目") { manage { it.copy(archived = false) } }
         } else {
+            if (lesson != null) Link(if (peek) "回本节 · 记为帮助" else "回本节") { backToSource(false) }
             val resume = p.kind == ActivityKind.INQUIRY && r.opt == "resume"
             if (resume) OnReturn(vm, s, p, manage)
-            p.origin?.let { pin -> PinCard(vm, s, p.id, pin) }
-            Panel {
-                val goal = listOf("这次想记什么", "这次只想改进什么", "想弄清的问题")[p.kind.ordinal]
-                ProjectText(p.goal, goal) { v -> manage { it.copy(goal = v) } }
-                Caption("只存本机 · 上次写入 " + formatTime(p.updated, "HH:mm:ss"))
+            if (r.opt == "pair")
+                p.activeEvidence?.let { Label("回到材料 ${p.rounds.indexOf(it) + 1} · 对照阅读") }
+            if (p.retrieval != null) {
+                KeywordPanel(vm, s, p, manage)
+                return@FlowPage
             }
+            if (
+                p.kind != ActivityKind.INQUIRY ||
+                    p.rounds.isNotEmpty() && p.activeEvidence?.ref == null
+            )
+                p.origin?.let { pin -> PinCard(vm, s, p.id, pin) }
+            if (p.kind != ActivityKind.INQUIRY)
+                Panel {
+                    val goal = listOf("这次想记什么", "这次只想改进什么", "想弄清的问题")[p.kind.ordinal]
+                    ProjectText(p.goal, goal) { v -> manage { it.copy(goal = v) } }
+                    Caption("已存本机 · 上次写入 " + formatTime(p.updated, "HH:mm:ss"))
+                }
             if (p.kind == ActivityKind.INQUIRY)
-                LightAction("研究与写作", icon = Icons.Outlined.Article) {
+                LightAction("研究与写作", icon = Icons.AutoMirrored.Outlined.Article) {
                     val original = vm.route
                     vm.job {
                         project(p.id) { current ->

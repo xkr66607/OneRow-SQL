@@ -14,8 +14,10 @@ parser.add_argument("--channel", default="chrome")
 parser.add_argument(
     "--prior", type=Path, help="Trusted previous release ZIP for comparison"
 )
+parser.add_argument("--dist", type=Path, default=Path(__file__).resolve().parents[1] / "dist")
 opt = parser.parse_args()
-dist = Path(__file__).resolve().parents[1] / "dist"
+dist = opt.dist.resolve()
+assert (dist / 'sw.js').is_file()
 sizes = [(320, 640), (360, 740), (390, 844), (430, 932), (768, 1024), (1440, 900)]
 base = "http://127.0.0.1:4189/"
 fixtures = {
@@ -89,9 +91,12 @@ def test(browser, layout, sources):
         start = button("开始这一课")
         row = [
             int(visible(x))
-            for x in (start, button("用我的资料提问"), button("考前练习"), quick)
+            for x in (button("找课程学"), button("用我的资料提问"), button("录课堂并标记疑问"),
+                      button("考前练习"), quick, start)
         ]
         results.append(row)
+        if layout != "previous":
+            assert page.evaluate("document.documentElement.scrollWidth<=innerWidth+1")
         if layout != "previous":
             start.tap()
             expect(page.get_by_text("相交 · 唯一解", exact=False).first).to_be_visible()
@@ -106,12 +111,12 @@ def test(browser, layout, sources):
         context.close()
     print(layout, json.dumps(results), list(map(sum, zip(*results))), flush=True)
     if layout != "previous":
-        assert all(r == [1, 1, 1, 1] for r in results), results
+        assert all(all(r) for r in results), results
 
 
 with sync_playwright() as pw:
     browser = pw.chromium.launch(channel=opt.channel, headless=True)
-    print(browser.version, "start, capture, exam, quick note")
+    print(browser.version, "find, capture, record, exam, quick note, short lesson")
     if past:
         test(browser, "previous", past)
     for mode in ["subjects", "tasks"]:

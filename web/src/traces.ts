@@ -1,6 +1,8 @@
+import { programSheet } from './loop-program.ts'
 import { countSheet } from './counts.ts'
 import { recover } from './recover.ts'
 import { z } from 'zod'
+import { experiment, methods } from './experiments.ts'
 import { growth } from './lab.ts'
 
 const age = z.number().int().nonnegative().max(8640000000000000)
@@ -12,6 +14,7 @@ const period = z.enum(['year', 'month'])
 const log = z.object({ i: slot, raw: value, at: age, seen: z.boolean() })
 const run = z.object({
   kind: z.literal('trace'),
+  program: programSheet.optional(),
   raw: text,
   input: text,
   index: slot,
@@ -45,7 +48,7 @@ const estate = z.object({
   detail: z.boolean(),
   transfer: z.boolean(),
 })
-export const worksheetSchema = z.discriminatedUnion('kind', [run, estate, countSheet])
+export const worksheetSchema = z.discriminatedUnion('kind', [run, estate, countSheet, experiment])
 export type Trace = z.infer<typeof run>
 export type ChangeLab = z.infer<typeof estate>
 export type Work = z.infer<typeof worksheetSchema>
@@ -139,15 +142,17 @@ export function sheetFor(work: Work): Sheet {
   return {
     id: crypto.randomUUID(),
     title:
-      work.kind === 'field'
-        ? work.demo
-          ? '双时段练习'
-          : '校园双时段观察'
-        : work.kind === 'trace'
-          ? '我的循环推演'
-          : work.transfer
-            ? '独立换题'
-            : '我的月份比较',
+      work.kind === 'experiment'
+        ? methods[work.input.method].label + '实验'
+        : work.kind === 'field'
+          ? work.demo
+            ? '双时段练习'
+            : '校园双时段观察'
+          : work.kind === 'trace'
+            ? work.program ? '我的 Python 循环' : '我的循环推演'
+            : work.transfer
+              ? '独立换题'
+              : '我的月份比较',
     updated: Date.now(),
     work,
   }

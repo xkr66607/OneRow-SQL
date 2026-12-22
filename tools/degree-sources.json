@@ -1,0 +1,169 @@
+{
+  "schoolsGeneral": {
+    "name": "全国普通高等学校名单",
+    "file": "schoolsGeneral.xls",
+    "edition": "2026-06-17",
+    "link": "https://www.moe.gov.cn/jyb_xxgk/s5743/s5744/A03/202606/t20260618_1441074.html",
+    "attachment": "https://www.moe.gov.cn/jyb_xxgk/s5743/s5744/A03/202606/W020260618416094865984.xls",
+    "sha256": "29c40f083b639888e429cf40b68f9a75782d1ce81131c99aabca65b65b36eaea",
+    "count": 2952,
+    "tiers": {
+      "普通高校 · 本科": 1412,
+      "普通高校 · 专科": 1540
+    }
+  },
+  "schoolsAdult": {
+    "name": "全国成人高等学校名单",
+    "file": "schoolsAdult.xls",
+    "edition": "2026-06-17",
+    "link": "https://www.moe.gov.cn/jyb_xxgk/s5743/s5744/A03/202606/t20260618_1441074.html",
+    "attachment": "https://hudong.moe.gov.cn/jyb_xxgk/s5743/s5744/A03/202606/W020260618307096079727.xls",
+    "sha256": "34765edba0ceda935ca7d4455bc2eb105b94eee8d8d4d7c9150fba327cf11bbf",
+    "count": 244,
+    "tiers": {
+      "成人高校": 244
+    }
+  },
+  "bachelor": {
+    "name": "普通高等学校本科专业目录",
+    "file": "bachelor.pdf",
+    "edition": "2026-04",
+    "link": "https://www.moe.gov.cn/jyb_xwfb/gzdt_gzdt/s5987/202604/t20260428_1435016.html",
+    "attachment": "https://hudong.moe.gov.cn/srcsite/A08/moe_1034/s3882/202604/W020260427440749576927.pdf",
+    "sha256": "51026248004546171620678895e991a6f0ada1ebf0de6498fe8c563873b43f11",
+    "count": 883,
+    "tiers": {
+      "普通本科": 883
+    }
+  },
+  "grad": {
+    "name": "研究生教育学科专业目录",
+    "file": "grad.pdf",
+    "edition": "2022-09",
+    "link": "https://www.moe.gov.cn/jyb_xwfb/s271/202209/t20220914_660966.html",
+    "attachment": "https://hudong.moe.gov.cn/srcsite/A22/moe_833/202209/W020220914572994461110.pdf",
+    "sha256": "9693faf68dd3156afc0f580fadbfe4f64dd1a815eedf1f1e56b992887a7b0fba",
+    "count": 184,
+    "tiers": {
+      "研究生 · 一级学科": 117,
+      "研究生 · 专业学位（硕博）": 36,
+      "研究生 · 专业学位（仅硕士）": 31
+    },
+    "prior": {
+      "name": "有关学科专业调整对应关系表 · 四位代码",
+      "edition": "2025-01-26",
+      "link": "https://www.moe.gov.cn/srcsite/A22/s7065/202506/t20250611_1193766.html",
+      "rows": [
+        [
+          "0257",
+          "审计",
+          "1257"
+        ],
+        [
+          "0453",
+          "汉语国际教育",
+          "0453"
+        ],
+        [
+          "0651",
+          "文物与博物馆",
+          "0651",
+          "1451"
+        ],
+        [
+          "0834",
+          "风景园林学",
+          "0862"
+        ],
+        [
+          "0851",
+          "建筑学",
+          "0851"
+        ],
+        [
+          "0853",
+          "城市规划",
+          "0853"
+        ],
+        [
+          "0951",
+          "农业推广",
+          "0951"
+        ],
+        [
+          "0953",
+          "风景园林",
+          "0862"
+        ],
+        [
+          "1010",
+          "医学技术",
+          "1058"
+        ],
+        [
+          "1056",
+          "中药学",
+          "1056"
+        ],
+        [
+          "1202",
+          "工商管理",
+          "1202"
+        ],
+        [
+          "1204",
+          "公共管理",
+          "1204"
+        ],
+        [
+          "1205",
+          "图书情报与档案管理",
+          "1205"
+        ],
+        [
+          "1301",
+          "艺术学理论",
+          "1301"
+        ],
+        [
+          "1302",
+          "音乐与舞蹈学",
+          "1301",
+          "1352",
+          "1353"
+        ],
+        [
+          "1303",
+          "戏剧与影视学",
+          "1301",
+          "1354",
+          "1355"
+        ],
+        [
+          "1304",
+          "美术学",
+          "1301",
+          "1356"
+        ],
+        [
+          "1305",
+          "设计学",
+          "1403"
+        ]
+      ]
+    }
+  },
+  "vocational": {
+    "name": "职业教育专业目录 · 高等职业教育部分",
+    "file": "vocational.docx",
+    "edition": "2026-07",
+    "link": "https://xz.chsi.com.cn/xz/zyts/202607/20260729/2293872806.html",
+    "attachment": "https://t1.chei.com.cn/news/getfile/2293872807-2293872806-8d42e48185e6efc8c580dff9e81c36d6.docx",
+    "sha256": "52da92f899852713f1d4c40f9669db4ab4e6062bffea1b9689d47a740b6ed197",
+    "count": 1150,
+    "tiers": {
+      "高职专科": 811,
+      "职业本科": 339
+    }
+  }
+}

@@ -17,10 +17,10 @@ private val privileges = setOf("owner", "edit", "read")
 val roomKinds =
     mapOf("support" to "可以支持", "limit" to "不能推出", "question" to "还要核实", "connection" to "跨学科联系")
 
-fun permissionName(s: String) =
+fun permissionName(s: String, discussionOnly: Boolean = false) =
     when (s) {
         "owner" -> "发起人"
-        "edit" -> "批注与认领"
+        "edit" -> if (discussionOnly) "仅批注此段" else "批注与认领"
         else -> "仅读"
     }
 
@@ -42,6 +42,8 @@ data class StudioUser(
     val devices: List<StudioDevice>,
     val events: List<StudioEvent>,
     val token: String = "",
+    val aiAvailable: Boolean = false,
+    val discussionAvailable: Boolean = false,
 ) {
     init {
         require(
@@ -70,8 +72,11 @@ data class RoomTitle(
     val mode: String,
     val rev: Int,
     val expires: Long,
+    val discussionOnly: Boolean = false,
+    val nearby: Boolean = false,
 ) {
     init {
+        if (nearby) require(mode == "card" && access != "edit" && !discussionOnly)
         require(id.validId() && title.length <= 72 && access in privileges && rev > 0)
     }
 }
@@ -83,8 +88,12 @@ data class Admission(
     val expires: Long,
     val user: String = "",
     val alias: String = "",
+    val mark: String = "",
+    val title: String = "",
 ) {
     init {
+        if (mark.isNotEmpty()) require(Regex("\\d{6}").matches(mark) && access == "read" &&
+            user.validId() && alias.isNotBlank() && title.length in 1..24)
         require(
             id.validId() &&
                 access in privileges &&
@@ -118,8 +127,15 @@ data class InvitationView(
     val count: Int,
     val access: String,
     val expires: Long,
+    val discussionOnly: Boolean = false,
+    val nearby: Boolean = false,
+    val pending: Boolean = false,
+    val copy: String = "",
 ) {
     init {
+        if (nearby) require(mode == "card" && !discussionOnly && access == "read" && count == 1 &&
+            (copy.isEmpty() || (copy.validId() && !pending)))
+        else require(!pending && copy.isEmpty())
         require(
             invite.validId() &&
                 host.validId() &&
@@ -127,6 +143,13 @@ data class InvitationView(
                 count in 1..160 &&
                 access in privileges,
         )
+    }
+}
+
+@Serializable
+data class TransferOffer(val id: String, val user: String, val expires: Long) {
+    init {
+        require(id.validId() && user.validId() && expires > 0)
     }
 }
 
@@ -181,6 +204,50 @@ data class RoomReport(
     val contrast: List<Int>,
 )
 
+val reportReasons = linkedMapOf(
+    "harassment" to "骚扰", "impersonation" to "冒名", "leak" to "泄密",
+    "copyright" to "侵权", "cheating" to "学术作弊", "harm" to "有害内容",
+)
+val caseStates = mapOf(
+    "pending" to "等待人工复核", "held" to "暂停传播，等待复核",
+    "dismissed" to "未认定违规", "upheld" to "已认定违规",
+    "appeal" to "申诉复核中", "closed" to "已结案",
+)
+
+@Serializable
+data class ReviewCase(
+    val id: String,
+    val role: String,
+    val kind: String,
+    val row: Int,
+    val reason: String,
+    val status: String,
+    val at: Long,
+    val canAppeal: Boolean,
+    val outcome: String? = null,
+) {
+    init {
+        require(id.validId() && role in listOf("author", "reporter"))
+        require(kind in listOf("line", "note") && row in 1..160 && at >= 0)
+        require(status in caseStates && reason in reportReasons)
+        require(outcome == null || outcome in listOf("restored", "restricted"))
+    }
+}
+
+@Serializable
+data class RoomSafety(
+    val canReportLines: Boolean,
+    val blocked: List<String>,
+    val muted: List<String>,
+    val heldRows: List<Int>,
+    val cases: List<ReviewCase>,
+) {
+    init {
+        require(blocked.size <= 11 && muted.size <= 11 && (blocked + muted).all { it.validId() })
+        require(heldRows.size <= 160 && cases.size <= 320)
+    }
+}
+
 @Serializable
 data class StudioRoom(
     val id: String,
@@ -195,6 +262,11 @@ data class StudioRoom(
     val tasks: List<RoomTask>,
     val members: List<RoomMember>,
     val invites: List<Admission>,
+    val offer: TransferOffer? = null,
+    val discussionOnly: Boolean = false,
+    val workshop: DisciplineWorkshop? = null,
+    val safety: RoomSafety? = null,
+    val nearby: Boolean = false,
 ) {
     init {
         require(
@@ -213,6 +285,27 @@ data class StudioRoom(
                 members.size <= 12,
         )
         require(notes.all { it.row in 1..lines.size } && members.all { it.access in privileges })
+        require(workshop == null || workshop.appliesTo(this))
+        if (safety != null) {
+            require(mode == "room" && safety.cases.all { it.row in 1..lines.size })
+            require(safety.heldRows.all { it in 1..lines.size && lines[it - 1] == "…" })
+            require(notes.none { it.row in safety.heldRows || it.user in safety.blocked })
+        }
+        if (nearby)
+            require(
+                mode == "card" && !discussionOnly && lines.size == 1 && lines[0].length <= 1800 &&
+                    notes.isEmpty() && tasks.isEmpty() && offer == null && access != "edit" &&
+                    members.size <= 2 && members.none { it.access == "edit" } &&
+                    invites.size <= 1 && invites.all { it.access == "read" && it.mark.isEmpty() },
+            )
+        if (discussionOnly)
+            require(
+                mode == "room" &&
+                    lines.size == 1 &&
+                    tasks.isEmpty() &&
+                    offer == null &&
+                    notes.none { it.keep || it.merged },
+            )
     }
 
     val owner
@@ -248,6 +341,19 @@ data class StudioRoom(
         return RoomReport(rows, missing, contrast)
     }
 }
+
+fun Entry.canSeedPad() =
+    accessible &&
+        !hidden &&
+        !sample &&
+        !protected &&
+        privateRecall == null &&
+        !reviewSource &&
+        movie == null &&
+        links.isEmpty() &&
+        question.length <= 160 &&
+        source.length <= 12000 &&
+        anchor.recording.isBlank()
 
 @Serializable
 data class HandoffPage(

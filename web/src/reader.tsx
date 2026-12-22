@@ -1,3 +1,5 @@
+import { ContrastView } from './contrast-view.tsx'
+import { displayPins, excerpt, previewNew, singleHighlight } from './passage-compare.ts'
 import { useMemo, useState, useRef, useEffect } from 'react'
 import { BookOpenText, Link2, Highlighter, FileText, X, ArrowDown, PencilLine } from 'lucide-react'
 import { useApp, Banner, Modal, errorText } from './ui.tsx'
@@ -29,8 +31,19 @@ export const jumpTo = (selector: string, focus = true) => {
 
 function ImportSources({ p, put, close }: ResearchProps & { close: () => void }) {
   const { lib } = useApp()
-  const docs = lib.entries.filter((x) => !x.local && !x.archived && !x.verify && x.text.trim())
-  const [rows, set] = useState(() => [0, 1].map(() => ({ name: '', text: '', id: '' })))
+  const pins = displayPins(p)
+  const fixed = pins.length === 1 && (!p.excerpt?.left || singleHighlight(p)) ? excerpt(lib.entries, pins[0]) : undefined
+  const docs = lib.entries.filter(
+    (x) =>
+      !x.local &&
+      !x.archived &&
+      !x.verify &&
+      x.text.trim() &&
+      !p.sources?.some((t) => t.id === x.id && lookup([x], t)),
+  )
+  const [rows, set] = useState(() =>
+    (fixed ? [1] : [0, 1]).map(() => ({ name: '', text: '', id: '' })),
+  )
   const [error, warn] = useState('')
   const [busy, saving] = useState(false)
   const dirty = rows.some((r) => r.text || r.id || r.name)
@@ -42,7 +55,12 @@ function ImportSources({ p, put, close }: ResearchProps & { close: () => void })
     saving(true)
     try {
       const { pins, added } = addTexts(p, rows, lib.entries)
-      if (await put({ sources: pins }, added)) {
+      const preview = previewNew(p, pins, [...added, ...lib.entries])
+      const selected = singleHighlight(p)
+      const keepPair = selected && preview.length === 2 && sameLine(selected, preview[0])
+      if (await put({ sources: pins, preview: preview.length ? preview : undefined,
+        ...(keepPair ? { excerpt: emptyClip() } : {}),
+      }, added)) {
         close()
         jumpTo('.folio')
       } else warn('未能保存，请先保留原文并检查本机存储。')
@@ -53,13 +71,20 @@ function ImportSources({ p, put, close }: ResearchProps & { close: () => void })
     }
   }
   return (
-    <Modal title="把原文放在一起读" onClose={cancel} wide>
+    <Modal title={fixed ? '补上材料乙' : '把原文放在一起读'} onClose={cancel} wide>
       <p>从个人资料库选，或粘贴有权使用的原文。新文字同时保存到本机资料库，默认不发送给模型。</p>
       <div className="folio-split">
+        {fixed && (
+          <div className="stack">
+            <b>材料甲 · 已保留 S{fixed.pin.segment + 1}</b>
+            <small>{fixed.e.prompt}</small>
+            <blockquote>{fixed.text}</blockquote>
+          </div>
+        )}
         {rows.map((r, i) => {
           const change = (patch: Partial<typeof r>) =>
             set((items) => items.map((x, k) => (k === i ? { ...x, ...patch } : x)))
-          const tag = '材料' + (i ? '乙' : '甲')
+          const tag = '材料' + (fixed || i ? '乙' : '甲')
           return (
             <fieldset key={i} disabled={busy} className="stack">
               <legend>
@@ -243,6 +268,17 @@ function Sheet({
 export function Folio({ p, put }: ResearchProps) {
   const { lib } = useApp()
   const [adding, open] = useState(false)
+  useEffect(() => {
+    if (!location.hash.endsWith('/pair')) return
+    const frame = requestAnimationFrame(() => {
+      const target =
+        document.querySelector<HTMLElement>('.contrast') ??
+        document.querySelector<HTMLElement>('.folio')
+      target?.scrollIntoView({ block: 'start', behavior: 'instant' })
+      target?.focus({ preventScroll: true })
+    })
+    return () => cancelAnimationFrame(frame)
+  }, [])
   const [error, warn] = useState('')
   const [pending, wait] = useState(false)
   const sources = p.sources ?? []
@@ -254,7 +290,7 @@ export function Folio({ p, put }: ResearchProps) {
   function select(t: Pin) {
     const row = p.rounds.find((r) => sameLine(r.ref, t))
     if (row) {
-      void put({ focus: row.id }).then((ok) => {
+      void put({ focus: row.id, preview: undefined }).then((ok) => {
         if (ok) jumpTo('#current-evidence')
       })
       return
@@ -299,9 +335,10 @@ export function Folio({ p, put }: ResearchProps) {
           {sources.length ? '加原文' : '导入两篇原文'}
         </button>
       </div>
+      <ContrastView p={p} put={put} add={() => open(true)} />
       <small>
         {sources.length
-          ? '在两份材料中各点一句，标出共同出处。单点一句可以独列采访。'
+          ? '可点下方原文换句。导入时只从开头 20 句试选，出处可稍后再填。'
           : '选用个人资料、TXT 或粘贴文字。也可以在下方直接记一条证据。'}
       </small>
       {adding && <ImportSources p={p} put={put} close={() => open(false)} />}
@@ -316,7 +353,11 @@ export function Folio({ p, put }: ResearchProps) {
               select={select}
               remove={() => {
                 if (!confirm('只从对读区移出，原文和已存证据仍保留。')) return
-                void put({ sources: sources.filter((_, k) => i !== k), excerpt: emptyClip() })
+                void put({
+                  sources: sources.filter((_, k) => i !== k),
+                  excerpt: emptyClip(),
+                  preview: undefined,
+                })
               }}
             />
           ))}
@@ -391,7 +432,8 @@ export function EvidenceTrack({ p, put }: { p: Project; put: ResearchProps['put'
                 key={p.rounds[i].id}
                 aria-pressed={current === p.rounds[i]}
                 onClick={async () => {
-                  if (await put({ focus: p.rounds[i].id })) jumpTo('#current-evidence')
+                  if (await put({ focus: p.rounds[i].id, preview: undefined }))
+                    jumpTo('#current-evidence')
                 }}
               >
                 材料 {i + 1}
@@ -457,7 +499,14 @@ export function OpenQuestion({ p, put, active }: { active?: Round } & ResearchPr
         />
       </label>
       {active && (
-        <button className="link" onClick={() => jumpTo('#check-evidence')}>
+        <button
+          className="link"
+          onClick={() => {
+            const panel = document.querySelector<HTMLDetailsElement>('.research-notes')
+            if (panel) panel.open = true
+            jumpTo('#check-evidence')
+          }}
+        >
           <ArrowDown />
           记下验证过程
         </button>

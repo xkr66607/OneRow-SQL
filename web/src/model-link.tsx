@@ -60,7 +60,7 @@ export function ModelLink({ compact = false }: { compact?: boolean }) {
           {!compact && (
             <small>
               {server.info?.remaining != null
-                ? '上次核对时，本次启动还可请求 ' + server.info.remaining + ' 次。'
+                ? '上次核对时还可请求 ' + server.info.remaining + ' 次。'
                 : ''}
               核对只读取网关设置，不验证密钥或余额，不调用模型。
             </small>

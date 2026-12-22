@@ -25,7 +25,7 @@ import cn.shiwen.core.*
 import kotlinx.coroutines.*
 
 @Composable
-fun StudyDoors(vm: StudyModel, s: Shelf) {
+fun StudyDoors(vm: StudyModel, s: Shelf, showLast:Boolean=true) {
     Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(9.dp)) {
         listOf("公共资料" to Place.RESOURCES, "我的实验" to Place.LABS).forEachIndexed { i, item ->
             Row(
@@ -49,6 +49,7 @@ fun StudyDoors(vm: StudyModel, s: Shelf) {
             }
         }
     }
+    if(!showLast)return
     val open = s.booklets.firstOrNull { !it.done }
     val run = s.labs.firstOrNull()
     val last = s.notes.firstOrNull()
@@ -131,7 +132,7 @@ private fun Browse(vm: StudyModel, s: Shelf, r: Route) {
             }
         else all
     Column(Modifier.fillMaxSize()) {
-        Header(vm, "资料库") { Link("互动短课") { vm.go(Place.COURSES) } }
+        Header(vm, "资料库") { Link("互动短课") { vm.go(Place.COURSES, "shorts") } }
         LazyColumn(
             Modifier.fillMaxWidth().weight(1f),
             state = scroll,
@@ -450,11 +451,10 @@ private fun ReadPage(vm: StudyModel, s: Shelf, u: ReviewChapter, b: Subject) {
 @Composable
 private fun BookletList(vm: StudyModel, s: Shelf) {
     var remove by remember { mutableStateOf("") }
-    if (remove.isNotBlank())
+    val paperToRemove = remove
+    if (paperToRemove.isNotBlank())
         Confirm("删除这份答卷？", "对应错题会从复习列表重新计算。", "删除答卷", true, { remove = "" }) {
-            val id = remove
-            vm.job { removeBooklet(id) }
-            remove = ""
+            vm.job { removeBooklet(paperToRemove) }
         }
     Column(Modifier.fillMaxSize()) {
         Header(vm, "我的卷夹")

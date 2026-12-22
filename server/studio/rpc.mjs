@@ -11,7 +11,9 @@ import {
   minute,
   sha,
 } from './records.mjs'
+import { library } from './library.mjs'
 import { boards } from './boards.mjs'
+import { createGateway } from '../app.mjs'
 
 function validBox(box, max) {
   requireThat(
@@ -41,6 +43,7 @@ function pads(db, b, user, at) {
       typeof b.capability === 'string' &&
       timingSafeEqual(Buffer.from(sha(b.capability)), Buffer.from(expected)),
   )
+  if (b.action.startsWith('library')) return library(db,b,user,at,validBox)
   if (b.action === 'pads')
     return {
       list: all(
@@ -106,6 +109,8 @@ export function createStudio({
   maxAccounts = 200,
   enroll = '',
   host = '',
+  model = null,
+  web = null,
 } = {}) {
   if (webOrigin) {
     const u = new URL(webOrigin)
@@ -117,37 +122,62 @@ export function createStudio({
     )
   }
   if (host) requireThat(/^[a-zA-Z0-9_.:-]+$/.test(host))
-  if (location !== ':memory:') requireThat(enroll.length >= 24)
+  if (model) {
+    for (const limit of [model.daily,model.limit])requireThat(Number.isSafeInteger(limit)&&limit>=1&&limit<=10000)
+    requireThat(typeof model.ask==='function' && model.info && typeof model.info.model==='string')
+  }
   const check = throttle()
   const db = database(location, key)
-  const accounts = sessions(db, now, maxAccounts, enroll)
+  // Fixed registration secrets exist only for isolated in-memory test fixtures.
+  const accounts = sessions(db, now, maxAccounts, location === ':memory:' ? enroll : null)
   const rooms = boards(db, accounts.name)
+  function authorize(header,charge) {
+    const secret = /^Bearer ([\w-]{43})$/.exec(header||'')?.[1]
+    try {
+      return db.atomic(()=>{
+        const at=now()
+        const user=accounts.auth(secret,at).user
+        const date=Math.floor((at+8*3600000)/86400000)
+        const row=db.one('SELECT used FROM allowances WHERE user=? AND date=?',user,date)
+        const used=row?.used||0
+        if(charge && used<model.daily)db.run(
+          'INSERT INTO allowances VALUES(?,?,?) ON CONFLICT(user) DO UPDATE SET date=excluded.date,used=excluded.used',
+          user,date,used+1)
+        return Math.max(0,model.daily-used)
+      })
+    }catch{return -1}
+  }
+  const gateway=model?createGateway({
+    account:{authorize}, metadata:model.info,ask:model.ask,limit:model.limit,webOrigin,clock:now,
+  }):null
   db.prune(now())
   async function process(b, secret, addr) {
     const at = now()
     requireThat(
       typeof b === 'object' && b !== null && !Array.isArray(b) && typeof b.action === 'string',
     )
-    if (['register', 'login', 'erase'].includes(b.action)) {
+    if (['register', 'login', 'erase', 'resetCode','recover'].includes(b.action)) {
       check('account/' + addr, 25, at)
-      return accounts.account(b, secret, b.action === 'erase' ? rooms.erase : null)
+      const result = await accounts.account(b, secret, b.action === 'erase' ? rooms.erase : null)
+      return ['register','login'].includes(b.action)?{...result,aiAvailable:!!model,discussionAvailable:true}:result
     }
     return db.atomic(() => {
       db.prune(at)
       const s = accounts.auth(secret, at)
       const user = s.user
-      check('read/' + user, 250, at)
-      if (!['self', 'rooms', 'room', 'pads', 'download'].includes(b.action))
+      const chunk = b.action === 'libraryRead' || b.action === 'libraryWrite'
+      check((chunk?'chunk/':'read/') + user, chunk?800:250, at)
+      if (!chunk && !['libraryHead','self', 'rooms', 'room', 'pads', 'download'].includes(b.action))
         check('write/' + user, 75, at)
       if (['peek', 'request', 'invite'].includes(b.action)) check('invites/' + user, 24, at)
-      if (b.action === 'self') return accounts.describe(s)
+      if (b.action === 'self') return {...accounts.describe(s),aiAvailable:!!model,discussionAvailable:true}
       if (b.action === 'logout' || b.action === 'revoke') {
         const device = b.action === 'logout' ? s.id : uuid(b.device)
         allowed(db.run('DELETE FROM devices WHERE user=? AND id=?', user, device).changes === 1)
         db.event(user, at, device === s.id ? 'signedOut' : 'revoked')
         return { ok: true }
       }
-      if (['pads', 'download', 'upload', 'trash', 'pair'].includes(b.action))
+      if (b.action.startsWith('library') || ['pads', 'download', 'upload', 'trash', 'pair'].includes(b.action))
         return pads(db, b, user, at)
       return rooms.handle(b, user, at)
     })
@@ -155,6 +185,15 @@ export function createStudio({
   const server = createServer(
     { requestTimeout: 15000, headersTimeout: 10000, maxHeaderSize: 8192 },
     async (req, res) => {
+      if (!host || req.headers.host === host) {
+        if (gateway && ['/v1/status','/v1/help'].includes(req.url)){
+          try { check('model/'+req.socket.remoteAddress,200,now()) }
+          catch { res.writeHead(429,{'Cache-Control':'no-store'}); res.end(); return }
+          gateway.emit('request',req,res)
+          return
+        }
+        if (web && web(req,res)) return
+      }
       res.setHeader('Cache-Control', 'private, no-store')
       res.setHeader('X-Content-Type-Options', 'nosniff')
       res.setHeader('Content-Type', 'application/json; charset=utf-8')

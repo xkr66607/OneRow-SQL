@@ -1,0 +1,52 @@
+.near-materials {
+  margin: 24px 0 8px;
+}
+.near-match {
+  border: 1px solid var(--line);
+  border-radius: 18px;
+  overflow: hidden;
+  background: white;
+  overflow-wrap: anywhere;
+}
+.near-match > div:first-child {
+  padding: 16px;
+  background: #eaf3eb;
+  color: #164b40;
+}
+.near-sides {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 1px;
+  background: var(--line);
+}
+.near-sides > section {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 8px;
+  padding: 16px;
+  background: white;
+  min-width: 0;
+}
+.near-sides strong {
+  font-size: 0.85rem;
+  color: #85500d;
+}
+.near-match p {
+  font-size: 0.92rem;
+  line-height: 1.65;
+  max-height: 10rem;
+  overflow: auto;
+  white-space: pre-wrap;
+  margin: 0;
+}
+.near-match .link {
+  margin-top: auto;
+  white-space: normal;
+  text-align: left;
+}
+@media (max-width: 650px) {
+  .near-sides {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}

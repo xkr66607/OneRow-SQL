@@ -1,4 +1,5 @@
 import { useEffect, useLayoutEffect, useRef, useState, type PointerEvent } from 'react'
+import { AskHere } from './ask-here.tsx'
 import {
   CirclePause,
   History,
@@ -20,6 +21,13 @@ import {
   rowFrame,
   eraseLast,
   inspectStep,
+  adjacent,
+  handPaper,
+  compareHint,
+  pairKey,
+  sheetLines,
+  splitIssue,
+  splitRows,
   addPath,
   identify,
   visible,
@@ -143,6 +151,11 @@ function Paper({
       })
   }
   const focus = a.steps.find((s) => s.id === a.selected)
+  const review =
+    focus && !frame && when === undefined && focus.tag === '推导' && /[:：从]|换回/.test(focus.text)
+      ? inspectStep(a, focus)
+      : undefined
+  const previousBox = review?.limits && review.paired && focus ? adjacent(a, focus)?.box : undefined
   return (
     <div className={'inkpad-paper' + (!sheet ? ' inkpad-ruled' : '')}>
       <canvas
@@ -167,6 +180,20 @@ function Paper({
           if (e.pointerId === active.current?.pointer) cancel()
         }}
       />
+      {previousBox && (
+        <span
+          className="inkpad-frame inkpad-first-bound"
+          aria-hidden="true"
+          style={{
+            left: previousBox.x / 10 + '%',
+            top: previousBox.y / 10 + '%',
+            width: previousBox.w / 10 + '%',
+            height: previousBox.h / 10 + '%',
+          }}
+        >
+          <b>换元式</b>
+        </span>
+      )}
       {when === undefined &&
         (frame || focus) &&
         (() => {
@@ -189,13 +216,185 @@ function Paper({
   )
 }
 
+function DivideInk({
+  a,
+  s,
+  text,
+  put,
+  busy,
+  after,
+}: {
+  a: Ink
+  s: Step
+  text: string
+  put: Change
+  busy: boolean
+  after?: () => void
+}) {
+  const count = sheetLines(text).length
+  if (count < 2 || (s.tag !== '推导' && s.tag !== '分录')) return null
+  const issue = splitIssue(a, s, text)
+  return (
+    <div className="inkpad-stack">
+      <small>
+        {issue || '按非空行均分原框，问题保留在第一行。请逐行核对位置和文字，偏移可用「重绑」。'}
+      </small>
+      {!issue && (
+        <button
+          className="outline"
+          disabled={busy}
+          onClick={async () => {
+            if (
+              await put((b) => {
+                if (b.steps.find((t) => t.id === s.id) !== s)
+                  throw Error('原位置已改动，请重新核对。')
+                return splitRows(b, s.id, text)
+              })
+            )
+              after?.()
+          }}
+        >
+          拆成 {count} 行待核
+        </button>
+      )}
+    </div>
+  )
+}
+
+function RowComparison({ a, s, put, muted }: { a: Ink; s: Step; put: Change; muted: boolean }) {
+  const prev = adjacent(a, s)
+  const report = inspectStep(a, s)
+  const [correct, edit] = useState(false)
+  const [draft, setText] = useState('')
+  if (!report) return null
+  const bound = report.limits ? report : undefined
+  const paired = bound
+    ? bound.paired
+    : prev &&
+      s.tag === '推导' &&
+      prev.checked &&
+      s.checked &&
+      !s.locked &&
+      !prev.locked &&
+      !/[=＝]/.test(prev.text + s.text)
+  const fault = sequence(a).find((x) => inspectStep(a, x)?.title.includes('不相等'))
+  const different = bound ? bound.mismatch : report.title.includes('不相等')
+  const ignore = !!s.ignored && s.ignored === pairKey(a, s)
+  const first = s.submissions?.[0]
+  return (
+    <div
+      className="inkpad-hint"
+      data-check={bound?.mismatch ? 'limits' : undefined}
+      aria-live="polite"
+    >
+      {paired && prev && (
+        <div className="inkpad-pair">
+          <div>
+            <small>上一步 · 标记 {a.steps.indexOf(prev) + 1}</small>
+            <p>{prev.text}</p>
+          </div>
+          <div>
+            <small>这一步 · 标记 {a.steps.indexOf(s) + 1}</small>
+            <p>{s.text}</p>
+          </div>
+        </div>
+      )}
+      <strong>{report.title}</strong>
+      {different && !bound && s.tag === '推导' && <p>{compareHint(paired ? prev : undefined)}</p>}
+      <p>{report.detail}</p>
+      {!!first && (
+        <div className="inkpad-pair">
+          <div>
+            <small>首次交卷 · v{first.version}</small>
+            <p>{first.text}</p>
+          </div>
+          <div>
+            <small>
+              {a.handed ? '本次交卷' : '当前稿'} · v{s.version}
+            </small>
+            <p>{s.checked && !s.locked ? s.text : '待核对'}</p>
+          </div>
+        </div>
+      )}
+      {paired && !muted && (bound ? bound.canRevert : different || ignore) && (
+        <button
+          className="link"
+          onClick={() => put((b) => markStep(b, { ignored: ignore ? undefined : pairKey(a, s) }))}
+        >
+          {bound
+            ? ignore
+              ? '恢复换元核对'
+              : '我会先换回 x'
+            : ignore
+              ? '恢复相邻试算'
+              : '这两行无需相等'}
+        </button>
+      )}
+      {different && !muted && !correct && (
+        <button
+          className="outline"
+          onClick={() => {
+            edit(true)
+            setText(s.text)
+          }}
+        >
+          只改这一步
+        </button>
+      )}
+      {different && !muted && correct && (
+        <>
+          <Input label="修正后这一行" max={360} value={draft} set={setText} />
+          <div className="inkpad-spread">
+            <button className="link" onClick={() => edit(false)}>
+              取消修改
+            </button>
+            <button
+              className="primary"
+              disabled={!draft.trim() || s.text === draft.trim()}
+              onClick={async () => {
+                if (
+                  await put((b) => {
+                    if (b.steps.find((t) => t.id === s.id) !== s || b.selected !== s.id)
+                      throw Error('原位置已改动，请重新核对。')
+                    return markStep(transcribe(b, draft.trim()), { checked: true })
+                  })
+                )
+                  edit(false)
+              }}
+            >
+              确认改字并复核
+            </button>
+          </div>
+        </>
+      )}
+      {fault && (
+        <button
+          className="link"
+          onClick={() => put((x) => ({ ...x, page: fault.page, selected: fault.id }))}
+        >
+          第一处试算不等 · 第 {fault.page + 1} 页标记 {a.steps.indexOf(fault) + 1}
+        </button>
+      )}
+      <small>
+        {s.tag === '分录'
+          ? '同一框拆分的分录为一组。手工逐行标记时每页只记一笔业务。'
+          : bound
+            ? '根据本人确认的两行文字在本机核对。不会改写原笔迹。'
+            : '只试算等式或相邻表达式，不判定解方程步骤，不代替证明。'}
+      </small>
+    </div>
+  )
+}
+
 function VerifyInk({
+  a,
   tip,
   step,
   put,
   canvas,
   stop,
 }: {
+  a: Ink
   tip: boolean
   step: Step
   put: Change
@@ -317,7 +516,11 @@ function VerifyInk({
       />
       <button
         className="primary"
-        disabled={!!status || !text.trim()}
+        disabled={
+          !!status ||
+          !text.trim() ||
+          ((step.tag === '推导' || step.tag === '分录') && sheetLines(text).length > 1)
+        }
         onClick={async () => {
           if (
             await put((b) => {
@@ -330,6 +533,7 @@ function VerifyInk({
       >
         确认并替换这行
       </button>
+      <DivideInk a={a} s={step} text={text} put={put} busy={!!status} after={stop} />
     </Modal>
   )
 }
@@ -369,6 +573,7 @@ function FieldStudy({ s, put }: { s: Step; put: Change }) {
         </label>
       </div>
       <p>{lens.look}</p>
+      <small>角度只提供观察问题。只写图中能指出的细节，把解释填在猜想栏，无法辨认可留空。</small>
       <Input
         label="直接看见或听见的"
         value={note.fact}
@@ -428,15 +633,13 @@ function StepBody({
   const [verify, open] = useState(false)
   const [accepted, set] = useState(false)
   const { save, notice, go } = useApp()
-  const report = inspectStep(a, s)
-  const history = sequence(a)
-  const fault = history.find((row) => inspectStep(a, row)?.title.includes('不相等'))
+  const multi = (s.tag === '推导' || s.tag === '分录') && sheetLines(s.text).length > 1
   const patch = (k: Partial<Step>) => put((b) => markStep(b, k))
   async function ask() {
     if (accepted || !s.checked || !s.text || s.locked) return
     if (
       !confirm(
-        '把已确认的一行文字和问题另存为仅本机疑问？仅一句时将它选为依据并记录已读。原图和笔迹不复制，原稿日后的修改和删除不会改变这份副本。',
+        '把已确认的一行文字和问题另存为仅本机疑问？仅一句时将它选为依据并记录已读。原图和笔迹不复制，只在本机保留返回位置。原稿改字、撤权或删除后，已确认的副本仍可独立使用。',
       )
     )
       return
@@ -446,6 +649,13 @@ function StepBody({
       text: s.text,
       course: e.course,
       local: true,
+      inkReturn: {
+        owner: e.id,
+        version: e.version,
+        revision: e.sourceRevision ?? 1,
+        step: s.id,
+        edit: s.version,
+      },
       sourceName: '本人核对的草稿 · 第 ' + (s.page + 1) + ' 页 · v' + s.version,
     })
     if (sentences(question.text).length === 1) {
@@ -458,6 +668,9 @@ function StepBody({
         const part = owner?.ink?.steps.find((y) => y.id === s.id)
         if (
           !owner ||
+          owner.version !== e.version ||
+          (owner.sourceRevision ?? 1) !== (e.sourceRevision ?? 1) ||
+          owner.ink?.selected !== s.id ||
           owner.archived ||
           owner.verify ||
           owner.draft ||
@@ -502,7 +715,7 @@ function StepBody({
         ) : (
           <>
             <Input
-              label={s.tag === '推导' ? '这步算式' : '框内文字'}
+              label={s.tag === '推导' ? '这步算式' : s.tag === '分录' ? '本笔分录' : '框内文字'}
               value={s.text}
               multi={2}
               max={360}
@@ -511,6 +724,26 @@ function StepBody({
               }
               set={(x) => put((b) => transcribe(b, x))}
             />
+            {(s.tag === '推导' || s.tag === '分录') && (
+              <small>
+                在一个选区里逐行输入，或识别后按行拆分。
+                {s.tag === '分录' ? '一组记一笔人民币业务，每行填借贷方向、科目、金额。' : ''}
+              </small>
+            )}
+            {s.tag === '推导' && (a.mode === '边写边查' || a.handed) && (
+              <details className="inkpad-bound-format">
+                <summary>两行核对换元上下限</summary>
+                <p>
+                  第一行写 <code>u=2x+1，x:0→2</code>，第二行写自己算出的 <code>u:下限→上限</code>
+                  。在同一页由上至下分别确认。也可在一个框内换行后拆成两行。
+                </p>
+                <small>
+                  支持 u 或 t，非零整数倍的 x 或 x² 加减整数。系数、常数、原界绝对值最多
+                  999。若先换回原变量再代入，可以说明做法。
+                </small>
+              </details>
+            )}
+            <DivideInk a={a} s={s} text={s.text} put={put} busy={muted} />
             <div className="inkpad-spread">
               <button
                 className="link"
@@ -533,7 +766,7 @@ function StepBody({
             </div>
             <button
               className="outline"
-              disabled={!s.text.trim() || s.locked || s.checked}
+              disabled={!s.text.trim() || s.locked || s.checked || multi}
               onClick={() => patch({ checked: true })}
             >
               {s.checked ? '这行已确认' : '确认这行文字'}
@@ -546,7 +779,8 @@ function StepBody({
               set={(ask) => patch({ ask })}
               max={420}
             />
-            {s.prior.length > 0 && (
+            {!muted && <AskHere key={s.version} write={(ask) => patch({ ask })} />}
+            {s.prior.length > 0 && (a.mode !== '独立训练' || a.handed) && (
               <details>
                 <summary>核对前的文字 · {s.prior.length}</summary>
                 {s.prior.map((v) => (
@@ -559,22 +793,7 @@ function StepBody({
           </>
         )}
       </fieldset>
-      {report && (
-        <div className="inkpad-hint">
-          {'previous' in report && <small>上一步　{report.previous}</small>}
-          <strong>{report.title}</strong>
-          <p>{report.detail}</p>
-          {fault && (
-            <button
-              className="link"
-              onClick={() => put((x) => ({ ...x, page: fault.page, selected: fault.id }))}
-            >
-              第一处试算不等 · 第 {fault.page + 1} 页标记 {a.steps.indexOf(fault) + 1}
-            </button>
-          )}
-          <small>只试算等式或相邻表达式，不判定解方程步骤，不代替证明。</small>
-        </div>
-      )}
+      <RowComparison a={a} s={s} put={put} muted={muted} />
       {s.tag !== '现场观察' && !a.paused && (a.mode !== '独立训练' || a.handed) && (
         <button
           className="outline"
@@ -598,6 +817,7 @@ function StepBody({
       </button>
       {verify && canvas.current && !muted && (
         <VerifyInk
+          a={a}
           step={s}
           tip={s.tag === '推导'}
           stop={() => open(false)}
@@ -957,11 +1177,16 @@ export default function InkPage({ entry: e }: { entry: Entry }) {
               </div>
             </>
           )}
+          {a.mode === '独立训练' && !a.handed && (
+            <small>
+              交卷仅在本机记录已确认的推导和分录，保留首次及最近一次文字。移除标记时一起删除。
+            </small>
+          )}
           {a.mode === '独立训练' && (
             <button
               className="primary"
               disabled={a.paused || when !== undefined}
-              onClick={() => put((b) => ({ ...b, handed: !b.handed }))}
+              onClick={() => put(handPaper)}
             >
               {a.handed ? '重新作答' : '交卷并试算'}
             </button>

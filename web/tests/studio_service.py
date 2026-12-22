@@ -10,13 +10,15 @@ from urllib.parse import urlsplit
 
 
 @contextmanager
-def studio(url, port=0):
+def studio(url, port=0, *, model=""):
+    assert model in ("", "fixture", "one-deepseek")
     origin = urlsplit(url)
     assert origin.scheme == "http" and origin.hostname in {"127.0.0.1", "localhost"}
     enroll = secrets.token_urlsafe(32)
     script = """
     import {createStudio} from './server/studio/rpc.mjs'
-    const srv=createStudio({webOrigin:process.env.TEST_WEB_ORIGIN,enroll:process.env.TEST_ENROLL,maxAccounts:12})
+    import {courseProbe} from './web/tests/team_model.mjs'
+    const srv=createStudio({webOrigin:process.env.TEST_WEB_ORIGIN,enroll:process.env.TEST_ENROLL,maxAccounts:12,model:courseProbe(process.env.TEST_AI)})
     srv.listen(Number(process.env.TEST_PORT),'127.0.0.1',()=>console.log(srv.address().port))
     process.stdin.resume()
     // A browser may leave a speculative connection open without sending an HTTP request.
@@ -26,6 +28,7 @@ def studio(url, port=0):
         **os.environ,
         "TEST_ENROLL": enroll,
         "TEST_PORT": str(port),
+        "TEST_AI":model,
         "TEST_WEB_ORIGIN": origin.scheme + "://" + origin.netloc,
     }
     with Popen(
@@ -68,7 +71,7 @@ class StudioUser:
         self.login(name, alias, device, reg)
         return p
 
-    def login(self, name, alias, device, reg):
+    def login(self, name, alias, device, reg, *, personal=False):
         app = self.app
         field = app.field
         if reg:
@@ -80,6 +83,8 @@ class StudioUser:
         field("个人账号").fill(name)
         field("独立密码").fill(self.phrase)
         field("本机名称").fill(device)
+        if personal:
+            app.page.get_by_role("checkbox", name=re.compile("沿用本机库")).check()
         app.page.get_by_role("checkbox", name=re.compile("我信任")).check()
         app.hit("创建个人账号" if reg else "登录服务")
         app.see(alias + " · ")

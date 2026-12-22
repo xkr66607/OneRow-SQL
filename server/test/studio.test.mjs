@@ -6,7 +6,7 @@ import { mkdtempSync, readFileSync, readdirSync, mkdirSync } from 'node:fs'
 import { resolve, dirname } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { createStudio } from '../studio/rpc.mjs'
-import { token } from '../studio/records.mjs'
+import { token, database, issueEnrollment } from '../studio/records.mjs'
 
 const origin = 'https://learn.example'
 const pass = token()
@@ -78,6 +78,7 @@ async function local(t, opts = {}) {
     admit,
     close,
     url,
+    clock: () => at,
     advance(ms) {
       at += ms
     },
@@ -267,13 +268,16 @@ test('cold start keeps the membership but does not leave reading text, nicknames
   const location = resolve(dir, 'test.sqlite')
   const key = randomBytes(32)
   const first = await local(t, { location, key })
-  const u = await first.access('weather')
+  const office = database(location, key)
+  const passcode = issueEnrollment(office, first.clock())
+  office.close()
+  const u = await first.call('register', {login:'weather', alias:'同学weather', device:'电脑', password:pass, enroll:passcode.code})
   const r = await first.create(u)
   const v = await first.call('invite', { room: r.id, access: 'read' }, u)
   await first.close()
   for (const f of readdirSync(dir)) {
     const raw = readFileSync(resolve(dir, f))
-    for (const s of [u.alias, secretLine, pass, u.token, v.code])
+    for (const s of [u.alias, secretLine, pass, u.token, v.code, passcode.code, passcode.code.replaceAll('-', '')])
       assert.equal(raw.includes(Buffer.from(s)), false)
   }
   assert.throws(() => createStudio({ location, enroll, key: randomBytes(32) }), /does not match/)
@@ -282,4 +286,249 @@ test('cold start keeps the membership but does not leave reading text, nicknames
   await second.close()
   // Only synthetic data. Test databases and their encrypted contents stay under ignored work/.
   assert.equal(dirname(dir), scratch)
+})
+
+test('whole library: interrupted chunks, repeat commit, account isolation, revocation and explicit purge', async (t) => {
+  const { call, access, advance } = await local(t)
+  const a = await access('paper1'),
+    phone = await access('paper1', 'login', '平板'),
+    b = await access('paper2')
+  const capability = token(),
+    another = token()
+  const proof = () => token() + token()
+  await call('pair', { capability, proof: proof() }, a)
+  await call('pair', { capability: another, proof: proof() }, b)
+  const sync = (action, data = {}, s = a, status = 200) =>
+    call('library' + action, { capability, ...data }, s, status)
+  const empty = { rev: 0, op: '', parts: 0, updated: 0, floor: 0 }
+  assert.deepEqual(await sync('Head'), empty)
+  await sync('Head', {}, b, 403)
+  await sync('Head', { capability: another }, a, 403)
+  const root = { rev: 0, op: uid(), parts: 2 }
+  const first = { ...root, index: 0, box: proof() },
+    last = { ...root, index: 1, box: proof() }
+  await sync('Write', { ...first, index: -1 }, a, 400)
+  await sync('Write', { ...first, index: 2 }, a, 400)
+  await sync('Write', { ...first, parts: 193 }, a, 400)
+  await sync('Write', { ...first, box: secretLine }, a, 400)
+  await sync('Write', first)
+  await sync('Write', first)
+  await sync('Write', { ...first, box: proof() }, a, 409)
+  await sync('Commit', root, a, 409)
+  await sync('Read', { ...first, rev: 1 }, phone, 409)
+  assert.deepEqual(await sync('Head', {}, phone), empty)
+  await sync('Write', last)
+  const competing = { ...first, op: uid(), parts: 1 }
+  await sync('Write', competing, phone)
+  const head = await sync('Commit', root)
+  assert.equal(head.rev, 1)
+  assert.deepEqual(await sync('Commit', root), head)
+  await sync('Commit', competing, phone, 409)
+  assert.deepEqual(await sync('Head', {}, phone), head)
+  assert.deepEqual(await sync('Head', { capability: another }, b), empty)
+  await sync('Read', { ...head, index: 0, capability: another }, b, 409)
+  const stale = { ...first, rev: 1, op: uid(), parts: 1 }
+  await sync('Write', stale, phone)
+  advance(3601000)
+  await sync('Commit', stale, phone, 409)
+  assert.equal((await sync('Read', { ...head, index: 1 }, phone)).box, last.box)
+  await call('revoke', { device: phone.device }, a)
+  await sync('Read', { ...head, index: 0 }, phone, 401)
+  await sync('Write', stale, phone, 401)
+  const erase = { op: uid(), rev: head.rev }
+  const cleared = await sync('Erase', erase)
+  assert.deepEqual(await sync('Erase', erase), cleared)
+  assert.equal(cleared.floor, 2)
+  assert.equal(cleared.parts, 0)
+  await sync('Read', { ...head, index: 0 }, a, 409)
+  await sync('Write', stale, a, 409)
+  const recreated = { ...first, rev: 2, op: uid(), parts: 1 }
+  await sync('Write', recreated)
+  assert.equal((await sync('Commit', recreated)).floor, 2)
+})
+test('whole library: a chunk count cannot be changed midway or committed with holes', async (t) => {
+  const { call, access } = await local(t)
+  const a = await access('mixing')
+  const capability = token()
+  await call('pair', { capability, proof: token() + token() }, a)
+  const x = { rev: 0, op: uid(), parts: 2, capability }
+  await call('libraryWrite', { ...x, index: 0, box: token() + token() }, a)
+  await call('libraryWrite', { ...x, index: 2, parts: 3, box: token() + token() }, a)
+  await call('libraryCommit', x, a, 409)
+  assert.equal((await call('libraryHead', { capability }, a)).rev, 0)
+})
+
+test('a discussion exposes one paragraph only, even to editors and on stale retries', async (t) => {
+  const { call, access, admit, create } = await local(t)
+  const a = await access('essay'),
+    b = await access('critic'),
+    d = await access('reader')
+  const room = uid()
+  const input = {
+    room,
+    mode: 'room',
+    discussionOnly: true,
+    days: 1,
+    title: '私密文件名',
+    source: '未授权采访',
+    body: secretLine,
+  }
+  for (const extra of [
+    { body: '上文\n' + secretLine },
+    { body: secretLine + '\r未授权' },
+    { body: secretLine + '\u2029第二段' },
+    { mode: 'card' },
+    { discussionOnly: 'true' },
+  ])
+    await call('createRoom', { ...input, ...extra }, a, 400)
+  assert.equal(a.discussionAvailable, true)
+  assert.equal((await call('self', {}, b)).discussionAvailable, true)
+  await call('createDiscussion', { ...input, discussionOnly: false }, a, 400)
+  const r = await call('createDiscussion', input, a)
+  assert.equal(r.discussionOnly, true)
+  assert.equal(r.title, '单段评议')
+  assert.match(r.source, /^[a-f0-9]{16}$/)
+  assert.deepEqual(r.lines, [secretLine])
+  assert.deepEqual(await call('createRoom', input, a), r)
+  await call('createRoom', { ...input, discussionOnly: false }, a, 409)
+  await call('createRoom', { ...input, body: '别的内容' }, a, 409)
+  const normal = await create(a)
+  await call('createRoom', { ...input, room: normal.id }, a, 409)
+  for (const [guest, role] of [
+    [b, 'edit'],
+    [d, 'read'],
+  ]) {
+    const v = await call('invite', { room, access: role }, a)
+    const meta = await call('peek', { code: v.code }, guest)
+    assert.equal(meta.discussionOnly, true)
+    assert.equal(meta.count, 1)
+    assert.ok(!meta.source && !meta.lines && !JSON.stringify(meta).includes(secretLine))
+    await call('request', { code: v.code, invite: v.invite, accept: true }, guest)
+    await call('room', { room }, guest, 403)
+    await admit(r, v, a, guest)
+    const list = (await call('rooms', {}, guest)).rooms
+    assert.equal(list.length, 1)
+    assert.equal(list[0].discussionOnly, true)
+    const view = await call('room', { room }, guest)
+    assert.equal(view.discussionOnly, true)
+    assert.deepEqual(view.lines, [secretLine])
+    assert.doesNotMatch(JSON.stringify(view), /私密文件名|未授权采访/)
+    await call('room', { room: normal.id }, guest, 403)
+  }
+  const n = {
+    room,
+    id: uid(),
+    row: 1,
+    rev: 1,
+    kind: 'question',
+    text: '对照组有几人？',
+    keep: false,
+  }
+  await call('post', n, d, 403)
+  await call('post', { ...n, keep: true }, b, 403)
+  await call('post', { ...n, row: 2 }, b, 400)
+  const updated = await call('post', n, b)
+  assert.equal(updated.notes[0].text, n.text)
+  for (const action of ['merge', 'task', 'claim', 'release', 'finish', 'reopen']) {
+    for (const actor of [a, b])
+      await call(action, { ...n, rev: 2, discussionOnly: false }, actor, 403)
+  }
+  await call('invite', { room, access: 'edit' }, b, 403)
+  await call('offerTransfer', { room, user: b.user, rev: 2 }, a, 403)
+  const response = await call(
+    'post',
+    { ...n, rev: 2, id: uid(), parent: n.id, text: '正在核对' },
+    a,
+  )
+  const final = await call('kick', { room, user: b.user }, a)
+  assert.equal(final.rev, response.rev + 1)
+  assert.deepEqual(final.tasks, [])
+  assert.equal(final.notes.length, 1)
+  assert.equal(final.notes[0].parent, '')
+  await call('room', { room }, b, 403)
+  await call('close', { room, rev: final.rev }, a)
+  await call('room', { room }, d, 403)
+})
+
+test('moving a project needs a live editor, explicit acceptance and a fresh revision', async (t) => {
+  const { call, access, create, apply, admit, advance } = await local(t)
+  const a = await access('cedar'),
+    b = await access('spruce'),
+    d = await access('birch')
+  const r = await create(a),
+    room = r.id
+  await admit(r, await apply(r, a, b), a, b)
+  await admit(r, await apply(r, a, d, 'read'), a, d)
+  const job = { room, id: uid(), text: '复核引用', rev: r.rev }
+  const task = await call('task', job, a)
+  const offer = { room, user: b.user, rev: task.rev }
+  await call('offerTransfer', offer, b, 403)
+  await call('offerTransfer', { ...offer, user: d.user }, a, 403)
+  const request = await call('offerTransfer', offer, a)
+  assert.equal(request.access, 'owner')
+  assert.equal((await call('room', { room }, d)).offer, undefined)
+  assert.deepEqual((await call('room', { room }, b)).offer, request.offer)
+  const confirm = { room, transfer: request.offer.id, rev: request.rev }
+  await call('acceptTransfer', confirm, a, 403)
+  await call('acceptTransfer', confirm, d, 403)
+  await call('acceptTransfer', { ...confirm, transfer: uid() }, b, 409)
+  const reset = await call('cancelTransfer', confirm, b)
+  assert.ok(!reset.offer)
+  await call('acceptTransfer', confirm, b, 403)
+  const current = await call('offerTransfer', { ...offer, rev: reset.rev }, a)
+  await call('acceptTransfer', { ...confirm, rev: current.rev }, b, 409)
+  const outside = await access('poplar')
+  const oldCode = await call('invite', { room, access: 'edit' }, a)
+  await call('peek', { code: oldCode.code }, outside)
+  const updated = await call('claim', { room, id: job.id, rev: current.rev }, b)
+  const next = { room, transfer: current.offer.id, rev: current.rev }
+  await call('acceptTransfer', next, b, 409)
+  const result = await call('acceptTransfer', { ...next, rev: updated.rev }, b)
+  assert.equal(result.access, 'owner')
+  assert.equal(result.members.filter((m) => m.access === 'owner').length, 1)
+  assert.equal(result.members.find((m) => m.user === a.user).access, 'edit')
+  assert.ok(!result.offer && !result.invites.length)
+  assert.deepEqual(result.tasks, updated.tasks)
+  assert.deepEqual(result.lines, r.lines)
+  await call('close', { room, rev: result.rev }, a, 403)
+  await call('invite', { room, access: 'read' }, a, 403)
+  assert.equal((await call('room', { room }, a)).access, 'edit')
+  await call('peek', { code: oldCode.code }, outside, 403)
+  await call('leave', { room }, d)
+  const state = await call('room', { room }, b)
+  await call('offerTransfer', { room, user: a.user, rev: state.rev }, b)
+  await call('erase', { password: pass }, a)
+  const saved = await call('room', { room }, b)
+  assert.equal(saved.members.length, 1)
+  assert.equal(saved.access, 'owner')
+  assert.equal(saved.tasks[0].user, b.user)
+  assert.ok(!saved.offer)
+  const second = await call(
+    'createRoom',
+    {
+      room: uid(),
+      mode: 'room',
+      title: '测绘',
+      source: '草稿',
+      body: secretLine + '\n复核',
+      days: 7,
+    },
+    b,
+  )
+  await admit(second, await apply(second, b, d), b, d)
+  const p = await call('offerTransfer', { room: second.id, user: d.user, rev: second.rev }, b)
+  advance(86400001)
+  const old = { room: second.id, transfer: p.offer.id, rev: p.rev }
+  await call('acceptTransfer', old, d, 401)
+  const newGuest = await access('birch', 'login')
+  const newOwner = await access('spruce', 'login')
+  await call('acceptTransfer', old, newGuest, 409)
+  assert.ok(!(await call('room', { room: second.id }, newOwner)).offer)
+  const q = await call('offerTransfer', { room: second.id, user: d.user, rev: p.rev }, newOwner)
+  const cancelled = await call(
+    'cancelTransfer',
+    { room: second.id, transfer: q.offer.id, rev: q.rev },
+    newOwner,
+  )
+  assert.ok(!cancelled.offer)
 })

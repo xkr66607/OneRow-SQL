@@ -50,7 +50,14 @@ class LectureService : Service() {
             end = true
         }
 
-        fun start(ctx: Context, title: String, locked: Boolean): String {
+        @Volatile private var starting: Store? = null
+
+        fun start(
+            ctx: Context,
+            title: String,
+            locked: Boolean,
+            owner: Store = Store.get(ctx),
+        ): String {
             check(!current.value.busy)
             check(
                 ContextCompat.checkSelfPermission(ctx, Manifest.permission.RECORD_AUDIO) ==
@@ -59,6 +66,7 @@ class LectureService : Service() {
             val id = uid()
             pauseRequest = false
             end = false
+            starting = owner
             current.value = Mic(id = id, background = locked)
             try {
                 ContextCompat.startForegroundService(
@@ -69,6 +77,7 @@ class LectureService : Service() {
                         .putExtra("background", locked),
                 )
             } catch (e: Exception) {
+                starting = null
                 current.value = Mic(problem = "当前设备不允许启动，请使用文字记疑。")
                 throw e
             }
@@ -136,10 +145,12 @@ class LectureService : Service() {
         }
         if (running) return START_NOT_STICKY
         val id = intent?.getStringExtra("id")
-        if (id == null || current.value.id != id) {
+        val local = starting
+        if (id == null || current.value.id != id || local == null) {
             stopSelf()
             return START_NOT_STICKY
         }
+        starting = null
         val manager = getSystemService(NotificationManager::class.java)
         try {
             manager.createNotificationChannel(
@@ -159,7 +170,6 @@ class LectureService : Service() {
         }
         running = true
         scope.launch {
-            val local = Store.get(applicationContext)
             var talk =
                 Lecture(
                     id,
@@ -301,7 +311,13 @@ class LectureService : Service() {
     }
 }
 
-suspend fun playClip(db: Vault, id: String, slot: Clip, onProgress: (Long) -> Unit) =
+suspend fun playClip(
+    db: Vault,
+    id: String,
+    slot: Clip,
+    slow: Boolean = false,
+    onProgress: (Long) -> Unit,
+) =
     withContext(Dispatchers.IO) {
         check(slot.length > 0)
         val min =
@@ -329,6 +345,8 @@ suspend fun playClip(db: Vault, id: String, slot: Clip, onProgress: (Long) -> Un
                 .setBufferSizeInBytes(maxOf(min, 16000))
                 .build()
         try {
+            if (slow)
+                track.playbackParams = android.media.PlaybackParams().setSpeed(0.75f).setPitch(1f)
             track.play()
             var t = slot.start
             while (t < slot.end) {

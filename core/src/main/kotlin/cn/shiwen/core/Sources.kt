@@ -187,6 +187,7 @@ object SourceChanges {
                 if (precise) Corrections.apply(child, child.version, after, why, at = at)
                 else child.copy(version = child.version + 1)
             candidate.copy(
+                privateRecall = null,
                 source = if (child.compare) Evidence.material(links) else links.first().quote,
                 links = links,
                 edits = child.edits + edit,
@@ -208,6 +209,7 @@ object SourceChanges {
                 )
         val owner =
             ownerCandidate.copy(
+                privateRecall = null,
                 source = updated,
                 edits = parent.edits + edit.copy(affected = changed.size),
                 touched = at,

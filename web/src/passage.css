@@ -1,0 +1,239 @@
+/* Cover the material behind the exercise, including on wide desktops. */
+dialog:has(.private-reader)::backdrop {
+  background: #f2f4ed;
+}
+.passage-actions,
+.retrieval,
+.contrast,
+.rehearsal {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 10px;
+  min-width: 0;
+  line-height: 1.65;
+  overflow-wrap: anywhere;
+}
+.passage-actions {
+  background: #f0f6ec;
+  border-inline-start: 3px solid #84a584;
+  padding: 12px 15px;
+  border-radius: 0 12px 12px 0;
+}
+.passage-actions .spread,
+.contrast .spread,
+.rehearsal .spread {
+  flex-wrap: wrap;
+  gap: 4px 12px;
+}
+.passage-actions .link,
+.retrieval .link,
+.contrast .link {
+  min-height: 40px;
+}
+.word-span {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 8px;
+}
+.word-span textarea {
+  resize: vertical;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  text-align: left;
+  padding: 11px;
+  font-size: 16px;
+  line-height: 1.6;
+  background: white;
+  border: 1px solid #b5cec0;
+  border-radius: 10px;
+  color: #164739;
+  user-select: text;
+  -webkit-user-select: text;
+}
+.word-span textarea::selection {
+  color: #0c382d;
+  background: #deef77;
+}
+.word-span textarea,
+.passage-actions select,
+.retrieval select,
+.retrieval input,
+.rehearsal input,
+.rehearsal select {
+  min-width: 0;
+  max-width: 100%;
+  width: 100%;
+}
+.passage-actions .row,
+.contrast .row,
+.retrieval .row,
+.rehearsal .row {
+  flex-wrap: wrap;
+  gap: 7px 14px;
+}
+.cue-terms {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 7px;
+}
+.cue-terms button {
+  min-height: 42px;
+  padding: 6px 13px;
+  border: 1px solid #b6cfbf;
+  background: #fff;
+  color: #184e3d;
+  border-radius: 10px;
+  max-width: 100%;
+  overflow-wrap: anywhere;
+}
+.cue-terms button[aria-pressed='true'],
+.cue-terms button:active {
+  color: white;
+  background: #095844;
+  border-color: #095844;
+  opacity: 1;
+}
+.contrast {
+  scroll-margin-top: 84px;
+}
+.saved-pair label {
+  margin-top: 8px;
+  display: grid;
+  gap: 8px;
+  grid-template-columns: auto minmax(0, 1fr);
+  align-items: center;
+}
+.saved-pair select {
+  width: 100%;
+  min-width: 0;
+  text-overflow: ellipsis;
+}
+.comparison-lines {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 236px), 1fr));
+  gap: 2px;
+}
+.comparison-lines article {
+  padding: 12px;
+  background: #fcfcf7;
+  min-width: 0;
+  border-top: 3px solid #acc9b9;
+}
+.comparison-lines article:nth-child(2) {
+  background: #f1f6fa;
+  border-color: #98b9d3;
+}
+.comparison-lines article small {
+  display: block;
+  font-size: 13px;
+}
+.comparison-lines article small b {
+  color: #165941;
+}
+.comparison-lines mark {
+  background: #f4e4a5;
+  color: #453716;
+  border-radius: 3px;
+}
+.comparison-lines article blockquote,
+.retrieval blockquote {
+  font-size: 18px;
+  background: none;
+  border: 0;
+  padding: 3px 0;
+  margin: 5px 0;
+  line-height: 1.7;
+  color: #192c26;
+  font-family: Georgia, 'Noto Serif SC', 'Songti SC', serif;
+}
+.retrieval blockquote {
+  padding: 17px 16px;
+  background: #faf8f0;
+  border-radius: 10px;
+}
+.retrieval .keyword-card {
+  min-height: 174px;
+  align-content: center;
+  text-align: center;
+  background: #fff;
+  box-shadow:
+    0 6px 0 #dde8db,
+    0 9px 0 #c5dcca;
+  border: 1px solid #d6e4d6;
+  margin-bottom: 12px;
+}
+.retrieval strong {
+  color: #1d664c;
+}
+.read-observation,
+.research-notes[open],
+.source-vote {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 9px;
+}
+.read-observation {
+  padding: 7px 1px;
+}
+.read-observation p {
+  margin: 0;
+  color: #214939;
+}
+.contrast summary,
+.research-notes summary,
+.retrieval summary {
+  cursor: pointer;
+  color: #254f42;
+  padding: 8px 0;
+  font-weight: 550;
+}
+.contrast table {
+  border-collapse: collapse;
+  width: 100%;
+  font-size: 14px;
+  table-layout: fixed;
+}
+.contrast th,
+.contrast td {
+  padding: 8px;
+  text-align: start;
+  border-bottom: 1px solid #c8d8cf;
+}
+.contrast th:first-child {
+  width: 23%;
+}
+.rehearsal {
+  padding: 14px;
+  border-radius: 12px;
+  background: #f4f7ee;
+}
+.rehearsal audio {
+  max-width: 100%;
+  width: 100%;
+  height: 44px;
+}
+.rehearsal .segment {
+  display: grid;
+  gap: 6px;
+  min-width: 0;
+}
+.rehearsal input[type='range'] {
+  min-height: 32px;
+  padding-inline: 0;
+  accent-color: #175b41;
+}
+@media (max-width: 560px) {
+  .passage-actions {
+    padding: 9px 11px;
+  }
+  .comparison-lines article {
+    padding: 9px;
+  }
+  .comparison-lines article blockquote {
+    font-size: 17px;
+  }
+  .contrast .link,
+  .passage-actions .link {
+    padding: 4px 0;
+  }
+}

@@ -21,6 +21,7 @@ import {
   type Spot,
 } from './edition.ts'
 import { bookFile } from './book-file.ts'
+import { ReadingCheck, PageCheck } from './reading-check.tsx'
 
 export type Revise = (change: (b: Volume) => Volume) => Promise<boolean>
 export type ReaderProps = { b: Volume; revise: Revise; open: (s: Spot) => void; close: () => void }
@@ -456,13 +457,14 @@ export function Rebind(props: ReaderProps) {
     </Modal>
   )
 }
-export function Survey({ b, open, close }: ReaderProps) {
+export function Survey(props: ReaderProps) {
+  const { b, open, close } = props
   const v = b.now.v,
     e = b.editions[v]
   const data = useMemo(() => checkEdition(e), [e])
   const [other, choose] = useState(v === 0 ? 1 : 0)
   const compare = b.editions[other]
-  const unique = compare ? uniqueExamples(e, compare) : []
+  const unique = useMemo(() => (compare ? uniqueExamples(e, compare) : []), [e, compare])
   return (
     <Modal title="资料体检" onClose={close}>
       <div className="stack">
@@ -474,6 +476,7 @@ export function Survey({ b, open, close }: ReaderProps) {
         </p>
         <small>{[e.author, e.publisher, e.code].filter(Boolean).join(' · ') || '未填书目'}</small>
         <p>无文字页　{data.gaps.join('、') || '无'}。空白可能来自扫描或留白，无法据此判断缺页。</p>
+        <PageCheck b={b} open={open} />
         <h3>疑似缺字 · {data.marks.length}</h3>
         {data.marks.slice(0, 20).map((i) => (
           <button className="ink-result" key={i} onClick={() => open({ v, i })}>
@@ -516,6 +519,7 @@ export function Survey({ b, open, close }: ReaderProps) {
             ))}
           </>
         )}
+        <ReadingCheck {...props} other={other} />
         <small>
           仅比较带例题字样的文本、重复整句与常见缺字符号。没有相同措辞也可能是同一道题，核对后再处理。不会自动删除。
         </small>

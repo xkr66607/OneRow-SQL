@@ -13,6 +13,32 @@ const isSpeech = (url) =>
 const asset = (url) => new Request(url, { cache: 'reload', integrity: known.get(url) })
 const index = new URL('index.html', scope).href
 // Reuse only the exact static resources the learner already downloaded. No background OCR download.
+// Keep verified files if the connection drops. A second attempt downloads only
+// missing resources. Bounded groups also fit low-end mobile connection limits.
+async function populate(cache, urls, progress) {
+  const present = new Set((await cache.keys()).map((r) => r.url))
+  const queue = urls.filter(url => !present.has(url))
+  let done = 0
+  for (let n=0; n<queue.length; n+=4) {
+    const group=queue.slice(n,n+4)
+    const tasks=group.map(async url=>{
+      for(let tries=0; ; tries++){
+        try {
+          await cache.add(asset(url))
+          return
+        }catch(err){
+          if(tries>=2||err?.name==='QuotaExceededError')throw err
+          await new Promise(resolve=>setTimeout(resolve,250*(1+tries)))
+        }
+      }
+    })
+    const results=await Promise.allSettled(tasks)
+    done+=results.filter(x=>x.status==='fulfilled').length
+    if(progress)progress(Math.round(100*done/queue.length))
+    const fail=results.find(x=>x.status==='rejected')
+    if(fail)throw fail.reason
+  }
+}
 async function reusePack(cache) {
   const prior = (await caches.keys()).filter((k) => k.startsWith(prefix) && k !== id)
   if (!prior.length) return
@@ -36,7 +62,7 @@ self.addEventListener('install', (e) =>
   e.waitUntil(
     (async () => {
       const cache = await caches.open(id)
-      await cache.addAll(required.map(asset))
+      await populate(cache,required)
       // A full quota or unavailable old cache must not block an otherwise usable new version.
       await reusePack(cache).catch(() => {})
     })(),
@@ -87,11 +113,7 @@ self.addEventListener('message', (event) => {
           (u) => !cached.has(u) && (event.data !== 'reading' || !isSpeech(u)),
         )
         if (event.data !== 'status') {
-          const total = missing.length
-          for (let n = 0; n < total; n += 6) {
-            await c.addAll(missing.slice(n, n + 6).map(asset))
-            port.postMessage({ progress: Math.min(100, Math.round((100 * (n + 6)) / total)) })
-          }
+          await populate(c,missing,progress=>port.postMessage({ progress }))
         }
         const present = new Set((await c.keys()).map((r) => r.url))
         const todo = optional.filter((u) => !present.has(u))

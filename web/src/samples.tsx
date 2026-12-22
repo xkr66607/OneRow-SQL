@@ -12,6 +12,7 @@ import { evidence, sides } from './lab.ts'
 import { useProject } from './method-links.tsx'
 import { createProject } from './studio.ts'
 import { ConsoleLab } from './bench.tsx'
+import { GetStarted } from './home.tsx'
 function Ratio() {
   return <ConsoleLab example="ratio" />
 }
@@ -273,13 +274,14 @@ export default function Samples() {
                   ? '更正影响'
                   : '示例体验'
         }
-        subtitle={Scene ? '自编示例 · 离开即重置' : '不计入个人记录'}
+        subtitle={Scene ? '自编示例 · 离开即重置' : '确认后，分步例题会存为自己的疑问。下方四个演示不计入个人记录。'}
         back={Scene ? 'examples' : 'today'}
       >
         <button className="outline" onClick={() => go('labs')}>
           我的实验
         </button>
       </Title>
+      {!Scene && <GetStarted drag={false} />}
       {Scene ? (
         <Scene />
       ) : (

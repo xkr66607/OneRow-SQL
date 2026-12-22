@@ -9,7 +9,8 @@ import {
   Check,
 } from 'lucide-react'
 import { Modal, Input, Banner, useApp } from './ui.tsx'
-import { ask } from './service.ts'
+import { ModelAllowance } from './model-allowance.tsx'
+import { ask, targetName } from './service.ts'
 import {
   atLine,
   locator,
@@ -174,9 +175,11 @@ function Translate({
         <blockquote className="ink-quote">{line}</blockquote>
         <small>
           发往 {service}，由网关选择模型。只发送上面这句、编号
-          S1、翻译模式和以下要求，不含全书或笔记。
+          S1、翻译模式和以下要求，不含全书或笔记。{targetName(server.info) || '模型未核对'}。
+          {server.info?.provider !== 'Ollama' && '可能产生外部模型费用。'}
         </small>
         <p>{question}</p>
+        {!output && <ModelAllowance server={server} busy={busy} />}
         {!output ? (
           <button className="primary" disabled={busy} onClick={translate}>
             {busy ? '正在翻译' : '同意发送这句'}

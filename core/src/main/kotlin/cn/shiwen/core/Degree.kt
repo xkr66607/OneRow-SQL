@@ -33,10 +33,10 @@ private fun String.fragments() =
 
 private val slot =
     Regex(
-        """(?:周|星期)([一二三四五六日天1-7])([0-1]?\d|2[0-3]):([0-5]\d)[~\-至–—]([0-1]?\d|2[0-3]):([0-5]\d)([单双])?""",
+        """(?:周|星期)([一二三四五六日天1-7])([0-1]?\d|2[0-3]):([0-5]\d)[~\-至–—]([0-1]?\d|2[0-3]):([0-5]\d)([单双])?(?:\[(\d{1,2})(?:-(\d{1,2}))?(?:;停(\d{1,2}(?:/\d{1,2})*))?\])?""",
     )
 
-data class Period(val day: Int, val a: Int, val b: Int, val parity: String)
+data class Period(val day: Int, val a: Int, val b: Int, val parity: String, val weeks: Set<Int>)
 
 fun hours(raw: String): List<Period> =
     raw.token().fragments().map { x ->
@@ -44,15 +44,24 @@ fun hours(raw: String): List<Period> =
         val a = m[2].toInt() * 60 + m[3].toInt()
         val b = m[4].toInt() * 60 + m[5].toInt()
         if (a >= b) return emptyList()
-        Period(m[1].toIntOrNull() ?: minOf(7, " 一二三四五六日天".indexOf(m[1])), a, b, m[6])
+        val start = m[7].toIntOrNull() ?: 1
+        val end = m[8].toIntOrNull() ?: m[7].toIntOrNull() ?: 53
+        val skip = m[9].split('/').mapNotNull { it.toIntOrNull() }.toSet()
+        if (start < 1 || end > 53 || start > end || skip.any { it !in start..end })
+            return emptyList()
+        val weeks =
+            (start..end)
+                .filter {
+                    (m[6].isEmpty() || m[6] == (if (it % 2 == 1) "单" else "双")) && it !in skip
+                }
+                .toSet()
+        if (weeks.isEmpty()) return emptyList()
+        Period(m[1].toIntOrNull() ?: minOf(7, " 一二三四五六日天".indexOf(m[1])), a, b, m[6], weeks)
     }
 
 fun overlap(a: List<Period>, b: List<Period>) = a.any { x ->
     b.any { y ->
-        x.day == y.day &&
-            (x.parity.isEmpty() || y.parity.isEmpty() || x.parity == y.parity) &&
-            x.a < y.b &&
-            x.b > y.a
+        x.day == y.day && x.a < y.b && x.b > y.a && x.weeks.any { it in y.weeks }
     }
 }
 
@@ -71,8 +80,10 @@ data class SectionOffer(
     val status: String,
     val topics: List<String>,
     val row: Int,
+    val section: String = "",
 ) {
     val periods = hours(times)
+    val enrolled = status in setOf("已录取", "正式录取") && source.isNotEmpty() && source != "-"
 
     fun shared(other: SectionOffer) = topics.filter { x ->
         other.topics.any { it.token() == x.token() }
@@ -96,7 +107,13 @@ data class Earned(
         get() = flags.isEmpty()
 }
 
-data class Quota(val group: String, val required: Int, val source: String, var got: Int = 0) {
+data class Quota(
+    val group: String,
+    val required: Int,
+    val source: String,
+    var got: Int = 0,
+    val row: Int = 0,
+) {
     val missing
         get() = maxOf(0, required - got)
 }
@@ -119,13 +136,13 @@ data class DegreeCheck(
 ) {
     fun rank(d: DegreeProfile): List<Selection> {
         val words = d.focus.split(Regex("[\\s,，、+]")).map { it.token() }.filter(String::isNotEmpty)
-        val fixed = offers.filter { it.id in d.locked }
+        val fixed = offers.filter { it.enrolled || it.id in d.locked }
         return offers
             .map { x ->
                 val why = mutableListOf<String>()
                 val unmet = x.requires - passed
                 if (unmet.isNotEmpty()) why.add("先修待确认 " + unmet.joinToString("、"))
-                if (x.status != "可选") why.add("开放对象待核")
+                if (x.status != "可选" && !x.enrolled) why.add("开放对象待核")
                 if (x.source.isBlank() || x.source == "-") why.add("缺少开课依据")
                 if (x.periods.isEmpty()) why.add("上课时段待核")
                 if (x.campus.isBlank() || x.campus == "-" || d.campus.isBlank()) why.add("校区待核")
@@ -134,17 +151,25 @@ data class DegreeCheck(
                 fixed
                     .filter { it.id != x.id }
                     .forEach { p ->
-                        if (x.code == p.code) why.add("同课不同班 · " + p.teacher)
+                        val group = (p.teacher + " " + p.section).trim()
+                        if (x.code == p.code) why.add("同课不同班 · " + group)
                         if (overlap(x.periods, p.periods))
-                            why.add("时间冲突 · " + p.label + " " + p.teacher)
+                            why.add("时间冲突 · " + p.label + " " + group)
                     }
                 val useful =
                     minOf(quotas.firstOrNull { it.group == x.group }?.missing ?: 0, x.value)
                 val haystack = (x.label + x.exam + x.topics.joinToString(" ")).token()
-                Selection(x, x.id in d.locked, why, words.count { haystack.contains(it) }, useful)
+                Selection(
+                    x,
+                    !x.enrolled && x.id in d.locked,
+                    why,
+                    words.count { haystack.contains(it) },
+                    useful,
+                )
             }
             .sortedWith(
-                compareByDescending<Selection> { it.lock }
+                compareByDescending<Selection> { it.offer.enrolled }
+                    .thenByDescending { it.lock }
                     .thenBy { it.why.size }
                     .thenByDescending { it.interest }
                     .thenByDescending { it.useful }
@@ -155,11 +180,11 @@ data class DegreeCheck(
     fun plan(d: DegreeProfile): List<String> {
         val remain = quotas.associate { it.group to it.missing }.toMutableMap()
         val rows = rank(d)
-        val chosen = offers.filter { it.id in d.locked }.toMutableList()
+        val chosen = offers.filter { !it.enrolled && it.id in d.locked }.toMutableList()
         rows.forEach { row ->
             val x = row.offer
             if (row.why.isNotEmpty()) return@forEach
-            if (!row.lock) {
+            if (!row.lock && !x.enrolled) {
                 if (chosen.size >= 150 || row.interest == 0 && (remain[x.group] ?: 0) == 0)
                     return@forEach
                 if (chosen.any { it.code == x.code || overlap(it.periods, x.periods) })
@@ -187,8 +212,10 @@ data class DegreeProfile(
     val focus: String = "",
     val locked: List<String> = emptyList(),
     val updated: Long = now(),
+    val pdf: List<DegreeProof> = emptyList(),
 ) {
     init {
+        require(pdf.size <= 1200 && pdf.distinctBy { it.sheet to it.row }.size == pdf.size)
         require(
             listOf(school, alias, campus, major, cohort, term, focus).all { it.length <= 120 } &&
                 listOf(rules, earned, offers).all { it.length <= 30000 },
@@ -199,6 +226,20 @@ data class DegreeProfile(
                 locked.all { it.length <= 900 },
         )
     }
+
+    fun carryGrades() =
+        earned.lines().joinToString("\n") { line ->
+            if (line.isBlank() || line.trim().startsWith("#")) line
+            else {
+                val sep = if ('\t' in line) "\t" else if (',' in line) "," else "，"
+                val cells =
+                    (if ('\t' in line) line.split('\t') else line.split(',', '，'))
+                        .take(6)
+                        .toMutableList()
+                if (cells.size == 6) cells[4] = "转专业"
+                cells.joinToString(sep)
+            }
+        }
 
     fun blankFork() =
         DegreeProfile(
@@ -254,7 +295,7 @@ data class DegreeProfile(
                     quotas.any { it.group.token() == v[0].token() }
             )
                 errors.add("要求第 $i 行，核对类别、学分和依据。")
-            else quotas.add(Quota(v[0], required, v[2]))
+            else quotas.add(Quota(v[0], required, v[2], row = i))
         }
         table(earned, "成绩", 6, 7) { v, i ->
             val a = v[0].courseCode()
@@ -301,10 +342,15 @@ data class DegreeProfile(
                     passed.add(first.key)
                 }
             }
-        table(offers, "开课", 11, 12) { v, i ->
+        table(offers, "开课", 11, 13) { v, i ->
             val a = v[0].courseCode()
             val value = v[2].hundredths()
-            val key = Json.encodeToString(listOf(a, v[4], v[5], v[6], v[1]))
+            val section = v.getOrNull(12).orEmpty()
+            val key =
+                Json.encodeToString(
+                    listOf(a, v[4], v[5], v[6], v[1]) +
+                        listOfNotNull(section.takeIf { it.isNotBlank() }),
+                )
             if (
                 a.isBlank() ||
                     a == "-" ||
@@ -333,6 +379,7 @@ data class DegreeProfile(
                         v[10],
                         v.getOrNull(11).orEmpty().fragments(),
                         i,
+                        section,
                     ),
                 )
         }

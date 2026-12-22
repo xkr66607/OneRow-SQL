@@ -1,4 +1,5 @@
 import { z } from 'zod'
+import type { Entry } from './model.ts'
 import { request, acknowledgement, StudioError, type Studio } from './studio-client.ts'
 
 const uid = z.uuidv4()
@@ -38,6 +39,10 @@ function bytes(b: string) {
 }
 const encode = (s: string) => new TextEncoder().encode(s)
 export const recovery = () => bits(crypto.getRandomValues(new Uint8Array(32)))
+export function canSeedPad(e: Entry) {
+  return !e.local && !e.privateRecall && !e.archived && !e.verify && e.kind !== 'audio' &&
+    !e.film && e.prompt.length <= 160 && e.text.length <= 12000
+}
 export function createPad(device: string): Pad {
   return { id: crypto.randomUUID(), title: '', source: '', body: '', cursor: '', device }
 }
@@ -111,7 +116,8 @@ export async function readPad({ s, key, capability }: Lock, id: string) {
   }
 }
 export async function writePad({ s, key, capability }: Lock, x: Pending) {
-  pending.parse(x)
+  // Seal only the explicit draft fields, even if the caller also carried local metadata.
+  x = pending.parse(x)
   const id = x.item.id
   const value = await seal(key, aad(s.user, id, x.base + 1), JSON.stringify(x.item))
   if (value.length > 180000) throw Error('内容超出加密容量，请分开保存。')

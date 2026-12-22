@@ -223,6 +223,56 @@ data class FieldSheet(
         )
     }
 
+    /** Keep the old weight fixed before showing the impact of a changed assumption. */
+    fun changes(index: Int): String {
+        val before = snapshots.getOrNull(index - 1) ?: return ""
+        val after = snapshots.getOrNull(index) ?: return ""
+        if (before.n > after.n) return ""
+        val previous = measure(before.n, before.weight) ?: return ""
+        val held = measure(after.n, before.weight) ?: return ""
+        val current = measure(after.n, after.weight) ?: return ""
+        val extra = history.subList(before.n, after.n)
+        val changed = cells.filterIndexed { cell, _ ->
+            extra.any { it.cell == cell && it.reason.isBlank() }
+        }
+        val failures = extra.count { it.reason.isNotBlank() }
+        return listOf(
+                "与第 $index 次相比",
+                if (changed.isEmpty()) "没有新增有效观察，调整假设或文字不算一次实测。"
+                else "补测了" + changed.joinToString("、") + "，另有 $failures 次失败未当零计。",
+                "按实际时长合并，每分钟甲 / 乙从 " +
+                    paired(previous.pairs[2]) +
+                    " 变为 " +
+                    paired(current.pairs[2]) +
+                    "。",
+                "固定时段一占比 ${before.weight}%，上次 " +
+                    paired(previous.pairs[3]) +
+                    "，本次 " +
+                    paired(held.pairs[3]) +
+                    "。",
+                if (before.weight == after.weight) "两次采用相同的假设占比。"
+                else "只把本次假设占比改到 ${after.weight}%，得到 " + paired(current.pairs[3]) + "。",
+                "还需核对现场条件，速率变化不能单独说明原因。",
+            )
+            .joinToString("\n")
+    }
+
+    /** Only fixed labels and computed numbers. No names, times, free text or file links. */
+    fun summary(index: Int): String {
+        val row = snapshots[index]
+        val m = requireNotNull(measure(row.n, row.weight))
+        return buildString {
+            appendLine("双时段 · 匿名计数摘要 / " + if (demo) "练习数据" else "本人录入，未核实现场")
+            active(row.n).filterNotNull().forEachIndexed { i, v ->
+                appendLine(cells[i] + "　${v.events} 次 / ${v.seconds} 秒")
+            }
+            appendLine("已排除失败记录 " + history.take(row.n).count { it.reason.isNotBlank() } + " 次。")
+            appendLine("按实际时长合并，每分钟甲 / 乙　" + paired(m.pairs[2]))
+            appendLine("假设时段一均占 ${row.weight}%，每分钟甲 / 乙　" + paired(m.pairs[3]))
+            append(changes(index).ifBlank { "只比较观测速率，不能单独说明原因。" })
+        }
+    }
+
     fun output(index: Int): String {
         val row = snapshots[index]
         val m = requireNotNull(measure(row.n, row.weight))
@@ -267,6 +317,10 @@ data class FieldSheet(
     }
 
     companion object {
+        private val cells = listOf("甲时段一", "甲时段二", "乙时段一", "乙时段二")
+
+        private fun paired(values: List<Double>) = values.joinToString(" / ") { show(it) }
+
         val outcomes = listOf("更高", "更低", "相同")
 
         fun example() =

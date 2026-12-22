@@ -26,8 +26,9 @@ import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import kotlinx.serialization.encodeToString
 
-class PrivateDrawer(ctx: Context) {
-    private val file = AtomicFile(File(ctx.noBackupFilesDir, "private-cards-v1"))
+class PrivateDrawer(ctx: Context, db: Vault? = null) {
+    private val file =
+        AtomicFile(File(ctx.noBackupFilesDir, "private-cards-v1" + db?.fileScope.orEmpty()))
 
     companion object {
         private val gate = Mutex()
@@ -126,7 +127,7 @@ private class CardWriter(private val drawer: PrivateDrawer, initial: DrawerSessi
 @Composable
 fun LockerPage(vm: StudyModel) {
     val context = LocalContext.current.applicationContext
-    val drawer = remember { PrivateDrawer(context) }
+    val drawer = remember(vm.store) { PrivateDrawer(context, vm.store.db) }
     var exists by remember { mutableStateOf<Boolean?>(null) }
     var session by remember { mutableStateOf<CardWriter?>(null) }
     var pass by remember { mutableStateOf("") }

@@ -1,9 +1,13 @@
 import { z } from 'zod'
+import { researchLinks } from './paper-credit.ts'
+import { practiceFacts, practiceSummary, voiceProject, type PracticeFacts } from './practice-record.ts'
 import templates from '../../resources/routes.json' with { type: 'json' }
 import { allUnits, subjects, units, graded, mistakes, type Unit, type Hand } from './hand.ts'
 import { baseDate, offset, validDay, titleKey } from './term.ts'
 import type { Library } from './model.ts'
 import { lookup } from './studio.ts'
+import { usableSources } from './lineage.ts'
+import { courseProofs, proofGap, type QuizFacts } from './portfolio-tools.ts'
 
 const text = z.string().max(800)
 const short = z.string().max(140)
@@ -12,7 +16,7 @@ const age = z.int().nonnegative().max(8640000000000000)
 const date = z.iso.date().refine(validDay)
 const minute = z.int().min(1).max(300)
 const pointer = z.object({
-  kind: z.enum(['资料', '实验', '答卷', '项目', '练习对照', '日程']),
+  kind: z.enum(['资料', '实验', '答卷', '项目', '研究段', '练习对照', '日程']),
   id,
   version: short,
 })
@@ -93,7 +97,7 @@ export type Step = Trail['steps'][number]
 export type Work = z.infer<typeof proof>
 export type Statement = z.infer<typeof statement>
 export type Pointer = z.infer<typeof pointer>
-export type Link = { ref: Pointer; label: string; route: string; info: string }
+export type Link = { ref: Pointer; label: string; route: string; info: string; quiz?: QuizFacts; practice?: PracticeFacts }
 export type Pattern = (typeof templates)[number]
 export const blankGrowth = (): Growth => ({ items: [], works: [], previews: [], removed: [] })
 export function joinGrowth(a: Growth, b: Growth) {
@@ -222,9 +226,10 @@ export function removeGrowth(g: Growth, id: string) {
   }
 }
 export function sources(lib: Library): Link[] {
-  const out: Link[] = []
+  const out = courseProofs(lib.workbook)
+  const available = usableSources(lib.entries)
   for (const e of lib.entries)
-    if (!e.local && !e.archived && !e.verify && !e.attempts.at(-1)?.dispute) {
+    if (available.has(e.id) && !e.attempts.at(-1)?.dispute) {
       out.push({
         ref: { id: e.id, version: e.version + '.' + (e.sourceRevision ?? 1), kind: '资料' },
         label: e.prompt,
@@ -233,7 +238,7 @@ export function sources(lib: Library): Link[] {
       })
     }
   for (const x of lib.benches.list)
-    out.push({
+    if (x.work.kind !== 'experiment' || !x.work.parent?.localOnly) out.push({
       ref: { id: x.id, version: String(x.updated), kind: '实验' },
       label: x.title,
       route: 'lab/' + x.id,
@@ -247,21 +252,34 @@ export function sources(lib: Library): Link[] {
         label: p.name,
         route: 'paper/' + p.id,
         info: '未查讲义且数值相符 ' + exact + ' / ' + p.rows.length + '，不含自评分',
+        quiz: {
+          total: p.rows.length,
+          correct: exact,
+          helped: p.rows.filter((r) => r.help && graded(r) !== 'skip').length,
+          self: p.rows.filter((r) => r.self || graded(r) === 'open').length,
+          retry: p.rows.filter((r) => graded(r) === 'retry').length,
+          skipped: p.rows.filter((r) => graded(r) === 'skip').length,
+        },
       })
     }
+  for (const x of lib.projects.list) out.push(...researchLinks(x,lib.entries))
   for (const x of lib.projects.list)
     if (
       !x.archived &&
       !x.needsCheck &&
-      [x.origin, ...(x.sources || []), x.draft.ref, ...x.rounds.map((r) => r.ref)].every(
+      [x.origin, ...(x.sources || []), x.draft.ref, x.excerpt?.left, x.excerpt?.right, ...(x.preview ?? []), ...x.rounds.map((r) => r.ref)].every(
         (pin) => !pin || !!lookup(lib.entries, pin),
       )
     ) {
+      const voice = voiceProject(x, lib.entries)
+      const practice = voice ? practiceFacts(x, lib) : undefined
+      if (voice && !practice) continue
       out.push({
         ref: { id: x.id, version: String(x.updated), kind: '项目' },
         label: x.goal || x.topic || '学习项目',
         route: 'project/' + x.id,
-        info: '项目记录 · 请区分个人与共同贡献',
+        info: practice ? practiceSummary(practice) : '项目记录 · 请区分个人与共同贡献',
+        ...(practice ? { practice } : {}),
       })
     }
   for (const x of lib.films.list)
@@ -293,24 +311,25 @@ export function inspect(w: Work | undefined, refs: Link[]) {
   if (link && link.ref.version !== w.ref?.version)
     return { ok: false, text: '原件已更新 · 请重新核对' }
   if (!link && !w.retained) return { ok: false, text: '缺少原件 · 待补证' }
+  if (link?.practice?.aided && w.help === '独立完成')
+    return { ok: false, text: '练习有提示记录 · 请核对参与方式', link }
+  if (link?.quiz?.helped && w.help === '独立完成')
+    return { ok: false, text: '答卷有提示记录 · 请核对参与方式', link }
   return {
     ok: w.help !== '仅观摩',
     link: link || undefined,
     text:
       w.help === '仅观摩'
         ? '仅观摩 · 需要实际尝试'
-        : (link ? '本机有记录' : '线下自述') + ' · ' + w.help,
+        : (link ? '本机有记录' : '线下自述') + ' · ' + w.help + (link?.practice ? ' · 仅自评' : ''),
   }
 }
 export const credited = (t: Trail, g: Growth, refs: Link[]) =>
-  t.steps.flatMap((s, i) =>
-    inspect(
-      g.works.find((w) => w.id === s.proof),
-      refs,
-    ).ok
-      ? [i]
-      : [],
-  )
+  t.steps.flatMap((s, i) => {
+    const w = g.works.find((w) => w.id === s.proof)
+    const status = inspect(w, refs)
+    return w && status.ok && !proofGap(t, s, w, status.link) ? [i] : []
+  })
 const days = (from: string, to: string) =>
   Math.round((Date.parse(to) - Date.parse(from)) / 86400000) + 1
 export function plan(
@@ -375,17 +394,20 @@ export function portfolio(data: z.infer<typeof folioFile>, resume = false) {
 }
 export function importWorks(g: Growth, data: unknown) {
   const { works } = folioFile.parse(data)
-  const ids = new Set([...g.removed, ...g.items.map((x) => x.id), ...g.works.map((w) => w.id)])
+  const removed = new Set([...g.removed, ...g.items.map((x) => x.id)].map((id) => id.toLowerCase()))
+  const known = new Map(g.works.map((w) => [w.id.toLowerCase(), w]))
   const incoming: Work[] = []
   let conflicts = 0
-  for (const w of works) {
-    if (ids.has(w.id)) {
-      const known = g.works.find((v) => v.id === w.id) || incoming.find((x) => x.id === w.id)
-      if (known && JSON.stringify(statement.parse(known)) !== JSON.stringify(w)) conflicts++
-      continue
+  for (const entry of works) {
+    const w = { ...entry, id: entry.id.toLowerCase() }
+    const prior = known.get(w.id)
+    if (prior) {
+      if (JSON.stringify(statement.parse({ ...prior, id: w.id })) !== JSON.stringify(w)) conflicts++
+    } else if (!removed.has(w.id)) {
+      const next = { ...w, imported: true, revoked: false, retained: false, ref: null }
+      known.set(w.id, next)
+      incoming.push(next)
     }
-    ids.add(w.id)
-    incoming.push({ ...w, imported: true, revoked: false, retained: false, ref: null })
   }
   return {
     next: growth.parse({ ...g, works: [...incoming, ...g.works] }),
@@ -400,11 +422,17 @@ export function previewFor(unit: string, h: Hand) {
   if (!course) return
   const focus = course.chapters.findIndex((c) => c.id === unit)
   const earlier = course.chapters.slice(0, focus)
-  const weak = new Set(mistakes(h, course.id).map((x) => x.split('-')[0]))
-  const previous = earlier.findLast((c) => weak.has(c.id))
-  const item = previous || earlier.at(-1) || units.get(unit)!
+  const missed = new Set(mistakes(h, course.id))
+  const weak = (c:Unit) => c.questions.some(q=>missed.has(q.id))
+  const own = units.get(unit)!
+  const previous = earlier.findLast(weak) || (weak(own) ? own : undefined)
+  const item = previous || earlier.at(-1) || own
+  const question = item.questions.find(q=>missed.has(q.id)) || item.questions[0]
+  const held = h.papers.some(p=>!p.finished && p.rows.some(r=>r.id.split('-')[0] === item.id))
   return {
     item,
+    question,
+    held,
     why: previous ? '此前答卷有待重练题' : earlier.length ? '目录前一章，供你自查' : '先查本章起点',
   }
 }

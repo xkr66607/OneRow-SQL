@@ -450,7 +450,7 @@ fun Capture(vm: StudyModel, r: Route, shelf: Shelf) {
                     }
             }
         }
-    fun photo() {
+    fun openPhotoCamera() {
         runCatching {
             val f =
                 File.createTempFile(
@@ -462,6 +462,21 @@ fun Capture(vm: StudyModel, r: Route, shelf: Shelf) {
             camera.launch(FileProvider.getUriForFile(ctx, ctx.packageName + ".camera", f))
         }
             .onFailure { warning = "设备没有可用相机。可以从相册导入，或手写一页。" }
+    }
+    // Declaring CAMERA for direct classroom recording also gates ACTION_IMAGE_CAPTURE.
+    val cameraPermission =
+        rememberLauncherForActivityResult(
+            ActivityResultContracts.RequestPermission(),
+        ) { granted ->
+            if (granted) openPhotoCamera() else warning = "相机未授权。可以从相册导入，或只写文字。"
+        }
+    fun photo() {
+        if (
+            ContextCompat.checkSelfPermission(ctx, Manifest.permission.CAMERA) ==
+                PackageManager.PERMISSION_GRANTED
+        )
+            openPhotoCamera()
+        else cameraPermission.launch(Manifest.permission.CAMERA)
     }
     LaunchedEffect(r.nonce) {
         if (!started) {
@@ -797,6 +812,13 @@ fun Capture(vm: StudyModel, r: Route, shelf: Shelf) {
         if (!excerpt && (more || effectiveKind == Kind.CLOZE))
             Field(tip, { tip = it }, "给自己的一步提示 · 选填", "例如 先找比较对象", max = 300)
         Toggle("只在本机学习", localOnly, "开启后该条材料不能发给外部 AI。") { localOnly = it }
+        val scanned = page
+        val region = box
+        if (
+            !localOnly && !excerpt && linked == null && r.incoming.isBlank() &&
+                mode == "现在解决" && kind == Kind.NOTE && masks.isEmpty() &&
+                region != null && scanned != null && busy.isEmpty()
+        ) CaptureRelay(vm, scanned, region, course, prompt)
         if (!excerpt) {
             Label("保存之后")
             FlowRow(

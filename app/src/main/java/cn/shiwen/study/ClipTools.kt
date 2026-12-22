@@ -54,7 +54,64 @@ private data class NewTrack(
     val cause: String,
     val dropped: Int,
     val from: SectionTime? = null,
+    val before: List<CaptionLine> = emptyList(),
+    val review: CaptionReview? = null,
 )
+
+@Composable
+private fun FollowVoice(
+    vm: StudyModel,
+    f: Footage,
+    d: VideoDeck,
+    index: Int,
+    c: CaptionLine,
+    enabled: Boolean,
+) {
+    var busy by remember { mutableStateOf(false) }
+    var renew by remember { mutableStateOf(false) }
+    val focus = LocalFocusManager.current
+    fun open() {
+        if (!enabled || busy || !c.checked) return
+        busy = true
+        val from = vm.route.nonce
+        d.play(c.range, run = false)
+        vm.job {
+            try {
+                val p =
+                    shelf.value.projects.firstOrNull { it.id == c.shadow?.project }
+                        ?: Project(
+                            ActivityKind.SKILL,
+                            goal = "练清这一句的停顿",
+                            topic = "精听跟读",
+                            draft = RoundNote(condition = "原速 · 同一句"),
+                        )
+                require(!p.archived && p.kind == ActivityKind.SKILL)
+                bindVoice(f.id, index, c, p)
+                if (vm.route.nonce == from) vm.go(Place.PROJECT, p.id)
+            } finally {
+                busy = false
+            }
+        }
+    }
+    if (c.outdated) Caption("原句或时间已变，跟读待更新。先回听核对。")
+    Link(if (c.shadow == null) "录两版跟读" else if (c.outdated) "核对后继续跟读" else "继续两版跟读") {
+        focus.clearFocus(force = true)
+        if (c.outdated) renew = true else open()
+    }
+    if (renew)
+        AlertDialog(
+            onDismissRequest = { renew = false },
+            title = { Label("关联校对后的原句？") },
+            text = { Body("原句或时间已更改。确认已回听后再继续，旧录音原样保留，需按新条件重录。") },
+            confirmButton = {
+                Link("已回听，继续") {
+                    renew = false
+                    open()
+                }
+            },
+            dismissButton = { Link("先不关联") { renew = false } },
+        )
+}
 
 @Composable
 fun SubtitleTools(
@@ -70,11 +127,13 @@ fun SubtitleTools(
     var busy by remember { mutableStateOf("") }
     var error by remember { mutableStateOf("") }
     var track by remember { mutableStateOf<NewTrack?>(null) }
+    val focus = LocalFocusManager.current
     var job by remember { mutableStateOf<Job?>(null) }
     var search by rememberSaveable { mutableStateOf("") }
     var page by rememberSaveable { mutableIntStateOf(0) }
     var edit by remember { mutableIntStateOf(-1) }
     var text by remember { mutableStateOf("") }
+    var translation by remember { mutableStateOf("") }
     fun load(title: String, block: suspend () -> NewTrack) {
         if (busy != "" || track != null) return
         d.pause()
@@ -82,7 +141,19 @@ fun SubtitleTools(
         error = ""
         job = scope.launch {
             try {
-                track = block()
+                val proposed = block()
+                track =
+                    withContext(Dispatchers.Default) {
+                        val keep =
+                            proposed.from
+                                ?.let { range ->
+                                    rows.map { it.second }.filterNot { it.range.overlaps(range) }
+                                }
+                                .orEmpty()
+                        val preview =
+                            f.reviewCaptions((keep + proposed.cues).sortedBy { it.range.start })
+                        proposed.copy(before = f.cues, review = preview)
+                    }
             } catch (t: CancellationException) {
                 throw t
             } catch (_: Exception) {
@@ -130,10 +201,8 @@ fun SubtitleTools(
     if (error != "") Notice(error, tone = Sand)
     track?.let { t ->
         val range = t.from
-        val keep =
-            if (range == null) emptyList()
-            else rows.map { it.second }.filterNot { it.range.overlaps(range) }
-        val count = f.cues.size - keep.size
+        val reviewed = checkNotNull(t.review)
+        val count = t.before.size - (reviewed.cues.size - t.cues.size)
         Confirm(
             t.cause + " · " + t.cues.size + " 句",
             "预览　" +
@@ -143,18 +212,20 @@ fun SubtitleTools(
                 (if (range == null) "更新全部字幕" else "更新 " + range.range + "，保留其他有效时段") +
                 "。将替换 " +
                 count +
-                " 句旧字幕，重新对齐偏移。已存题目、笔记和清单不变。",
+                " 句旧字幕，重新对齐偏移。已存题目、笔记和清单不变。" +
+                reviewed.note,
             "使用新字幕",
             count > 0,
             { track = null },
         ) {
             track = null
-            if (keep.size + t.cues.size > 4500) error = "合计超过 4500 句，请缩短转写区间。"
+            if (t.before != f.cues || t.start != f.shift) error = "当前字幕或偏移已变化，请重新导入或转写。"
+            else if (reviewed.cues.size > 4500) error = "合计超过 4500 句，请缩短转写区间。"
             else
                 vm.job {
                     movie(f.id) { v ->
-                        require(v.shift == t.start && v.cues == f.cues)
-                        v.copy(cues = (keep + t.cues).sortedBy { it.range.start }, shift = 0)
+                        require(v.shift == t.start && v.cues == t.before)
+                        v.copy(cues = reviewed.cues, shift = 0)
                     }
                     edit = -1
                     page = 0
@@ -195,11 +266,23 @@ fun SubtitleTools(
         max = 100,
     )
     val list =
-        remember(rows, search) { rows.filter { it.second.text.contains(search.trim(), true) } }
+        remember(rows, search) { rows.filter { it.second.body.contains(search.trim(), true) } }
     val at = page.coerceIn(0, maxOf(0, (list.size - 1) / 9))
     if (list.isEmpty()) Caption("没有这句，试试短一点的关键词。")
     else {
-        Row(verticalAlignment = Alignment.CenterVertically) {
+        if (search.isNotBlank()) {
+            Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                Caption("匹配 ${list.size} 句", Modifier.weight(1f))
+                Link("定位第一句") {
+                    focus.clearFocus(force = true)
+                    page = 0
+                    d.play(list.first().second.range, run = false)
+                    d.save(vm)
+                }
+            }
+        }
+        @OptIn(ExperimentalLayoutApi::class)
+        FlowRow(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(3.dp)) {
             Link("上一页") { page = maxOf(0, at - 1) }
             Caption((at + 1).toString() + " / " + ((list.size + 8) / 9))
             Link("下一页") { page = minOf((list.size - 1) / 9, at + 1) }
@@ -227,13 +310,20 @@ fun SubtitleTools(
                     }
                     Caption(c.source + if (c.checked) " · 已校对" else " · 待核对")
                     if (edit == i) {
-                        Field(text, { text = it }, "校对字幕", lines = 2)
+                        Field(text, { text = it }, "校对字幕", lines = 2, max = 1200)
+                        Field(translation, { translation = it }, "对照译文", lines = 2, max = 1200)
+                        Caption("请对照原声核对两栏。译文可选，保存后可录两版跟读，练习不会复制视频或字幕。")
                         Row {
-                            Link("取消修改") { edit = -1 }
+                            Link("取消修改") {
+                                focus.clearFocus(force = true)
+                                edit = -1
+                            }
                             Link("保存校对") {
                                 if (text.isBlank()) vm.notice("请留下一句文字。")
                                 else if (enabled) {
+                                    focus.clearFocus(force = true)
                                     val current = text.trim()
+                                    val second = translation.trim()
                                     vm.job {
                                         movie(f.id) { v ->
                                             require(v.cues[i] == f.cues[i])
@@ -242,11 +332,7 @@ fun SubtitleTools(
                                                     v.cues.toMutableList().apply {
                                                         set(
                                                             i,
-                                                            get(i)
-                                                                .copy(
-                                                                    text = current,
-                                                                    checked = true,
-                                                                ),
+                                                            get(i).correct(current, second),
                                                         )
                                                     },
                                             )
@@ -258,7 +344,7 @@ fun SubtitleTools(
                         }
                     } else {
                         Body(
-                            c.text,
+                            c.body,
                             17,
                             modifier =
                                 Modifier.fillMaxWidth()
@@ -272,6 +358,7 @@ fun SubtitleTools(
                             Link("校对") {
                                 edit = i
                                 text = c.text
+                                translation = c.translation
                             }
                             Link("在此标疑") {
                                 d.play(c.range, run = false)
@@ -279,6 +366,8 @@ fun SubtitleTools(
                                 mark()
                             }
                         }
+                        if (!c.checked && c.outdated) Caption("跟读原句有变化，先回听，再校对字幕。")
+                        if (c.checked) FollowVoice(vm, f, d, i, c, enabled)
                     }
                 }
                 HorizontalDivider(color = Mist)
@@ -444,6 +533,17 @@ fun ClipNotes(vm: StudyModel, f: Footage, d: VideoDeck, rows: List<Pair<Int, Cap
         Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
             Caption(n.span.range + if (quiz) " · 插题" else " · 笔记")
             if (n.draft.note != "") Body(n.draft.note, 17)
+            if (
+                n.caption.isNotEmpty() &&
+                    rows
+                        .asSequence()
+                        .map { it.second }
+                        .filter { it.range.overlaps(n.span) }
+                        .take(6)
+                        .joinToString(" ") { it.text }
+                        .take(1200) != n.caption
+            )
+                Caption("原字幕或时间已变，旧摘录和插题待核对。回听后重新标记。")
             if (quiz) {
                 Label(n.draft.question)
                 n.tries.lastOrNull()?.let {
@@ -663,7 +763,7 @@ fun ComparePractice(
                 Link("单看右段") {
                     if (!d.linked) {
                         d.pause()
-                        other.volume(false)
+                        other.volume(d.muted)
                         other.play(range)
                         other.linked = false
                     }

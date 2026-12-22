@@ -53,7 +53,7 @@ fun VolumePage(vm: StudyModel, s: Shelf, r: Route) {
                 r.opt == "marks" -> BookNotes(vm, b)
                 r.opt == "map" -> Rebind(vm, b)
                 r.opt == "settings" -> VolumeSettings(vm, b)
-                else -> StudyLine(vm, b, s.profile)
+                else -> StudyLine(vm, b, vm.tutorProfile(s.profile))
             }
         }
     }
@@ -186,6 +186,7 @@ private fun StudyLine(vm: StudyModel, b: Volume, profile: Profile) {
     }
     Panel(bg = Color(0xfffffdf3)) {
         Body(b.spot(), 14, Pine)
+        ReadCurrentSection(vm,b)
         LinearProgressIndicator(
             progress = { (i + 1).toFloat() / e.lines.size },
             modifier = Modifier.fillMaxWidth(),
@@ -330,6 +331,10 @@ private fun TranslateLine(
             else {
                 Body("发往 " + p.gateway + "，由网关选择模型。仅发送原句、编号 S1、翻译模式和以下要求。", 14, Sub)
                 Body(question)
+                if (answer == null && !busy) {
+                    Caption(p.modelTarget.ifBlank { "模型未核对" } + " · 可能产生外部模型费用。")
+                    ModelAllowance(p)
+                }
                 if (answer == null)
                     Action("同意发送这句", enabled = !busy) {
                         busy = true
@@ -338,7 +343,7 @@ private fun TranslateLine(
                             val at = now()
                             fun current() =
                                 vm.store.shelf.value.let { s ->
-                                    s.profile == p &&
+                                    vm.tutorProfile(s.profile) == p &&
                                         s.volumes.any {
                                             it.id == b.id &&
                                                 !it.lock &&

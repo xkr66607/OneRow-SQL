@@ -26,6 +26,28 @@ function take(t, body = input, source = src, fn = (x) => x) {
   const rows = edits(t, course, body, day).map((v, i) => fn({ ...v, checked: true }, i))
   return accept(t, course, rows, source)
 }
+test('one checked voice phrase and a written deadline stay distinct when only submission moves', () => {
+  const first = take(emptyTerm(), '2031年4月10日19:30提交观察日志').term
+  const voice = { type: '录音', from: 'voice-episode-1', version: '4.1' }
+  const both = take(first, '2031年4月14日下午3点展示观察日志', voice).term
+  const [hand, talk] = ordered(both)
+  const correction = '提交观察日志提前至2031年4月8日，展示时间不变。'
+  const plan = edits(both, course, correction, day)
+  assert.equal(plan.length, 1)
+  assert.equal(plan[0].checked, false)
+  assert.equal(plan[0].update, hand.id)
+  assert.equal(plan[0].time, '19:30')
+  const moved = take(both, correction).term
+  const [newHand, same] = ordered(moved)
+  assert.deepEqual(same, talk)
+  assert.equal(same.basis[0].body, '')
+  assert.equal(same.basis[0].from, voice.from)
+  assert.equal(newHand.date, '2031-04-08')
+  assert.equal(newHand.basis.length, 2)
+  assert.equal(newHand.history[0].date, hand.date)
+  assert.equal(edits(moved, course, '展示照旧', day).length, 0)
+})
+
 test('Chinese notice keeps two dates, parallel evidence and one reminder per task', () => {
   const start = take(emptyTerm()).term
   const [a, b] = ordered(start)

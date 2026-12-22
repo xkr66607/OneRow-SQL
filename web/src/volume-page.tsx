@@ -29,6 +29,7 @@ import {
   type ReaderProps,
 } from './volume-tools.tsx'
 import { ReadAside, Lexicon } from './sentence-lab.tsx'
+import { CurrentRead } from './reading-check.tsx'
 import './volumes.css'
 
 function Directory({ b, open, close }: ReaderProps) {
@@ -273,7 +274,10 @@ function Reader({ b }: { b: Volume }) {
             </div>
           </div>
           <progress max={n} value={i + 1} />
-          <h2>{heading(e, i).h}</h2>
+          <div className="row wrap">
+            <h2>{heading(e, i).h}</h2>
+            <CurrentRead b={b} revise={revise} />
+          </div>
           <small>点句子查概念、写批注或核对译文。</small>
           <div
             style={{ fontSize: zoom + 'em' }}

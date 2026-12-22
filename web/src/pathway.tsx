@@ -15,6 +15,7 @@ import {
 } from 'lucide-react'
 import { Banner, Title, Input, Modal, download, useApp } from './ui.tsx'
 import { type Todo, offset } from './term.ts'
+import { lessonState, lessonVersion, upcomingLessons } from './preclass.ts'
 import { stamp } from './model.ts'
 import { allUnits, units, subjects } from './hand.ts'
 import {
@@ -43,6 +44,13 @@ import {
   previewFor,
   putPreview,
 } from './trail.ts'
+import { ProjectCourse, openProjectGoal, ProjectLink } from './project-course-page.tsx'
+import { goalKind, names } from './project-course.ts'
+import { load as loadLibrary } from './storage.ts'
+import {
+  canNotify, matchesWork, participation, proofGap, publicText, rankWork,
+} from './portfolio-tools.ts'
+import { Involvement, NotifyWithdrawal, PublicCards, RecallCopy } from './portfolio-panels.tsx'
 import './pathway.css'
 
 function useJournal() {
@@ -123,6 +131,17 @@ function Form() {
           max={140}
           multi={2}
         />
+        {goalKind(v.goal) && (
+          <button
+            className="primary"
+            onClick={() => {
+              openProjectGoal(v.goal)
+              go('paths/works')
+            }}
+          >
+            用这句话开课 · {names[goalKind(v.goal)!]}
+          </button>
+        )}
         <div className="row wrap">
           <button
             className="outline"
@@ -263,6 +282,9 @@ function NewWork({
   const checkRef = (x: Link) => x.ref.id + ':' + x.ref.kind + ':' + x.ref.version
   const key = w.ref ? w.ref.id + ':' + w.ref.kind + ':' + w.ref.version : ''
   const selected = refs.find((q) => checkRef(q) === key)
+  const assisted = !!(selected?.quiz?.helped || selected?.practice?.aided)
+  const stale = previous?.ref && !refs.some((q) => checkRef(q) ===
+    [previous.ref?.id, previous.ref?.kind, previous.ref?.version].join(':'))
   const eligible = refs.filter(
     (x) =>
       x === selected ||
@@ -273,7 +295,8 @@ function NewWork({
     w.term.trim() &&
     w.skill.trim() &&
     w.role.trim() &&
-    (selected || w.retained) &&
+    (selected || (!stale && w.retained)) &&
+    (!assisted || w.help !== '独立完成') &&
     (!previous?.imported || agree)
   async function commit() {
     if (!ok || busy) return
@@ -317,7 +340,7 @@ function NewWork({
               onChange={(e) => update({ help: e.target.value as Work['help'] })}
             >
               {levels.map((level) => (
-                <option key={level}>{level}</option>
+                <option key={level} disabled={assisted && level === '独立完成'}>{level}</option>
               ))}
             </select>
           </label>
@@ -346,12 +369,14 @@ function NewWork({
           <select
             aria-label="关联本机记录"
             value={selected ? key : ''}
-            onChange={(e) =>
+            onChange={(e) => {
+              const item = refs.find((q) => checkRef(q) === e.target.value)
               update({
-                ref: refs.find((q) => checkRef(q) === e.target.value)?.ref || null,
+                ref: item?.ref || null,
                 retained: false,
+                help: (item?.quiz?.helped || item?.practice?.aided) && w.help === '独立完成' ? '有提示' : w.help,
               })
-            }
+            }}
           >
             <option value="">选择一份记录，或确认线下保留</option>
             {eligible.map((x) => (
@@ -362,7 +387,7 @@ function NewWork({
           </select>
         </label>
         {selected ? (
-          <small>{selected.info}</small>
+          <small>{selected.info}{assisted ? '。曾用提示，请保留真实参与方式。' : ''}</small>
         ) : (
           <>
             {w.ref && (
@@ -370,6 +395,7 @@ function NewWork({
                 原件已更改或不可用。请重新选择有效记录，原版本不会自动沿用。
               </Banner>
             )}
+            {stale ? <small>原件失效后不能直接转为线下证明。若另有本人作品，请单独补录。</small> :
             <label className="check">
               <input
                 type="checkbox"
@@ -377,7 +403,7 @@ function NewWork({
                 onChange={(e) => update({ retained: e.target.checked, ref: null })}
               />
               我在线下保留了本人有权使用的证明
-            </label>
+            </label>}
           </>
         )}
         {previous?.imported && (
@@ -491,6 +517,7 @@ function Journey({ x }: { x: Trail }) {
   const [query, search] = useState('')
   const proof = data.works.find((w) => w.id === s.proof)
   const check = inspect(proof, refs)
+  const gapText = proof && check.ok ? proofGap(x, s, proof, check.link) : ''
   const chapter = units.get(s.unit)
   function attach(g: Growth, t: Trail, i: number, part: Partial<Step>) {
     const current = g.items.find((v) => v.id === t.id)
@@ -524,11 +551,12 @@ function Journey({ x }: { x: Trail }) {
     const ok = await update({ personal })
     if (n === token.current) state(ok ? '已存本机' : '保存失败，请保留文字重试')
   }
-  const eligible = data.works.filter(
-    (x) =>
-      inspect(x, refs).ok &&
-      (x.title + x.skill + x.term).toLowerCase().includes(query.trim().toLowerCase()),
-  )
+  const eligible = panel === 'reuse' ? data.works.flatMap((w) => {
+    const { ok, link } = inspect(w, refs)
+    if (!ok || !matchesWork(w, link, query)) return []
+    const gap = proofGap(x, s, w, link)
+    return [{ w, link, gap, rank: rankWork(s, w, link) + (gap ? 4 : 0) }]
+  }).sort((a, b) => a.rank - b.rank) : []
   const next = x.steps.findIndex((v, j) => j > i && !done.includes(j) && !v.waive)
   return (
     <div className="journey">
@@ -690,7 +718,9 @@ function Journey({ x }: { x: Trail }) {
             <b>{proof?.title || '实践证明'}</b>
             <small>{check.text}</small>
           </div>
-          {proof && check.ok && <p>{proof.role}</p>}
+          {proof && check.ok && <p>{proof.role} · {participation(proof, check.link)}</p>}
+          {gapText && <Banner tone="warn">{gapText}</Banner>}
+          {!check.ok && <small>缺少可用证明，暂不判断是否掌握。</small>}
           {check.link && (
             <button className="link" onClick={() => go(check.link!.route)}>
               查看原始记录 <ArrowRight />
@@ -742,13 +772,16 @@ function Journey({ x }: { x: Trail }) {
         <Modal title="核对旧成果能否覆盖这一步" onClose={() => show('')}>
           <p>{s.check}</p>
           <Input label="按学期、能力或标题找作品" value={query} set={search} max={100} />
-          {eligible.slice(0, 40).map((w) => (
+          <small>也可输入课程或本人分工。相近能力优先，是否达到本步标准由你核对。</small>
+          {eligible.slice(0, 40).map(({ w, link, gap }) => (
             <div className="term-quote" key={w.id}>
               <b>{w.title}</b>
               <small>
-                {w.term} · {w.skill} · {w.help}
+                {w.term} · {w.skill} · {w.help} · {participation(w, link)}
               </small>
               <p>{w.role}</p>
+              {link?.quiz && <small>{link.info}</small>}
+              {gap && <p>{gap}</p>}
               <button
                 className="link"
                 onClick={async () => {
@@ -758,10 +791,11 @@ function Journey({ x }: { x: Trail }) {
                   }
                 }}
               >
-                符合本步标准，关联此项
+                {gap ? '只记录练习，不抵扣本步' : '符合本步标准，关联此项'}
               </button>
             </div>
           ))}
+          {eligible.length > 40 && <small>先显示 40 条，可按学期或分工继续查找。</small>}
           {!eligible.length && <p>没有符合条件的可用作品。检查关联资料，或先补一条独立记录。</p>}
         </Modal>
       )}
@@ -782,7 +816,7 @@ function Journey({ x }: { x: Trail }) {
   )
 }
 function Collection() {
-  const { today, refs, data, change, notice, go } = useJournal()
+  const { today, refs, data, change, notice, go, lib } = useJournal()
   const [term, select] = useState(''),
     [selected, pick] = useState<string[]>([])
   const [panel, show] = useState(''),
@@ -791,11 +825,51 @@ function Collection() {
     [query, filter] = useState('')
   const edit = data.works.find((w) => w.id === panel)
   const [incoming, load] = useState<unknown>()
-  const works = data.works.filter(
-    (w) => (!term || w.term === term) && (w.title + w.skill + w.role).includes(query.trim()),
+  const [lane, setLane] = useState('')
+  const records = data.works.map((w) => {
+    const status = inspect(w, refs)
+    const kind = status.ok || status.text.startsWith('仅观摩') ? participation(w, status.link) : '待核实'
+    return {w,status,kind}
+  })
+  const filtered = records.filter(({w,status}) =>
+    (!term || w.term === term) && matchesWork(w, status.link, query),
   )
-  const sharing = works.filter((w) => selected.includes(w.id) && inspect(w, refs).ok)
+  const works = filtered.filter((row) => !lane || row.kind === lane)
+  const sharing = records.filter(({w,status}) => selected.includes(w.id) && status.ok).map(row=>row.w)
+  const hidden = sharing.length - works.filter(({w,status}) => status.ok && selected.includes(w.id)).length
+  const notify = records.find(({w,status})=>panel==='notify/'+w.id && canNotify(w,status.ok))?.w
+  const recall = records.find(({w})=>panel==='recall/'+w.id && w.imported)?.w
   const preview = sharing.length ? toFile(sharing, refs) : undefined
+  async function exportSelected(archive: boolean, publicRoles?: Record<string,string>) {
+    if (!preview || (archive && resume)) return
+    try {
+      const current = await loadLibrary()
+      const ids = new Set(sharing.map((w) => w.id))
+      const rows = current.growth.works.filter((w) => ids.has(w.id))
+      const links = sources(current)
+      const fresh = toFile(rows, links)
+      if (current.rev !== lib.rev || JSON.stringify(fresh) !== JSON.stringify(preview))
+        throw Error()
+      if (publicRoles)
+        download(
+          new Blob([publicText(rows, links, publicRoles)], { type: 'text/plain' }),
+          '拾问-公开作品选录.txt',
+        )
+      else if (archive)
+        download(
+          new Blob([JSON.stringify(fresh)], { type: 'application/json' }),
+          '拾问-个人档案.swfolio',
+        )
+      else
+        download(
+          new Blob([portfolio(fresh, resume)], { type: 'text/plain' }),
+          '拾问-个人经历.txt',
+        )
+    } catch {
+      show('')
+      notice('资料或贡献记录已变化，请重新预览并核对。')
+    }
+  }
   const summary = incoming ? importWorks(data, incoming) : undefined
   async function read(file?: File) {
     if (!file) return
@@ -817,6 +891,16 @@ function Collection() {
       say('已导入，线下证明需要重新核对。')
     }
   }
+  // Omit the private list while a public preview is open, including full-page screenshots.
+  if (panel === 'public' && preview) return (
+    <PublicCards
+      key={sharing.map((w)=>w.id+'/'+w.updated).join(',')}
+      rows={sharing}
+      links={refs}
+      close={()=>show('')}
+      save={(roles)=>void exportSelected(false, roles)}
+    />
+  )
   return (
     <section className="stack">
       <div className="spread">
@@ -836,7 +920,7 @@ function Collection() {
             value={term}
             onChange={(e) => {
               select(e.target.value)
-              pick([])
+              setLane('')
             }}
           >
             <option value="">全部学期</option>
@@ -850,24 +934,38 @@ function Collection() {
           value={query}
           set={(v) => {
             filter(v)
-            pick([])
+            setLane('')
           }}
           max={100}
         />
       </div>
+      <Involvement kinds={filtered.map(row=>row.kind)} lane={lane} select={setLane} />
+      {filtered.length>0 && <small>按参与记录区分，不能据此认定独立掌握。查找也可输入学期、课程或分工。</small>}
       <div className="spread">
         <span>
-          共 {works.length} 条 · 可选 {works.filter((w) => inspect(w, refs).ok).length} 条
+          共 {works.length} 条 · 可选 {works.filter((row) => row.status.ok).length} 条
         </span>
-        <button className="outline" disabled={!sharing.length} onClick={() => show('preview')}>
+        <button className="outline" disabled={!sharing.length} onClick={() => {mode(true);show('preview')}}>
           <Download />
           预览所选 {sharing.length} 条
         </button>
       </div>
+      {sharing.length>0 && <aside className="folio-picks">
+        <div className="spread">
+          <b>本次选录 · {sharing.length} 条</b>
+          <button className="link" onClick={()=>pick([])}>清空选择</button>
+        </div>
+        {hidden>0 && <small>已选中 {hidden} 条不在当前筛选范围</small>}
+        <ol>{sharing.map((w) => <li key={w.id}>
+          <span>{w.term} · {w.title}</span>
+          <button className="link" aria-label={'取消选入 '+w.title}
+            onClick={()=>pick(selected.filter(id=>id!==w.id))}>移出</button>
+        </li>)}</ol>
+        <button className="primary" onClick={()=>show('public')}>预览公开版</button>
+      </aside>}
       {message && <Banner>{message}</Banner>}
       <div className="folio-wall">
-        {works.map((w) => {
-          const status = inspect(w, refs)
+        {works.map(({w,status,kind}) => {
           return (
             <article className="folio-leaf" key={w.id}>
               <div className="spread">
@@ -891,6 +989,17 @@ function Collection() {
               <h3>{w.title}</h3>
               <p>{w.role}</p>
               <strong>{status.text}</strong>
+              <small>{kind} · 版本 {stamp(w.updated)}{w.imported ? ' · 原署名 ' + (w.by || '未填写') : ''}</small>
+              <div className="folio-steps">
+                {data.items.flatMap((t) => t.steps.flatMap((step, index) =>
+                  step.proof === w.id ? [<button key={t.id+':'+index} className="link" onClick={() => {
+                    sessionStorage.setItem('step/'+t.id,String(index))
+                    go('paths/'+t.id)
+                  }}>
+                    {t.goal} · {step.label} · {!status.ok ? '待补证' : proofGap(t,step,w,status.link) ? '需复测' : '已关联'}
+                  </button>] : [],
+                ))}
+              </div>
               {status.link && (
                 <button className="link" onClick={() => go(status.link!.route)}>
                   {status.link.info} <ChevronRight />
@@ -900,7 +1009,7 @@ function Collection() {
                 <button className="link" onClick={() => show(w.id)}>
                   核对与更正
                 </button>
-                {!w.revoked ? (
+                {w.imported ? null : !w.revoked ? (
                   <button
                     className="link"
                     onClick={async () => {
@@ -924,6 +1033,8 @@ function Collection() {
                     恢复展示
                   </button>
                 )}
+                {canNotify(w,status.ok) && <button className="link" onClick={()=>show('notify/'+w.id)}>通知旧副本</button>}
+                {w.imported && <button className="link" onClick={()=>show('recall/'+w.id)}>核对撤回</button>}
                 <button className="link" onClick={() => show('drop-' + w.id)}>
                   删除证明
                 </button>
@@ -970,6 +1081,8 @@ function Collection() {
           </button>
         </Modal>
       )}
+      {notify && <NotifyWithdrawal work={notify} close={()=>show('')}/>}
+      {recall && <RecallCopy work={recall} close={()=>show('')} change={change}/>}
       {panel === 'preview' && preview && (
         <Modal title="检查导出内容" onClose={() => show('')} wide>
           <label className="check">
@@ -977,17 +1090,12 @@ function Collection() {
             简历节选，隐藏署名与个人复盘
           </label>
           <p>
-            文件未加密，仅在本机下载。请逐条排除他人信息和无权公开的内容，撤回展示不会收回已下载的文件。
+            这里仍包含手填内容，文件未加密。给他人看时建议选公开版。撤回展示不会收回已下载的文件。
           </p>
           <pre className="proof-text">{portfolio(preview, resume)}</pre>
           <button
             className="primary"
-            onClick={() =>
-              download(
-                new Blob([portfolio(preview, resume)], { type: 'text/plain' }),
-                '拾问-个人经历.txt',
-              )
-            }
+            onClick={() => void exportSelected(false)}
           >
             导出文字
           </button>
@@ -996,12 +1104,7 @@ function Collection() {
               <p>可重导入的版本另含本人选中记录的编号和时间，不包含原件、私有路径和权限。</p>
               <button
                 className="outline"
-                onClick={() =>
-                  download(
-                    new Blob([JSON.stringify(preview)], { type: 'application/json' }),
-                    '拾问-个人档案.swfolio',
-                  )
-                }
+                onClick={() => void exportSelected(true)}
               >
                 下载个人档案
               </button>
@@ -1034,15 +1137,17 @@ function Collection() {
 
 function Preclass({ task }: { task: Todo }) {
   const { lib, data, go, change } = useJournal()
-  const earlier = data.previews.filter((p) => p.id === task.id)
-  const last = earlier.find((p) => p.day === task.date)
-  const match = allUnits.find((u) => task.title.includes(u.topic))
+  const { earlier, current, latest: last, active, changed } = lessonState(task, data.previews)
+  const match = changed ? undefined : allUnits.find((u) => task.title.includes(u.topic))
   const [unit, pick] = useState(last?.unit || match?.id || '')
+  const [replace, approve] = useState('')
+  const row = current.find((x) => x.unit === unit)
+  const stale =
+    !row && earlier.some((x) => x.day === task.date && x.unit === unit) && replace !== unit
   const suggestion = previewFor(unit, lib.hand)
-  const row = earlier.find((x) => x.day === task.date && x.unit === unit)
   const [reply, type] = useState(row?.reply || '')
   const [show, reveal] = useState(!!row?.score && row.score !== '跳过')
-  const question = suggestion?.item.questions[0]
+  const question = suggestion?.question
   function store(reply: string, score: Preview['score']) {
     return change((g) =>
       putPreview(g, {
@@ -1059,87 +1164,116 @@ function Preclass({ task }: { task: Todo }) {
   return (
     <div className="stack">
       <h2>{task.title}</h2>
-      <small>{task.date} · 从下面选择本次上课范围，临时调课前的记录保留在下方。</small>
-      <label className="field">
-        本节范围
-        <select
-          aria-label="本节范围"
-          value={unit}
-          onChange={(e) => {
-            const u = e.target.value
-            pick(u)
-            const stored = earlier.find((x) => x.day === task.date && x.unit === u)
-            type(stored?.reply || '')
-            reveal(!!stored?.score && stored.score !== '跳过')
-          }}
-        >
-          <option value="">选择对应章节</option>
-          {subjects.map((b) => (
-            <optgroup label={b.name} key={b.id}>
-              {b.chapters.map((c) => (
-                <option key={c.id} value={c.id}>
-                  {c.topic}
-                </option>
-              ))}
-            </optgroup>
-          ))}
-        </select>
-      </label>
-      {suggestion && question && (
+      <small>
+        {task.course} · {task.date} {task.time} · 课前自评单独记录，不计作正式答卷。
+      </small>
+      {!active ? (
+        <Banner>本次安排已结束或取消，预习不再提醒。</Banner>
+      ) : (
         <>
-          <div className="path-preview stack">
-            <small>先查一处基础 · {suggestion.why}</small>
-            <h3>{suggestion.item.topic}</h3>
-            <p>{suggestion.item.idea}</p>
-            <p>{suggestion.item.example}</p>
-            <b>{question.prompt}</b>
-            <Input
-              label="我的课前尝试"
-              value={reply}
-              set={(v) => {
-                type(v)
-                reveal(false)
-                void store(v, '')
+          {changed && <Banner>上课安排已变，旧预习不再提醒。请按新通知重选章节。</Banner>}
+          <label className="field">
+            本节范围
+            <select
+              aria-label="本节范围"
+              value={unit}
+              onChange={(e) => {
+                const u = e.target.value
+                pick(u)
+                approve('')
+                const stored = current.find((x) => x.unit === u)
+                type(stored?.reply || '')
+                reveal(!!stored?.score && stored.score !== '跳过')
               }}
-              max={800}
-              multi={2}
-            />
-            {show ? (
+            >
+              <option value="">选择对应章节</option>
+              {subjects.map((b) => (
+                <optgroup label={b.name} key={b.id}>
+                  {b.chapters.map((c) => (
+                    <option key={c.id} value={c.id}>
+                      {c.topic}
+                    </option>
+                  ))}
+                </optgroup>
+              ))}
+            </select>
+          </label>
+          {suggestion?.held ? (
+            <Banner>待补章节有未交卷练习，请交卷后再看课前题与解析。</Banner>
+          ) : stale ? (
+            <div className="stack">
+              <p>今天同一章节已有调课前的尝试。再次作答会替换这一份记录。</p>
+              <button className="outline" onClick={() => approve(unit)}>
+                开始本次预习
+              </button>
+            </div>
+          ) : (
+            suggestion &&
+            question && (
               <>
-                <p>
-                  参考　{question.answer}。{question.why}
-                </p>
-                <div className="row wrap">
-                  <button className="outline" onClick={() => store(reply, '复习')}>
-                    还要复习
-                  </button>
-                  <button className="outline" onClick={() => store(reply, '了解')}>
-                    已经了解
-                  </button>
-                  <button className="link" onClick={() => go('reader/' + suggestion.item.id)}>
-                    去补这章
-                  </button>
+                <div className="path-preview stack">
+                  <small>
+                    先查一处基础 · {suggestion.why} · 读两分钟，独立试答两分钟，再用一分钟核对
+                  </small>
+                  <h3>{suggestion.item.topic}</h3>
+                  <p>{suggestion.item.idea}</p>
+                  <p>{suggestion.item.example}</p>
+                  <b>{question.prompt}</b>
+                  <Input
+                    label="我的课前尝试"
+                    value={reply}
+                    set={(v) => {
+                      type(v)
+                      reveal(false)
+                      void store(v, '')
+                    }}
+                    max={800}
+                    multi={2}
+                  />
+                  {show ? (
+                    <>
+                      <p>
+                        参考　{question.answer}。{question.why}
+                      </p>
+                      <div className="row wrap">
+                        <button className="outline" onClick={() => store(reply, '复习')}>
+                          还要复习
+                        </button>
+                        <button className="outline" onClick={() => store(reply, '了解')}>
+                          已经了解
+                        </button>
+                        <button className="link" onClick={() => go('reader/' + suggestion.item.id)}>
+                          去补这章
+                        </button>
+                      </div>
+                    </>
+                  ) : (
+                    <div className="row wrap">
+                      <button
+                        className="primary"
+                        disabled={!reply.trim()}
+                        onClick={() => reveal(true)}
+                      >
+                        核对课前题
+                      </button>
+                      <button className="link" onClick={() => store(reply, '跳过')}>
+                        跳过预习
+                      </button>
+                    </div>
+                  )}
                 </div>
+                <button className="link" onClick={() => go('reader/' + unit)}>
+                  直接去本节讲义 <ArrowRight />
+                </button>
               </>
-            ) : (
-              <div className="row wrap">
-                <button className="primary" disabled={!reply.trim()} onClick={() => reveal(true)}>
-                  核对课前题
-                </button>
-                <button className="link" onClick={() => store(reply, '跳过')}>
-                  跳过预习
-                </button>
-              </div>
-            )}
-          </div>
-          <button className="link" onClick={() => go('reader/' + unit)}>
-            直接去本节讲义 <ArrowRight />
-          </button>
+            )
+          )}
         </>
       )}
       {!!earlier.length && <h3>历次预习</h3>}
       {earlier.map((q) => (
         <p key={q.day + q.unit}>
+          {!current.includes(q) && '调课前 · '}
           {q.day}　{units.get(q.unit)?.topic || q.title} · {q.score || '草稿'}　{q.reply}
         </p>
       ))}
@@ -1150,6 +1284,8 @@ export default function Pathway() {
   const { route, id, data, refs, lib, go } = useJournal()
   const x = data.items.find((t) => t.id === id)
   const task = lib.term.tasks.find((t) => t.id === id)
+  const upcoming = route === 'preclass' && !id ? upcomingLessons(lib.term.tasks) : []
+  if (route === 'paths' && id === 'works') return <ProjectCourse />
   return (
     <div className="pathway">
       <Title
@@ -1172,22 +1308,22 @@ export default function Pathway() {
         <Collection />
       ) : route === 'preclass' ? (
         task ? (
-          <Preclass task={task} />
+          <Preclass key={task.id + '-' + lessonVersion(task)} task={task} />
         ) : !id ? (
           <div className="stack">
             <h2>哪一讲要预习？</h2>
-            {!lib.term.tasks.some((t) => !t.closed && !t.done) && (
-              <p>先从课表或通知中记下上课安排，再选章节核对基础。</p>
-            )}
-            {lib.term.tasks
-              .filter((t) => !t.closed && !t.done)
-              .sort((a, b) => a.date.localeCompare(b.date))
-              .map((t) => (
-                <button className="route-card" key={t.id} onClick={() => go('preclass/' + t.id)}>
-                  <strong>{t.title}</strong>
-                  <small>{t.date}</small>
-                </button>
-              ))}
+            {!upcoming.length && <p>先从课表或通知中记下上课安排，再选章节核对基础。</p>}
+            {upcoming.map((t, i) => (
+              <button className="route-card" key={t.id} onClick={() => go('preclass/' + t.id)}>
+                <strong>
+                  {i === 0 && t.kind === '上课' ? '下一课 · ' : ''}
+                  {t.title}
+                </strong>
+                <small>
+                  {t.course} · {t.date} {t.time} · {lessonState(t, data.previews).status}
+                </small>
+              </button>
+            ))}
             <button className="soft" onClick={() => go('agenda/notice')}>
               从课表或通知新建
             </button>
@@ -1216,6 +1352,7 @@ export default function Pathway() {
                   成长档案
                 </button>
               </div>
+              <ProjectLink />
               {data.items.map((t) => {
                 const done = credited(t, data, refs)
                 const next = t.steps.find((s, i) => !done.includes(i) && !s.waive)

@@ -23,14 +23,35 @@ data class SectionTime(val start: Long, val end: Long) {
 @Serializable data class MovieAnchor(val id: String, val digest: String, val range: SectionTime)
 
 @Serializable
+data class ShadowLink(val project: String, val span: SectionTime, val pending: Boolean = false)
+
+@Serializable
 data class CaptionLine(
     val range: SectionTime,
     val text: String,
     val source: String = "文件",
     val checked: Boolean = false,
+    val translation: String = "",
+    val shadow: ShadowLink? = null,
 ) {
+    val body
+        get() = if (translation.isBlank()) text else text + "\n" + translation
+
+    val outdated
+        get() = shadow != null && (shadow.pending || shadow.span != range)
+
+    fun correct(source: String, second: String): CaptionLine {
+        val changed = text != source.trim() || translation != second.trim()
+        return copy(
+            text = source.trim(),
+            translation = second.trim(),
+            checked = true,
+            shadow = if (changed) shadow?.copy(pending = true) else shadow,
+        )
+    }
+
     init {
-        require(text.isNotBlank() && text.length <= 1200)
+        require(text.isNotBlank() && text.length <= 1200 && translation.length <= 1200)
     }
 }
 
@@ -117,6 +138,23 @@ data class Footage(
         )
     }
 
+    // No source text is copied into the learner's project. Removing a film removes the link.
+    fun bindVoice(index: Int, expected: CaptionLine, projectId: String): Footage {
+        val c = timeline().single { it.first == index }.second
+        require(c == expected && c.checked && projectId.isNotBlank())
+        require(cues.none { it.shadow?.project == projectId } || c.shadow?.project == projectId)
+        return copy(
+            cues =
+                cues.mapIndexed { i, v ->
+                    if (i == index) v.copy(shadow = ShadowLink(projectId, c.range)) else v
+                },
+            position = c.range.start,
+            window = c.range,
+            stop = true,
+            loop = false,
+        )
+    }
+
     fun timeline(): List<Pair<Int, CaptionLine>> = cues.mapIndexedNotNull { i, x ->
         val start = maxOf(0, x.range.start + shift)
         val end = minOf(duration, x.range.end + shift)
@@ -175,7 +213,7 @@ data class Footage(
                     " --> " +
                     time(c.range.end, true) +
                     "\n" +
-                    c.text
+                    c.body
                         .replace("&", "&amp;")
                         .replace("<", "&lt;")
                         .replace(">", "&gt;")

@@ -2,6 +2,7 @@
 import './check-courses.mjs'
 import './check-resources.mjs'
 import { createHash } from 'node:crypto'
+import { execFileSync } from 'node:child_process'
 import { createReadStream, existsSync, readFileSync, readdirSync, statSync } from 'node:fs'
 import { dirname, resolve, relative, join } from 'node:path'
 import { fileURLToPath } from 'node:url'
@@ -48,6 +49,7 @@ for (const file of [
 ]) {
   assert(statSync(join(root, file)).size > 0, file + ' is empty')
 }
+execFileSync(process.execPath, [join(root, 'tools/check-curriculum.mjs')], { stdio: 'inherit' })
 let links = 0
 const docs = readdirSync(join(root, 'docs'), { recursive: true })
   .filter((name) => name.endsWith('.md'))
@@ -55,8 +57,9 @@ const docs = readdirSync(join(root, 'docs'), { recursive: true })
 for (const file of ['README.md', 'THIRD_PARTY_NOTICES.md', ...docs]) {
   const src = resolve(root, file)
   const md = readFileSync(src, 'utf8')
-  for (const match of md.matchAll(/\]\(([^)\n]+)\)|<img\s+src="([^"]+)"/g)) {
-    const ref = match[1] || match[2]
+  // CommonMark allows angle brackets around paths with parentheses or spaces.
+  for (const match of md.matchAll(/\]\((?:<([^>\n]+)>|([^)>\n]+))\)|<img\s+src="([^"]+)"/g)) {
+    const ref = match[1] || match[2] || match[3]
     if (/^(?:https?:\/\/|#)/.test(ref)) continue
     const target = resolve(dirname(src), decodeURI(ref.split('#')[0]))
     assert(!relative(root, target).startsWith('..'), 'External path in ' + file)

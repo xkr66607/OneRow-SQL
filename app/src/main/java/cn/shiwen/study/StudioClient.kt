@@ -18,6 +18,7 @@ class StudioProblem(val code: Int) :
             401 -> "账号或密码错误，或此设备登录已结束。"
             403 -> "无权访问、口令或邀请已失效。"
             409 -> "有更新，请刷新核对。你的输入仍在。"
+            422 -> "当面核对码不一致，未开放题面。请核对收件人屏幕。"
             429 -> "达到次数或容量上限，请先核对已有内容或五分钟后再试。"
             else -> "未能确认服务结果。检查网络和服务地址，重新提交前先刷新。"
         },
@@ -78,7 +79,13 @@ class StudioClient(val endpoint: String, val token: String = "") {
 }
 
 // Credentials and open rooms only live in the application process.
-class StudioSession(val client: StudioClient, profile: StudioUser) {
+class StudioSession(
+    val client: StudioClient,
+    profile: StudioUser,
+    val accountStore: Store? = null,
+) {
+    var library by mutableStateOf<LibrarySession?>(null)
+    var attachedModel by mutableStateOf<GatewayInfo?>(null)
     var me by mutableStateOf(profile.copy(token = ""))
         private set
 

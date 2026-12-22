@@ -1,0 +1,57 @@
+html.sw-large {
+  --sw-type-size: 1.25;
+}
+html.sw-large :is(button, label, h1, h2, h3, summary) {
+  overflow-wrap: anywhere;
+  white-space: normal;
+}
+html.sw-large :is(input, textarea, select) {
+  max-width: 100%;
+  min-width: 0;
+}
+html.sw-large :is(.clockface, .screen-stage) {
+  overflow-wrap: anywhere;
+}
+.sw-comfort > summary {
+  display: list-item;
+  cursor: pointer;
+  color: #185046;
+  font-size: 16px;
+  font-weight: 650;
+  padding: 11px 0;
+}
+.sw-comfort[open] > summary {
+  margin-bottom: 8px;
+}
+.sw-comfort .check {
+  display: flex;
+  gap: 10px;
+  align-items: center;
+  min-height: 44px;
+}
+html.sw-still *,
+html.sw-still *::before,
+html.sw-still *::after {
+  animation-duration: 0.01ms !important;
+  animation-iteration-count: 1 !important;
+  transition-duration: 0.01ms !important;
+  animation-delay: 0s !important;
+  transition-delay: 0s !important;
+  scroll-behavior: auto !important;
+}
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    animation-delay: 0s !important;
+    transition-delay: 0s !important;
+    scroll-behavior: auto !important;
+  }
+}
+html.sw-still button:not(:disabled):active {
+  box-shadow: inset 0 0 0 2px currentColor;
+  transform: none !important;
+}

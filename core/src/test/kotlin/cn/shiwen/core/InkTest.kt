@@ -59,4 +59,72 @@ class InkTest {
         assertNull(later.flip(0).active)
         assertEquals(2, later.flip(0).flip(1).active!!.notes.size)
     }
+
+    @Test
+    fun multirowRefusalAndIndependentRetest() {
+        var a = InkBook(mode = "独立训练").bind(one).mark { it.copy(tag = "推导", ask = "中间一项呢？") }
+        val id = a.selected
+        val raw = "(x+1)^2\n\nx^2+1"
+        assertTrue(runCatching { a.splitRows(id, "one") }.isFailure)
+        assertTrue(runCatching { a.splitRows(id, "x\n".repeat(9)) }.isFailure)
+        assertTrue(runCatching { a.copy(paused = true).splitRows(id, raw) }.isFailure)
+        assertTrue(runCatching { a.mark { it.copy(locked = true) }.splitRows(id, raw) }.isFailure)
+        a = a.splitRows(id, raw)
+        assertEquals(2, a.steps.size)
+        assertEquals("中间一项呢？", a.active!!.ask)
+        assertEquals("", a.steps.last().ask)
+        assertEquals(a.active!!.box.y + a.active!!.box.h, a.steps.last().box.y)
+        a =
+            a.mark { it.copy(checked = true) }
+                .copy(selected = a.steps.last().id)
+                .mark { it.copy(checked = true) }
+        assertNull(a.inspect(a.active!!))
+        a = a.handPaper()
+        assertTrue(runCatching { a.mark { it.transcribe("x") } }.isFailure)
+        assertTrue(a.inspect(a.active!!)!!.title.contains("不相等"))
+        assertTrue(compareHint(a.steps.first()).contains("交叉"))
+        a = a.copy(handed = false, mode = "边写边查")
+        a = a.mark { it.copy(ignored = a.pairKey(it)) }
+        assertEquals("这两行分开记录", a.inspect(a.active!!)!!.title)
+        val overlap = a.mark { it.copy(box = one) }
+        assertTrue(overlap.inspect(overlap.active!!)!!.title.contains("重叠"))
+        a = a.mark { it.transcribe("x^2+2*x+1").copy(checked = true) }
+        assertEquals("本次试算未见差异", a.inspect(a.active!!)!!.title)
+        assertNull(a.copy(mode = "静默记录").inspect(a.active!!))
+        a = a.copy(mode = "独立训练").handPaper()
+        assertEquals(listOf("x^2+1", "x^2+2*x+1"), a.active!!.submissions.map { it.text })
+        assertTrue(runCatching { a.handPaper().splitRows(a.selected, raw) }.isFailure)
+        a =
+            a.handPaper()
+                .flip(1)
+                .bind(one)
+                .mark { it.copy(tag = "推导", text = "x+3", checked = true) }
+                .handPaper()
+        assertEquals("推导起点", a.inspect(a.active!!)!!.title)
+    }
+
+    @Test
+    fun groupedCentsRefuseUnclearAmount() {
+        var a = InkBook(mode = "边写边查").bind(two).mark { it.copy(tag = "分录") }
+        a = a.splitRows(a.selected, "借：库存商品 ￥1,000.01\n借 应交税费 60.25\n贷 银行存款 1060.25")
+        fun check() = a.inspect(a.steps.last())!!
+        for (s in a.steps.drop(1)) a = a.mark(s.id) { it.copy(checked = true) }
+        assertEquals("先核对分录行", check().title)
+        a = a.mark { it.copy(checked = true) }
+        assertTrue(check().detail.contains("0.01 元"))
+        a = a.copy(selected = a.steps.last().id)
+        for (bad in
+            listOf(
+                "贷 银行存款 1060.255",
+                "贷 银行存款 -1060.26",
+                "贷 银行存款 1,060,26",
+                "贷 银行存款 $1060.26",
+                "贷 银行存款 10 60.26",
+            )) {
+            a = a.mark { it.transcribe(bad).copy(checked = true) }
+            assertEquals("先核对分录行", check().title)
+        }
+        a = a.mark { it.transcribe("贷 银行存款 1060.26").copy(checked = true) }
+        assertEquals("借贷合计相等", check().title)
+    }
 }
