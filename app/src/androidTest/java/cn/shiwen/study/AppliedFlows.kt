@@ -274,15 +274,25 @@ class AppliedFlows {
         hit("放入对读区")
         hit("校办称只开放北门", true)
         hit("据校办报道北门试点", true)
-        field("共同出处", "校办同一份公告")
-        hit("标为同源并保存")
+        // ProjectText renders the keystrokes before the database accepts the source.
+        fun fillSource(label: String, name: String, button: String, interview: Boolean) {
+            node(hasText(button) and hasClickAction()).assertIsNotEnabled()
+            field(label, name)
+            until {
+                val project = latest.projects.single()
+                project.upstream == name && project.interview == interview
+            }
+            val ready = node(hasText(button) and hasClickAction() and isEnabled())
+            app.tapVisible(ready, button)
+        }
+        fillSource("共同出处", "校办同一份公告", "标为同源并保存", false)
         until { latest.projects.single().rounds.size == 2 }
         hit("志愿者说查验工牌", true)
         node(hasContentDescription("单独采访")).performScrollTo().performClick()
-        field("出处或受访者", "本人访谈甲")
-        hit("单独列为证据")
+        fillSource("出处或受访者", "本人访谈甲", "单独列为证据", true)
         until { latest.projects.single().rounds.size == 3 }
         val p = db().projects.single()
+        assertEquals(listOf("校办同一份公告", "校办同一份公告", "本人访谈甲"), p.rounds.map { it.family })
         assertEquals("单独采访", p.rounds.last().extent)
         hit("证2　", true)
         see("回到材料 2")
