@@ -1662,13 +1662,23 @@ class AppliedFlows {
         val pw = uid()
         val marker = "北塔站点" + uid().take(8)
         val body = "稀有花粉" + uid().take(8)
+
+        // Wait for the visible result of each asynchronous operation. Record only the duration.
+        fun openAndWait(button: String, phase: String, result: SemanticsMatcher) {
+            val start = android.os.SystemClock.elapsedRealtime()
+            hit(button)
+            app.waitUntil(45_000) { app.onAllNodes(result).fetchSemanticsNodes().isNotEmpty() }
+            val ms = android.os.SystemClock.elapsedRealtime() - start
+            android.util.Log.i("DrawerTiming", "$phase ms=$ms")
+        }
+
         try {
             app.runOnIdle { vm.go(Place.LOCKER) }
             see("创建独立保密夹")
             fill(0, pw)
             fill(1, pw)
             toggle("我已单独保留原件")
-            hit("创建并打开")
+            openAndWait("创建并打开", "create", hasText("新建私密卡") and hasClickAction())
             hit("新建私密卡")
             field("问题或标题", marker)
             field("保密正文", body)
@@ -1688,10 +1698,10 @@ class AppliedFlows {
             assertFalse(listOf(marker, pw, body, "只供本次对照").any { it in disk })
             assertTrue(Recall.find(db(), marker).isEmpty())
             fill(0, pw + "t")
-            hit("解锁保密夹")
+            openAndWait("解锁保密夹", "reject", hasText("口令不匹配", substring = true))
             see("口令不匹配")
             fill(0, pw)
-            hit("解锁保密夹")
+            openAndWait("解锁保密夹", "unlock", hasText(marker) and hasClickAction())
             hit(marker)
             see(body)
             hit("删除本张")
@@ -1703,7 +1713,8 @@ class AppliedFlows {
             assertTrue(runBlocking { repo.unlock(pw.toCharArray(), true) }.cards.list.isEmpty())
         } finally {
             app.runOnIdle { vm.home() }
-            if (target.isFile) {
+            // Check under the drawer's write lock before testing the file path.
+            if (runBlocking { repo.exists() } && target.isFile) {
                 // Only the disposable fixture just created with this test's random passphrase.
                 runBlocking { repo.unlock(pw.toCharArray(), true) }
                 check(
@@ -2377,9 +2388,9 @@ class AppliedFlows {
         app.onAllNodes(hasText("找到一处不相等", true)).assertCountEquals(0)
         hit("边写边查")
         see("交叉乘出来的项")
-        hit("这两行无需相等")
+        app.toggleComparison("这两行无需相等", true, ::book)
         see("这两行分开记录")
-        hit("恢复相邻试算")
+        app.toggleComparison("恢复相邻试算", false, ::book)
         see("找到一处不相等")
         hit("独立训练")
         until { book().mode == "独立训练" }

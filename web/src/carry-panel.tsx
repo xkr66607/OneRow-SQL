@@ -124,8 +124,8 @@ export function CarryPanel({ login }: { login: string }) {
                 条纠错。不带班级通知、私人疑问、录音或保密资料。带入后会进入该账号的加密同步范围。
               </small>
               {part.drafts.some((d) =>
-                lib.workbook.visits.some((v) => v.course === course && v.at >= d.started),
-              ) && <p>账号库在开卷后读过这门课，对应草稿会标为用过帮助。</p>}
+                lib.workbook.visits.some((v) => v.course === course && v.version === d.version && Math.max(v.at, v.alsoReadAt ?? 0) >= d.started),
+              ) && <p>开卷后读过这门课。续答时只对同版同节的题目询问是否参考，不会把整卷记为求助。</p>}
               {!!part.notes.length && (
                 <details>
                   <summary>复核本节批注</summary>

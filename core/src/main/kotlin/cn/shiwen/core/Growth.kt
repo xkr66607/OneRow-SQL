@@ -179,8 +179,10 @@ data class Artifact(
         if (link == null && !retained) return ReviewState("缺少原件 · 待补证")
         if (link?.practice?.aided == true && report.help == "独立完成")
             return ReviewState("练习有提示记录 · 请核对参与方式", false, link)
+        if ((link?.quiz?.uncertain ?: 0) > 0 && report.help == "独立完成")
+            return ReviewState("作答时查阅过讲义 · 与答卷的关联待确认", false, link)
         if ((link?.quiz?.helped ?: 0) > 0 && report.help == "独立完成")
-            return ReviewState("答卷有提示记录 · 请核对参与方式", false, link)
+            return ReviewState("答卷有帮助或重做记录 · 请核对参与方式", false, link)
         if (report.help == "仅观摩") return ReviewState("仅观摩 · 需要实际尝试", false, link)
         return ReviewState(
             (if (link == null) "线下自述" else "本机有记录") + " · " + report.help +

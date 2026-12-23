@@ -65,10 +65,13 @@ internal fun CarryPanel(w: StudioWork) {
             )
             if (
                 part.drafts.any { d ->
-                    account.workbook.visits.any { it.course == chosen && it.at >= d.started }
+                    account.workbook.visits.any {
+                        it.course == chosen && it.version == d.version &&
+                            maxOf(it.at, it.alsoReadAt) >= d.started
+                    }
                 }
             )
-                Caption("账号库在开卷后读过这门课，对应草稿会标为用过帮助。")
+                Caption("开卷后读过这门课。续答时只对同版同节的题目询问是否参考，不会把整卷记为求助。")
             if (part.notes.isNotEmpty()) {
                 var show by remember(chosen) { mutableStateOf(false) }
                 Link(if (show) "收起批注" else "复核本节批注") { show = !show }

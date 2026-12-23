@@ -68,9 +68,7 @@ class PassageFlows {
 
     private fun hit(name: String) {
         val row = node(hasText(name) and hasClickAction())
-        runCatching { row.performScrollTo() }
-        row.assertIsEnabled().assertIsDisplayed().performClick()
-        app.waitForIdle()
+        app.tapVisible(row, name)
     }
 
     private fun see(name: String) = node(hasText(name, true))

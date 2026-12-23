@@ -2,7 +2,7 @@
 
 [开始学习](https://xkr66607.github.io/OneRow-SQL/#/semester/calculus) · [课程清单](../curriculum.md) · [范围与复算记录](../calculus.md) · [全部原始字段](../../../curriculum/calculus.json)
 
-2026.12.21.1 · 教材 82/82 节。同济八版上 46、下 36，附录及习题栏另计。共 12 组、82 节、224 项课内任务。43 节有考核直接定位，另 39 节可练但未单列考核。本人教学班待导入通知或大纲后另核。
+2026.12.23.1 · 教材 82/82 节。同济八版上 46、下 36，附录及习题栏另计。共 12 组、82 节、224 项课内任务。43 节有考核直接定位，另 39 节可练但未单列考核。本人教学班待导入通知或大纲后另核。
 
 对照同济第八版上下册，自编 12 章 82 节，含 7 个选学整节和节内选读。上册对应第一学期，下册对应第二学期，均为通用范围。各校进度、删节和考核另以本班大纲为准。8 套独立模拟卷含自评题。内容经资料交叉核对和程序复算，未经教师审定。
 
@@ -89,11 +89,11 @@
 | [12.1 常数项级数的概念和性质](https://xkr66607.github.io/OneRow-SQL/#/semester/calculus~12.1) | 常规，选读柯西审敛原理 | hep2、tj、syllabus | [无限多段越来越短的路，加起来一定走不远吗？](../../../curriculum/calculus.json#L4460) | 3 / 1 | 未单列 |
 | [12.2 常数项级数的审敛法](https://xkr66607.github.io/OneRow-SQL/#/semester/calculus~12.2) | 常规，选读绝对收敛级数的性质 | hep2、tj、syllabus | [符号交替的级数已经收敛，去掉正负号后还会收敛吗？](../../../curriculum/calculus.json#L4526) | 2 / 1 | 7.2、8.3 |
 | [12.3 幂级数](https://xkr66607.github.io/OneRow-SQL/#/semester/calculus~12.3) | 常规 | hep2、tj、syllabus | [我已经算出收敛半径 R=1，为什么作业还标出两个没有核对的端点？](../../../curriculum/calculus.json#L4591) | 6 / 1 | 7.6 |
-| [12.4 函数展开成幂级数](https://xkr66607.github.io/OneRow-SQL/#/semester/calculus~12.4) | 常规 | hep2、tj | [把函数反复求导得到一串系数，能保证级数加回去等于原函数吗？](../../../curriculum/calculus.json#L4714) | 1 / 2 | 未单列 |
-| [12.5 函数的幂级数展开式的应用](https://xkr66607.github.io/OneRow-SQL/#/semester/calculus~12.5) | 常规 | hep2、tj | [计算器只保留有限项，怎样在动手前保证近似误差足够小？](../../../curriculum/calculus.json#L4759) | 1 / 1 | 未单列 |
-| [12.6 函数项级数的一致收敛性及其基本性质](https://xkr66607.github.io/OneRow-SQL/#/semester/calculus~12.6) | 选学 | hep2、tj | [每个点最终都算得准，能不能给整张图只设置一个统一的截断次数？](../../../curriculum/calculus.json#L4804) | 1 / 1 | 未单列 |
-| [12.7 傅里叶级数](https://xkr66607.github.io/OneRow-SQL/#/semester/calculus~12.7) | 常规 | hep2、tj | [用一组正弦和余弦重建周期波形，遇到跳变时会取哪一个值？](../../../curriculum/calculus.json#L4849) | 1 / 1 | 未单列 |
-| [12.8 一般周期函数的傅里叶级数](https://xkr66607.github.io/OneRow-SQL/#/semester/calculus~12.8) | 常规，选读傅里叶级数的复数形式 | hep2、tj | [传感器每 6 秒重复一次，为什么不能直接把所有基函数写成 sin(nt)？](../../../curriculum/calculus.json#L4894) | 2 / 1 | 8.6 |
+| [12.4 函数展开成幂级数](https://xkr66607.github.io/OneRow-SQL/#/semester/calculus~12.4) | 常规 | hep2、tj | [把函数反复求导得到一串系数，能保证级数加回去等于原函数吗？](../../../curriculum/calculus.json#L4715) | 1 / 2 | 未单列 |
+| [12.5 函数的幂级数展开式的应用](https://xkr66607.github.io/OneRow-SQL/#/semester/calculus~12.5) | 常规 | hep2、tj | [计算器只保留有限项，怎样在动手前保证近似误差足够小？](../../../curriculum/calculus.json#L4760) | 1 / 1 | 未单列 |
+| [12.6 函数项级数的一致收敛性及其基本性质](https://xkr66607.github.io/OneRow-SQL/#/semester/calculus~12.6) | 选学 | hep2、tj | [每个点最终都算得准，能不能给整张图只设置一个统一的截断次数？](../../../curriculum/calculus.json#L4805) | 1 / 1 | 未单列 |
+| [12.7 傅里叶级数](https://xkr66607.github.io/OneRow-SQL/#/semester/calculus~12.7) | 常规 | hep2、tj | [用一组正弦和余弦重建周期波形，遇到跳变时会取哪一个值？](../../../curriculum/calculus.json#L4850) | 1 / 1 | 未单列 |
+| [12.8 一般周期函数的傅里叶级数](https://xkr66607.github.io/OneRow-SQL/#/semester/calculus~12.8) | 常规，选读傅里叶级数的复数形式 | hep2、tj | [传感器每 6 秒重复一次，为什么不能直接把所有基函数写成 sin(nt)？](../../../curriculum/calculus.json#L4895) | 2 / 1 | 8.6 |
 
 ## 独立考核
 

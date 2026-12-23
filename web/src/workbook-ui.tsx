@@ -1,4 +1,5 @@
 import {sameClassForm} from './class-outline.ts'
+import {helpedBy} from './course-aid.ts'
 import {useCallback} from 'react'
 import {useApp} from './ui.tsx'
 import {type Workbook, begin, storeDraft, type Item} from './workbook.ts'
@@ -18,7 +19,7 @@ export function useWorkbook(){
     const pending=prev.drafts.find(d=>sameClassForm(d.form,x.form)&&d.version===x.version&&d.course===x.course&&d.items.length===items.length&&d.items.every((v,i)=>v.key===items[i].key))
     if(pending){
       id=pending.id
-      return help?storeDraft(prev,{...pending,items:pending.items.map(a=>({...a,help:true}))}):prev
+      return help?storeDraft(prev,{...pending,items:pending.items.map(a=>helpedBy(a,'repeat'))}):prev
     }
     return storeDraft(prev,x)
   })

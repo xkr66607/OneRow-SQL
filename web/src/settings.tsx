@@ -400,12 +400,12 @@ export default function Settings() {
           <PhoneImport />
           <section className="sheet stack">
             <h2>关于拾问</h2>
-            <small>Web · 1.0.0 Beta 5</small>
+            <small>Web · 1.0.0 Beta 5.1</small>
             <a href="https://github.com/xkr66607/OneRow-SQL" target="_blank" rel="noreferrer">
               源代码与反馈
             </a>
             <a
-              href="https://github.com/xkr66607/OneRow-SQL/releases/tag/shiwen-v1.0.0-beta.5"
+              href="https://github.com/xkr66607/OneRow-SQL/releases/tag/shiwen-v1.0.0-beta.5.1"
               target="_blank"
               rel="noreferrer"
             >

@@ -30,7 +30,10 @@ export function ModelAllowance({ server, busy }: { server: Server; busy: boolean
           : label +
               (result.remaining == null
                 ? ' · 网关未设次数上限'
-                : ' · 查询时剩余 ' + result.remaining + ' 次'),
+                : ' · 查询时剩余 ' +
+                  result.remaining +
+                  ' 次' +
+                  (result.remaining === 0 ? '。可以先用本机辅导，稍后再核对。' : '')),
       )
     } catch {
       if (current === controller.current) setMessage('暂时查不到余量，未向模型提交问题。')

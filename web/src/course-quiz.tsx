@@ -3,7 +3,9 @@ import { CourseLine } from './course-line'
 import {ArrowLeft,ArrowRight,BookOpen,Check,ChevronRight,Lightbulb,Pause,Play,Send,Volume2} from 'lucide-react'
 import type {Syllabus,Prompt} from './syllabus-types.ts'
 import {useWorkbook} from './workbook-ui.tsx'
-import {displayOrder,handIn,hasReply,questions,recent,storeDraft,type Sitting} from './workbook.ts'
+import {courseReadings,declareReading,evidenceNote,helpedBy,readingChoice} from './course-aid.ts'
+import {matchesRetry} from './course-review.ts'
+import {displayOrder,follow,handIn,hasReply,questions,recent,storeDraft,type Sitting,type Item} from './workbook.ts'
 import {questionHistory} from './question-history.ts'
 import {classPlan,classNameOf,sameClassForm} from './class-outline.ts'
 import {joined,shelfPath} from './syllabus-search.ts'
@@ -76,6 +78,7 @@ export function Assessment({c}:{c:Syllabus}){
  <small>自编练习 · 未经教师审定。未纳入本班通知的范围不能当作考试安排。</small>
  <label>计时提醒（分钟）<input type="number" min={0} max={1440} value={minutes||''} placeholder="不计时" onChange={e=>duration(Math.min(1440,Math.max(0,Math.floor(Number(e.target.value)))))}/></label>
  <small>离开时暂停，时间到只提醒。可随时继续，个人练习不向学校提交。</small>
+ <small>作答期间读过同版同节讲义，可在对应题目说明是否参考。只影响复习建议，不扣分。</small>
  <button className="primary" disabled={!items.length} onClick={()=>waiting?go('sitting/'+waiting.id):launch(c,items,title,classId,minutes)}>{waiting?'继续未交答卷':'开始作答'}<ArrowRight/></button>
  {!!drafts.length&&<button className="link" onClick={()=>go('workbook/'+c.id)}>查看本课 {drafts.length} 份未交卷</button>}
  </aside>
@@ -90,15 +93,35 @@ export function Trial({c,lesson}:{c:Syllabus;lesson:string}){
  const choices=['v:'+lesson,'t:'+lesson,...[...bank.values()].filter(x=>x.lesson===lesson&&/^[lcb]:/.test(x.key)).map(x=>x.key)]
  const key=choices.find(prior.fresh)||choices.find(x=>x!==history[0])||choices[0]
  const item=bank.get(key)
+ const pending=useMemo(()=>{
+   const todo=new Map<string,Item>()
+   for(const row of follow(w)){
+    if(row.sheet.course!==c.id||row.r.lesson!==lesson)continue
+    for(const t of row.pending){
+     const candidate=bank.get(t.r.key)
+     if(candidate?.lesson===lesson&&matchesRetry(t,c.version,candidate.task.question))todo.set(candidate.key,candidate)
+    }
+   }
+   return [...todo.values()]
+ },[w,c,lesson,bank])
  return <section className="sw-quiz">
  <div className="sw-breadcrumb"><button onClick={()=>go('workbook')}><ArrowLeft/>答卷记录</button><span>{c.title}</span></div>
  <div className="sw-pad">
  <h1>{title||'课程目录已更新'}</h1>
+ {!!pending.length&&<div className="sw-exposition">
+ <h2>本节还有 {pending.length} 题待巩固</h2>
+ <p>先试原题，交卷后再看上次的依据。每题单独记录。</p>
+ {pending.map(t=><div key={t.key}>
+ <p><CourseLine course={c.id} value={t.task.question}/></p>
+ <button className="outline" onClick={()=>launch(c,[t],title+' · '+t.name+'重答','review')}>重做这题 · {t.name}<ArrowRight/></button>
+ </div>)}</div>}
+ {!pending.some(p=>p.key===key)&&<>
  <p>{item?!prior.fresh(key)?'本节没有可确认的新题。原题或旧稿同号题按重做练习。':'先不看上次的答案，试一道没有入卷记录的题。':'未找到对应题目，历史作答仍可回看。'}</p>
  {item&&<button className="primary" onClick={()=>launch(c,[item],title+' · '+item.name,'follow')}>{prior.fresh(key)?'独立试一次':'重做一次'}<ArrowRight/></button>}
+ </>}
  <button className="link" onClick={()=>go(shelfPath(c.id,lesson))}>先回讲义</button></div></section>
 }
-function English({task,onHelp}:{task:Prompt;onHelp:()=>void}){
+function English({task,onHelp}:{task:Prompt;onHelp:()=>Promise<boolean>}){
  const [msg,set]=useState(''),[text,read]=useState(false)
  useEffect(()=>()=>{if('speechSynthesis' in window)speechSynthesis.cancel()},[])
  function play(){
@@ -112,14 +135,15 @@ function English({task,onHelp}:{task:Prompt;onHelp:()=>void}){
  }
  return <div className="sw-copy">
  {task.listen&&<><div className="sw-actions"><button className="outline" onClick={play}><Volume2/>播放听力</button>
- <button className="link" onClick={()=>{onHelp();read(!text)}}>{text?'收起文字稿':'看文字稿 · 记为帮助'}</button></div>
+ <button className="link" onClick={async()=>{if(text||await onHelp())read(!text)}}>{text?'收起文字稿':'看文字稿 · 记为帮助'}</button></div>
  {msg&&<small role="status">{msg}</small>}{text&&<p lang="en">{task.listen}</p>}</>}
  {task.speak&&<small>先按题目大声表达，再记下自己的要点。可在「对照作品」录两遍比较，口语按要点自评。</small>}
  </div>
 }
 export function SittingPage({c,initial}:{c:Syllabus;initial:Sitting}){
- const {write,go}=useWorkbook()
+ const {write,go,w}=useWorkbook()
  const [x,view]=useState(initial)
+ const readings=useMemo(()=>courseReadings(w,initial),[w.visits,initial.course,initial.version,initial.started])
  const [ok,stored]=useState('进度已存本机')
  const active=useRef(x)
  const [committed,publish]=useState(initial)
@@ -187,6 +211,18 @@ export function SittingPage({c,initial}:{c:Syllabus;initial:Sitting}){
  }
  if(x.version!==c.version||x.items.some(a=>!bank.has(a.key)||a.pickedText&&a.pickedText!==bank.get(a.key)?.task.options?.[a.pick])||!current||!t)return <div className="sheet stack"><h2>原题版本已变，未交卷保留</h2><p>原版 {x.version} / 当前 {c.version}</p>{x.items.map(i=><p key={i.key}>{i.key} · {i.pick>=0?(i.pickedText||'原题库选项 '+(i.pick+1)):''} {i.answer}</p>)}<button className="outline" onClick={()=>go('workbook')}>回答卷记录</button></div>
  const saved=committed.items[x.index]
+ const readAt=readings.get(current.lesson)??0
+ const opinion=readingChoice(item,readAt)
+ const related=x.items.filter(a=>{
+   const at=readings.get(bank.get(a.key)!.lesson)
+   return !a.help&&hasReply(a)&&at&&!readingChoice(a,at)
+ }).length
+ const reading=!!readAt&&!item.help&&<div role="group" aria-label="本题与讲义的关联">
+ <b>作答期间读过本节，这题参考了吗？</b>
+ <div className="sw-strip">{(['yes','no'] as const).map(v=>
+ <button key={v} aria-pressed={opinion===v} onClick={()=>answer(declareReading(item,readAt,opinion===v?'':v))}>{v==='yes'?'参考了讲义':'这题没参考'}</button>)}</div>
+ <small>{opinion?'仅记在这道题。再次点选可撤回。':'可不选，保留为查阅待确认。不算独立答对，也不扣分。'}</small>
+ </div>
  const done=x.items.filter(hasReply).length
  const left=Math.ceil((x.minutes*60000-elapsed)/1000)
  return <section className="sw-quiz">
@@ -201,16 +237,19 @@ export function SittingPage({c,initial}:{c:Syllabus;initial:Sitting}){
  <progress aria-label="当前题号" max={x.items.length} value={x.index+1}/>
  {paused?<><h2>练习暂停，草稿仍在</h2><button className="primary" onClick={()=>{session.current=Date.now();stop(false)}}><Play/>继续计时</button></>:<>
  <h1 id="sw-prompt" tabIndex={-1} className="sw-question"><CourseLine course={c.id} value={t.question}/></h1>
- {(t.listen||t.speak)&&<English key={item.key} task={t} onHelp={()=>answer({help:true})}/>}
+ {(t.listen||t.speak)&&<English key={item.key} task={t} onHelp={()=>answer(helpedBy(item,'transcript'))}/>}
  {t.options&&<div className="sw-options">{displayOrder(x.id,item.key,t.options.length).map((i,pos)=>
   <button key={i} aria-pressed={item.pick===i && saved?.pick===i} data-storing={item.pick===i && saved?.pick!==i || undefined} onClick={()=>answer({pick:item.pick===i?-1:i,pickedText:item.pick===i?undefined:t.options![i]})}><span>{'ABCDEF'[pos]}</span><span><CourseLine course={c.id} value={t.options![i]}/></span>{item.pick===i&&saved?.pick===i&&<Check/>}</button>)}</div>}
+ {t.options&&reading}
  <label className="sw-response">{t.options?'我的依据（可选）':'我的回答'}
  <textarea maxLength={8000} rows={t.options?2:6} value={item.answer} placeholder={t.options?'哪些条件让你这样选？':'写出自己的步骤、证据或作品说明…'} onChange={e=>answer({answer:e.target.value})}/></label>
+ {!t.options&&reading}
+ {saved.help&&<small>{evidenceNote(saved)}</small>}
  {!multi&&<div className="sw-help">
- {saved?.help?<p><b>已用帮助</b>　{t.hint||c.chapters.flatMap(ch=>ch.lessons).find(l=>l.id===current.lesson)?.conditions}</p>:
- <button className="link" disabled={item.help&&!saved?.help&&ok.startsWith("保存中")} onClick={()=>answer({help:true})}><Lightbulb size={17}/>给我一个提示</button>}
+ {saved.support?.sources.includes('hint')?<p><b>已用帮助</b>　{t.hint||c.chapters.flatMap(ch=>ch.lessons).find(l=>l.id===current.lesson)?.conditions}</p>:
+ <button className="link" disabled={item.help&&ok.startsWith("保存中")} onClick={()=>answer(helpedBy(item,'hint'))}><Lightbulb size={17}/>给我一个提示</button>}
  <button className="link" onClick={async()=>{
-  if(await answer({help:true}))go(shelfPath(c.id,current.lesson))
+  if(await answer(helpedBy(item,'lesson')))go(shelfPath(c.id,current.lesson))
  }}><BookOpen size={17}/>回讲义 · 记为帮助</button>
  </div>}
  <div className="sw-quiz-tools">
@@ -226,6 +265,7 @@ export function SittingPage({c,initial}:{c:Syllabus;initial:Sitting}){
  </div>
  {confirm&&<Modal title="交卷后显示解析" onClose={()=>ask(false)}>
  <p>已答 {done} 题，剩余 {x.items.length-done} 题未答。保留原稿，未作答单独标明。</p>
+ {related>0&&<p>{related} 道已答题有关联阅读，未确认是否参考。可回到题目说明，也可直接交卷，不扣分。</p>}
  <button className="primary" onClick={submit}>确认交卷</button><button className="link" onClick={()=>ask(false)}>回去检查</button></Modal>}
  </section>
 }

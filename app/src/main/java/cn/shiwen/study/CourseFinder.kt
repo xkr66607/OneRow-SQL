@@ -66,7 +66,7 @@ fun StudyPages(vm: StudyModel, shelf: Shelf, r: Route) {
                     Box(Modifier.fillMaxSize(), Alignment.Center) {
                         CircularProgressIndicator(color = Pine)
                     }
-                draft != null -> SittingPage(vm, course, draft)
+                draft != null -> SittingPage(vm, w, course, draft)
                 r.place == Place.ASSESS -> AssessmentPage(vm, w, course)
                 r.place == Place.TRIAL -> TrialPage(vm, w, course, r.opt)
                 r.opt.isBlank() || r.opt.startsWith("@") ->
@@ -299,7 +299,7 @@ fun StudyModel.launchCourse(
                     .maxByOrNull { it.at }
             if (draft != null) {
                 target = draft.id
-                if (help) w.saveDraft(draft.copy(items = draft.items.map { it.copy(help = true) }))
+                if (help) w.saveDraft(draft.copy(items = draft.items.map { it.helpedBy("repeat") }))
                 else w
             } else w.saveDraft(x)
         }

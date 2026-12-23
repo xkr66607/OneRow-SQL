@@ -313,8 +313,10 @@ export function inspect(w: Work | undefined, refs: Link[]) {
   if (!link && !w.retained) return { ok: false, text: '缺少原件 · 待补证' }
   if (link?.practice?.aided && w.help === '独立完成')
     return { ok: false, text: '练习有提示记录 · 请核对参与方式', link }
+  if (link?.quiz?.uncertain && w.help === '独立完成')
+    return { ok: false, text: '作答时查阅过讲义 · 与答卷的关联待确认', link }
   if (link?.quiz?.helped && w.help === '独立完成')
-    return { ok: false, text: '答卷有提示记录 · 请核对参与方式', link }
+    return { ok: false, text: '答卷有帮助或重做记录 · 请核对参与方式', link }
   return {
     ok: w.help !== '仅观摩',
     link: link || undefined,

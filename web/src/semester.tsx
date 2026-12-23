@@ -229,12 +229,7 @@ function Reader({c,l,ch}:{c:Syllabus;l:Topic;ch:Unit}){
   void write(b=>{
    const old=recent(b.visits.filter(related))
    const visits=putFirst(b.visits,{...patch(old),...origin,section:focus,opened:{...old?.opened,[now[0]]:now[2]}})
-   const drafts=b.drafts.map(d=>{
-    if(d.course!==c.id||d.version!==c.version)return d
-    const items=d.items.map(a=>bank.get(a.key)?.lesson===l.id&&!a.help?{...a,help:true}:a)
-    return {...d,items}
-   })
-   return {...b,visits,drafts}
+   return {...b,visits}
   })
  },[c.id,l.id,focus])
  async function store(body=draft,star?:boolean){

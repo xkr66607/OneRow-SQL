@@ -279,6 +279,12 @@ fun SolvePage(vm: StudyModel, s: Campus) {
             },
             footer = {
                 Foot {
+                    if (single)
+                        LightAction(
+                            "稍后继续",
+                            Modifier.weight(1f),
+                            enabled = !submitting && rationale == x.reasons[i],
+                        ) { vm.home() }
                     if (!single)
                         LightAction("上一题", Modifier.weight(1f), enabled = i > 0 && active) {
                             edit { it.copy(index = i - 1) }
@@ -417,7 +423,7 @@ fun SolvePage(vm: StudyModel, s: Campus) {
                     }
                 }
             Row(horizontalArrangement = Arrangement.spacedBy(18.dp)) {
-                Link("稍后继续") { vm.home() }
+                if (!single) Link("稍后继续") { vm.home() }
                 Link("放弃本次作答", color = Red) { discarding = true }
             }
         }

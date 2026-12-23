@@ -176,6 +176,12 @@ class PortfolioFileFlow {
             hit("删除证明")
             hit("确认删除证明")
             app.waitUntil(15000) { remote.id in journal.removed }
+            // The filtered lazy list can still be replacing the deleted row. Check its
+            // visible empty state before the same file is selected again.
+            node(hasText("没有对应经历。可补录自己的贡献或沿学习路线提交成果。"))
+                .performScrollTo()
+                .assertIsDisplayed()
+            app.onAllNodes(hasText(remote.role)).assertCountEquals(0)
             merge(uri, false)
             val deleted = local.copy(removed = local.removed + remote.id)
             assertEquals(deleted, journal)

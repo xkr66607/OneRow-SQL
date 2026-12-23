@@ -1,6 +1,7 @@
 import type { Growth, Link, Step, Trail, Work } from './trail.ts'
 import { publicPractice } from './practice-record.ts'
-import type { Workbook, Rating } from './workbook.ts'
+import { uncertainEvidence, type Workbook, type Rating } from './workbook.ts'
+import { courseAdvisory } from './course-review.ts'
 import directory from '../../curriculum/directory.json' with { type: 'json' }
 const courseTitles = new Map(directory.map((s) => [s.id, s.title]))
 
@@ -12,12 +13,14 @@ export type QuizFacts = {
   self: number
   retry: number
   skipped: number
+  uncertain?: number
 }
 
 export function quizFactsText(q: QuizFacts) {
   return [
     '未用提示答对 ' + q.correct + ' / ' + q.total,
-    q.helped && '用过提示 ' + q.helped,
+    q.helped && '有帮助或重做记录 ' + q.helped,
+    q.uncertain && '查阅待确认 ' + q.uncertain,
     q.self && '自评题 ' + q.self,
     q.retry && '待重练 ' + q.retry,
     q.skipped && '未作答 ' + q.skipped,
@@ -52,16 +55,21 @@ export function courseProofs(book: Workbook | undefined): Link[] {
         frozen = true
         break
       }
+      if (courseAdvisory(s, r)?.exempt) {
+        q.total--
+        continue
+      }
       revision = Math.max(revision, mark?.at ?? 0)
       correction = Math.max(correction, r.correction?.at ?? 0)
       if (r.status === 'skip') {
         q.skipped++
         continue
       }
+      if (uncertainEvidence(r)) q.uncertain = (q.uncertain || 0) + 1
       if (r.help) q.helped++
       if (r.status === 'self') q.self++
       if (r.status === 'no' || mark?.rating === 'again' || mark?.rating === 'partial') q.retry++
-      else if (!r.help && r.status === 'yes' && r.right) q.correct++
+      else if (!r.help && !uncertainEvidence(r) && r.status === 'yes' && r.right) q.correct++
     }
     if (frozen || q.total === q.skipped) continue
     const version = [
@@ -77,6 +85,7 @@ export function courseProofs(book: Workbook | undefined): Link[] {
       q.skipped,
       s.course,
       s.version,
+      ...(q.uncertain ? ['u', q.uncertain] : []),
     ].join('/')
     // Long custom editions cannot be pinned unambiguously in the existing 140-character pointer.
     if (version.length > 140) continue
@@ -95,6 +104,7 @@ export const lanes = ['独立记录', '有辅助', '团队贡献', '自评记录
 export function participation(w: Work, link?: Link) {
   if (w.help === '仅观摩') return '仅观摩'
   if (w.help === '同伴协作') return '团队贡献'
+  if (link?.quiz?.uncertain) return '待核实'
   if (w.help !== '独立完成' || link?.quiz?.helped) return '有辅助'
   if (!link || link.practice || link.ref.kind === '日程' || link.ref.kind === '练习对照' || link.quiz?.self)
     return '自评记录'
@@ -106,6 +116,7 @@ const independent =
   /独立(?:完成|分析|解释|复现|成组|验证|解答|作答|撰写|演示|推导|编写|操作|设计|求解)|无提示|不借助|不看示例|闭卷|脱稿/u
 export function proofGap(t: Trail, s: Step, w: Work, link?: Link) {
   if (link?.practice) return '录音对照只记本人练习，不作能力达标证明。'
+  if (link?.quiz?.uncertain) return '作答时查阅过相关讲义，是否参考尚未确认。可重新独立作答。'
   if (link?.quiz?.retry) return '仍有错题或未达要点，请重练后再核对。'
   if (link?.quiz?.skipped) return '答卷有留空，先补齐练习。'
   if (

@@ -25,22 +25,27 @@ export function carryCourse(target: Workbook, source: Workbook, course: string) 
   if (occupied(target, source).includes(course))
     throw Error('账号库已有这门课的学习记录，未覆盖已有进度。')
   const part = pickCarry(source, course)
-  const seen = target.visits.filter((x) => x.course === course)
-  part.visits = part.visits.filter(
-    (v) => !seen.some((t) => t.version === v.version && t.lesson === v.lesson),
-  )
-  // A second library might have exposed the lesson while a guest answer was in progress.
-  part.drafts = part.drafts.map((d) =>
-    seen.some((v) => v.at >= d.started)
-      ? { ...d, items: d.items.map((x) => ({ ...x, help: true })) }
-      : d,
-  )
-  const next = { ...target }
+  // Keep the account's reading position. For identical versions and sections, retain
+  // the guest's later visit as context too. Never mark an entire paper as assisted.
+  const scope = (v: Workbook['visits'][number]) => JSON.stringify([v.version, v.lesson])
+  const recent = new Map<string, number>()
+  for (const v of part.visits) {
+    recent.set(scope(v), Math.max(recent.get(scope(v)) ?? 0, v.at, v.alsoReadAt ?? 0))
+  }
+  const seen = new Set<string>()
+  const visits = target.visits.map((v) => {
+    if (v.course !== course) return v
+    seen.add(scope(v))
+    const at = recent.get(scope(v)) ?? 0
+    return at > Math.max(v.at, v.alsoReadAt ?? 0) ? { ...v, alsoReadAt: at } : v
+  })
+  part.visits = part.visits.filter((v) => !seen.has(scope(v)))
+  const next = { ...target, visits }
   const ids = new Set(fields.flatMap((f) => target[f].map((r) => r.id.toLowerCase())))
   for (const f of fields) {
     if (part[f].some((r) => ids.has(r.id.toLowerCase())))
       throw Error('有相同编号的记录，已停止带入。')
-    Object.assign(next, { [f]: [...target[f], ...part[f]].sort((a, b) => b.at - a.at) })
+    Object.assign(next, { [f]: [...next[f], ...part[f]].sort((a, b) => b.at - a.at) })
   }
   return workbookSchema.parse(next)
 }

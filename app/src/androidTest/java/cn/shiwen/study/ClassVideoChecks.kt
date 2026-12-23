@@ -588,12 +588,27 @@ class ClassVideoChecks {
         assertTrue(picks("高数", "换元有误").isEmpty())
     }
 
+    private fun enterAndConfirmFormula(item: Entry, formula: String) {
+        fun active() = store.shelf.value.entry(item.id)?.ink?.active
+
+        val step = checkNotNull(active()).id
+        field("这步算式", formula)
+        app.waitUntil(12000) {
+            active()?.let { it.id == step && it.text == formula && !it.checked } == true
+        }
+        val label = "确认这行文字"
+        app.tapVisible(node(hasText(label) and hasClickAction() and isEnabled()), label)
+        app.waitUntil(12000) {
+            active()?.let { it.id == step && it.checked && it.text == formula } == true
+        }
+        see("这行已确认")
+    }
+
     private fun replayAsOneProblem(vm: StudyModel, item: Entry) {
         hit("在原页标注与推导")
         hit("第2行")
         hit("推导")
-        field("这步算式", "y=x")
-        hit("确认这行文字")
+        enterAndConfirmFormula(item, "y=x")
         field("指着这里想问什么", "为什么定积分与面积不同？")
         app.waitUntil(12000) {
             store.shelf.value.entry(item.id)?.ink?.active?.ask == "为什么定积分与面积不同？"
@@ -662,11 +677,7 @@ class ClassVideoChecks {
         see("两边都当成正面积")
         hit("回到原稿这一步")
         see("y=x")
-        field("这步算式", "y=2*x")
-        hit("确认这行文字")
-        app.waitUntil(12000) {
-            store.shelf.value.entry(item.id)?.ink?.active?.let { it.checked && it.text == "y=2*x" } == true
-        }
+        enterAndConfirmFormula(item, "y=2*x")
         app.runOnIdle { vm.go(Place.GUIDE, child.id) }
         see("原稿已变更或不可用")
         app.onNodeWithText("回到原稿这一步").assertDoesNotExist()

@@ -51,16 +51,7 @@ class DisciplineFlows {
     private fun see(s: String) = find(hasText(s, substring = true))
 
     private fun tap(text: String) {
-        val n = find(hasText(text) and hasClickAction())
-        runCatching { n.performScrollTo() }
-        app.waitForIdle()
-        if (!n.isDisplayed()) {
-            app.mainClock.advanceTimeByFrame()
-            runCatching { n.performScrollTo() }
-            app.waitForIdle()
-        }
-        n.assertIsDisplayed().assertIsEnabled().performClick()
-        app.waitForIdle()
+        app.tapVisible(find(hasText(text) and hasClickAction()), text)
     }
 
     private fun field(label: String, value: String) {
@@ -264,12 +255,27 @@ class DisciplineFlows {
             tap("确认撤回授权")
             see("2 人授权")
             assertFalse(current().notes.any { it.text == notes[0] })
+            val original = current().workshop!!
+            val revised = "只验证第一轮演示"
             tap("修改问题与要求")
-            field("共同问题", "只验证第一轮演示")
+            field("共同问题", revised)
+            see(revised)
             tap("确认更换问题")
+            see("重新定题？")
+            tap("取消")
+            see(revised)
+            val cancelled = current().workshop!!
+            assertEquals(original.topic, cancelled.topic)
+            assertEquals(original.question, cancelled.question)
+            assertEquals(original.people.map { it.id }.toSet(), cancelled.people.map { it.id }.toSet())
+
+            tap("确认更换问题")
+            see("重新定题？")
             tap("重设并清空方向")
             see("0 人授权")
             val end = current()
+            assertEquals(revised, end.workshop!!.question)
+            assertNotEquals(original.topic, end.workshop!!.topic)
             assertTrue(end.workshop!!.people.isEmpty())
             assertTrue(end.workshop!!.roles.all { it.task.isEmpty() })
             assertEquals(accounts[1].me.user, end.tasks.single { it.id == task }.user)

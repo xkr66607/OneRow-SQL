@@ -63,6 +63,11 @@ fun Syllabus.changes(w: Workbook): List<CourseChange> {
         val item = bank[a.key]
         val before = optionSource(a.right, a.explain)
         val base = CourseChange(a.lesson, s.version, a.question, before, "", "", s, a)
+        val notice = s.advisory(a)
+        if (notice != null && notice.edition == version && item?.lesson == a.lesson) {
+            out += base.copy(after = item.task.question, reason = notice.detail)
+            continue
+        }
         if (item == null || item.lesson != a.lesson || item.task.question != a.question) {
             out += base.copy(after = "题目或节号已变化，保留原记录。", reason = "不能按题号推断为同一道题。")
             continue

@@ -267,15 +267,16 @@ export function ChatReview({
 import { MemoryChoice, useChoices } from './companion-panel.tsx'
 import { withStyle, type Reminder } from './companion.ts'
 import { deviceMemory } from './storage.ts'
-export function Coach({
-  entry: e,
-  close,
-  step,
-}: {
-  entry: Entry
-  close: () => void
-  step?: Session
-}) {
+type CoachProps = { entry: Entry; close: () => void; step?: Session }
+
+export function Coach(props: CoachProps) {
+  const { entry, step } = props
+  // A pending selection belongs to this material and this attempt only.
+  const scope = [entry.id, entry.version, entry.sourceRevision, step?.id].join('/')
+  return <CoachForm key={scope} {...props} />
+}
+
+function CoachForm({ entry: e, close, step }: CoachProps) {
   const { server, go, edit, save } = useApp()
   const source = sentences(e.text)
   const [picked, set] = useState<string[]>(() =>
@@ -290,7 +291,8 @@ export function Coach({
     [confirm, review] = useState(false)
   const [answer, result] = useState<ResponseData & { at: number }>(),
     [error, fail] = useState(''),
-    [busy, wait] = useState(false)
+    [stage, wait] = useState<'' | 'asking' | 'saving'>('')
+  const busy = !!stage
   const current = answer && e.chat.find((c) => c.at === answer.at)
   const ctrl = useRef<AbortController | null>(null)
   const [proposal, propose] = useState<Transfer>()
@@ -315,6 +317,23 @@ export function Coach({
     }
   }, [invalid])
   const gap = missingAmount({ mode, question: q, sources: selected })
+  const previousServer = useRef(server)
+  useEffect(() => {
+    const previous = previousServer.current
+    previousServer.current = server
+    if (
+      previous &&
+      (previous.account !== server?.account ||
+        previous.token !== server?.token ||
+        previous.url !== server?.url)
+    ) {
+      ctrl.current?.abort()
+      close()
+    }
+  }, [server, close])
+  function stop() {
+    if (stage === 'asking') ctrl.current?.abort()
+  }
   function cancel() {
     ctrl.current?.abort()
     close()
@@ -335,11 +354,12 @@ export function Coach({
       (check && !attempt.trim())
     )
       return
-    wait(true)
+    wait('asking')
     fail('')
     const ac = new AbortController()
     ctrl.current = ac
-    const timer = window.setTimeout(() => ac.abort(), 90000)
+    let submitted = false
+    const timer = window.setTimeout(() => ac.abort('timeout'), 90000)
     const ticket: Receipt = {
       id: crypto.randomUUID(),
       entry: e.id,
@@ -373,6 +393,7 @@ export function Coach({
         }
         if (ac.signal.aborted) return
       }
+      submitted = true
       const response = await ask(
         server,
         mode,
@@ -382,7 +403,9 @@ export function Coach({
         check ? attempt : undefined,
       )
       if (ac.signal.aborted) return
+      window.clearTimeout(timer)
       final = 'ok'
+      wait('saving')
       const chat = {
         at: Math.max(Date.now(), (e.chat.at(-1)?.at ?? 0) + 1),
         version: e.version,
@@ -417,18 +440,31 @@ export function Coach({
         throw Error('资料有变化。请核对当前版本后再试。')
       result({ ...response, at: chat.at })
     } catch (err) {
-      fail(
-        ac.signal.aborted
-          ? '已中止请求。记录仍在资料库。'
-          : err instanceof TypeError
+      if (!ac.signal.aborted) {
+        const message =
+          err instanceof TypeError
             ? '未连接到网关。检查网络、服务地址和站点授权，或改用本机提示。'
-            : errorText(err),
-      )
+            : errorText(err)
+        fail(
+          submitted && final !== 'ok'
+            ? message + ' 问题和选句保留在本页。重试前可核对剩余次数。'
+            : message,
+        )
+      }
     } finally {
       window.clearTimeout(timer)
-      await save((d) => settle(d, ticket.id, ac.signal.aborted ? 'cancelled' : final))
+      const stopped = ac.signal.aborted && final !== 'ok'
+      if (stopped) {
+        const reason = ac.signal.reason === 'timeout' ? '等待超时。' : '已停止等待。'
+        fail(
+          reason +
+            (submitted ? '网关可能已收到请求并计次。' : '尚未提交给网关。') +
+            '问题和选句保留在本页，不会自动重发。',
+        )
+      }
+      await save((d) => settle(d, ticket.id, stopped ? 'cancelled' : final))
       ctrl.current = null
-      wait(false)
+      wait('')
     }
   }
   if (proposal) return <TransferForm entry={e} close={close} proposed={proposal} />
@@ -617,7 +653,7 @@ export function Coach({
               <div className="row wrap">
                 <button className="primary" disabled={busy || gap || invalid} onClick={send}>
                   {busy ? <Spinner /> : <Send />}
-                  {busy ? '等待模型…' : '确认本次发送'}
+                  {stage === 'saving' ? '正在保存…' : busy ? '等待模型…' : '确认本次发送'}
                 </button>
                 <button
                   className="outline"
@@ -629,9 +665,11 @@ export function Coach({
                 >
                   修改范围
                 </button>
-                <button className="textbutton" onClick={cancel}>
-                  {busy ? '停止请求' : step && error ? '回到本机提示' : '先不用'}
-                </button>
+                {stage !== 'saving' && (
+                  <button className="textbutton" onClick={busy ? stop : cancel}>
+                    {busy ? '停止请求' : step && error ? '回到本机提示' : '先不用'}
+                  </button>
+                )}
               </div>
             </>
           )}

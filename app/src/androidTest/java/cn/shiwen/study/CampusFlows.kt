@@ -74,11 +74,7 @@ class CampusFlows {
 
     private fun hit(s: String, partial: Boolean = false) {
         val n = node(hasText(s, partial) and hasClickAction())
-        runCatching { n.performScrollTo() }
-        app.waitForIdle()
-        assertTrue("Button off screen: $s", n.isDisplayed())
-        n.assertIsEnabled().performClick()
-        app.waitForIdle()
+        app.tapVisible(n, s)
     }
 
     private fun see(s: String) = node(hasText(s, substring = true))

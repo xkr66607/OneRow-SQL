@@ -100,13 +100,17 @@ class SubstitutionFlow {
             tap("边写边查")
             see(warning)
             find(frame).assertExists()
-            tap("我会先换回 x")
+            app.toggleComparison("我会先换回 x", true, ::book)
             see("换回原变量再代入")
-            tap("恢复换元核对")
+            see("恢复换元核对")
+            app.toggleComparison("恢复换元核对", false, ::book)
             see(warning)
-            type("指着这里想问什么", "我打算换回原变量再代入")
+            val plan = "我打算换回原变量再代入"
+            type("指着这里想问什么", plan)
+            until { book().active?.ask == plan }
             see("换回原变量再代入")
             type("指着这里想问什么", "")
+            until { book().active?.ask == "" }
             see(warning)
             tap("暂停")
             until { book().paused }

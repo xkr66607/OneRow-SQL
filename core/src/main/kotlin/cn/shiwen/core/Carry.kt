@@ -37,20 +37,22 @@ fun Workbook.carryCourse(source: Workbook, course: String): Workbook {
     require(course.isNotBlank() && course in source.carryChoices()) { "本机进度已变化，请重新预览。" }
     require(course !in occupied(source)) { "账号库已有这门课的学习记录，未覆盖已有进度。" }
     val incoming = source.pickCarry(course)
-    val seen = visits.filter { it.course == course }
-    val part =
-        incoming.copy(
-            visits =
-                incoming.visits.filterNot { v ->
-                    seen.any { it.version == v.version && it.lesson == v.lesson }
-                },
-            drafts =
-                incoming.drafts.map { d ->
-                    if (seen.any { it.at >= d.started })
-                        d.copy(items = d.items.map { it.copy(help = true) })
-                    else d
-                },
-        )
+    // Preserve the account's position and any later guest reading of the same section.
+    // The question bank resolves the relevant lesson when the student resumes the draft.
+    fun CourseVisit.scope() = version to lesson
+    val recent =
+        incoming.visits.groupBy { it.scope() }.mapValues { (_, rows) ->
+            rows.maxOf { maxOf(it.at, it.alsoReadAt) }
+        }
+    val seen = mutableSetOf<Pair<String, String>>()
+    val positions =
+        visits.map { v ->
+            if (v.course != course) return@map v
+            seen.add(v.scope())
+            val at = recent[v.scope()] ?: 0L
+            if (at > maxOf(v.at, v.alsoReadAt)) v.copy(alsoReadAt = at) else v
+        }
+    val part = incoming.copy(visits = incoming.visits.filterNot { it.scope() in seen })
     val ids = portableLessons().mapTo(hashSetOf()) { it.id.lowercase() }
     require(part.portableLessons().none { it.id.lowercase() in ids }) { "有相同编号的记录，已停止带入。" }
     fun <T : WorkbookRecord> merge(left: List<T>, right: List<T>): List<T> {
@@ -58,7 +60,7 @@ fun Workbook.carryCourse(source: Workbook, course: String): Workbook {
         return (left + right).sortedByDescending { it.at }
     }
     return copy(
-        visits = merge(visits, part.visits),
+        visits = merge(positions, part.visits),
         notes = merge(notes, part.notes),
         drafts = merge(drafts, part.drafts),
         sheets = merge(sheets, part.sheets),

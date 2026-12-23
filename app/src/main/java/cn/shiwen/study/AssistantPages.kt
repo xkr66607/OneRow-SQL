@@ -199,6 +199,8 @@ fun Conversation(vm: StudyModel, s: Shelf, e: Entry) {
     var query by rememberSaveable { mutableStateOf(fromGuide?.question ?: e.question.take(600)) }
     var attempt by remember { mutableStateOf(fromGuide?.tried.orEmpty()) }
     var pending by remember(e, p, query, mode, attempt, external) { mutableStateOf<Request?>(null) }
+    // Keep only the IDs in this conversation. Never restore an excluded quote on retry.
+    var retryIds by remember(e, p, mode, external, vm.studio) { mutableStateOf<Set<String>?>(null) }
     var error by remember { mutableStateOf("") }
     var sending by remember { mutableStateOf(false) }
     var confirmClear by remember { mutableStateOf(false) }
@@ -249,6 +251,13 @@ fun Conversation(vm: StudyModel, s: Shelf, e: Entry) {
         scope.launch {
             var ticket: SendNote? = null
             var outcome = "请求未完成 · 送达未知"
+            fun failed(message: String) {
+                val sent = ticket
+                if (sent != null) {
+                    retryIds = sent.segments.toSet()
+                    error = "$message 重试前请核对选句和剩余次数。"
+                } else error = message
+            }
             try {
                 val answer =
                     if (request != null) {
@@ -337,6 +346,7 @@ fun Conversation(vm: StudyModel, s: Shelf, e: Entry) {
                         draft = draft,
                     )
                 }
+                retryIds = null
                 query = ""
                 suggestion = null
                 attempt = ""
@@ -344,9 +354,9 @@ fun Conversation(vm: StudyModel, s: Shelf, e: Entry) {
                 outcome = "本机已停止 · 可能已送达"
                 throw ex
             } catch (t: GatewayError) {
-                error = t.messageForUser
+                failed(t.messageForUser)
             } catch (_: Exception) {
-                error = "未收到可用回应。请核对网络、材料权限或改用本机引导。本次请求不会自动重发。"
+                failed("未收到可用回应。请核对网络、材料权限或改用本机引导。本次请求不会自动重发。")
             } finally {
                 ticket?.let { note -> vm.job { receipt(note.id, outcome) } }
                 sending = false
@@ -505,7 +515,14 @@ fun Conversation(vm: StudyModel, s: Shelf, e: Entry) {
     pending
         ?.takeIf { validSuggestion && it.question == outbound }
         ?.let { req ->
-            var ids by remember(req) { mutableStateOf(req.sources.map { it.id }) }
+            var ids by
+                remember(req, retryIds) {
+                    val previous = retryIds
+                    val offered = req.sources.map { it.id }
+                    mutableStateOf(
+                        if (previous == null) offered else offered.filter { it in previous },
+                    )
+                }
             val outgoing = req.copy(sources = req.sources.filter { it.id in ids })
             val gap = cn.shiwen.core.EvidenceGap.missingAmount(outgoing)
             AlertDialog(
@@ -522,6 +539,11 @@ fun Conversation(vm: StudyModel, s: Shelf, e: Entry) {
                         req.attempt?.let { Body("我的尝试 · $it") }
                         Caption(p.modelTarget.ifBlank { "模型未核对" } + " · 可能转交外部模型并计费。")
                         ModelAllowance(p)
+                        if (retryIds != null)
+                            Caption(
+                                if (ids.isEmpty()) "请重新勾选允许发送的原句。"
+                                else "重试时仅预选上次勾选且仍匹配的原句，确认后才会发送。",
+                            )
                         req.sources.forEach { row ->
                             val on = ids.contains(row.id)
                             Row(

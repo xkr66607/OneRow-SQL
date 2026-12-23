@@ -1,6 +1,7 @@
 """Build the offline index for reviewers without fetching student or publisher data."""
 from collections import Counter, defaultdict
 from pathlib import Path
+from statistics import median
 import argparse
 import json
 import re
@@ -71,6 +72,7 @@ def make():
     urls, prompts, numbers = set(), set(), set()
     pages = {}
     summary, sources = [], []
+    detail, lengths = [], []
     for entry in sorted(directory, key=lambda c: (c['group'], c['title'])):
         key = entry['id']
         c = load(key)
@@ -134,6 +136,14 @@ def make():
                 add(t, None, f'{j}.{i}')
             exam_rows.append(f"| {j} | {cell(exam['title'])} | {exam['minutes']} | {closed} / {len(exam['tasks']) - closed} | {total} | {cell(exam['review'])} |")
         local.update(groups=groups, lessons=size, papers=len(c['exams']), targets=len(forms))
+        # Count the four teaching paragraphs in the same units as the browser.
+        sizes = [
+            sum(len(l[f].encode('utf-16-le')) // 2 for f in ('concept', 'conditions', 'example', 'trap'))
+            for l in lessons.values()
+        ]
+        lengths.extend(sizes)
+        local['guided'] = sum(bool(l.get('steps')) for l in lessons.values())
+        local['short'] = sum(n < 300 for n in sizes)
         counts.update(local)
         lesson_rows, book_rows, source_rows = [], [], []
         for ch in c['chapters']:
@@ -165,6 +175,10 @@ def make():
         sources.append(f"## [{title}](lessons/{key}.md)\n\n" + source_head + '\n' + '\n'.join(source_rows))
         cov = f'{length}/{length} {unit}'
         anchor = f"[{title}](lessons/{key}.md)"
+        detail.append(
+            f"| {anchor} | {size} | {median(sizes):g} | {local['short']} | {local['guided']} | "
+            f"{local['choice']} | {local['open']} | {size - local['targets']} |"
+        )
         summary.append(f"| {c['group']} | {anchor} | {tag} {cov} | {qualifier} | {size}（{local['elective']}） | {local['practice']} | {local['papers']} / {local['exam']} | {local['targets']}/{size} |")
         page = [
             f'# {title} · 逐节对照',
@@ -187,7 +201,7 @@ def make():
         f"核对日按各条记录。{access['date']} 的可访问性快照含 {len(urls)} 个不同地址。{report}。",
         '收到标题或文件头只能说明链路响应。内容核对的范围看各条依据。书目和学校选用分开记录，不能从出版信息推断班级采用。第三方页面可能需要登录、付费或校内访问。本包不含这些页面或书籍的全文。', *sources])
     pages['curriculum.md'] = '\n\n'.join([
-        '# 公共课核对清单 · Beta 5',
+        '# 公共课核对清单 · Beta 5.1',
         f"按所列一门公开课或选定教材的教学主线，收录 {len(summary)} 门，{counts['groups']} 个章节组，{counts['lessons']} 节。其中 {counts['elective']} 节整节选学，{counts['partial']} 节另标选读内容。每节都能直接打开，含讲解、适用条件、演示、易错处、随堂任务与换情境练习。",
         f"可从第一节学到结课并交卷的自编课共 {len(summary)} 门。仅计 {len(BOOKS)} 门按指定教材主目录、{len(summary)-len(BOOKS)} 门按指定公开课或大纲编排的独立课程。在所列主线单位内无整组缺失。其他教材只覆盖部分主题，未列入整本覆盖。复习包、短课、上下册、教学班、别名、参考书和外链增计 0 门。一个学生本班实际采用的书、进度、删节和考试范围需要本班通知，分母未知。教师逐节审定和真实学习效果待核。",
         '大学英语按上海杉达学院公开大纲第一学期 A 班七个单元编排，B 班跳过第六单元。期末整卷按 A 班抽查。经济学两本分册另核对教材采选系统书目。大学语文仅覆盖指定必讲篇目。实作课包含自编设计和数据任务，线下操作仍需相应设备。形势与政策限列出的学校和学期。',
@@ -195,6 +209,15 @@ def make():
         '## 从课程到一节课',
         '点击课程名看逐节明细和书目。节号通向学习页面，核心问题通向讲解、例题和解析源码。教材列按指定版次主目录核对，大纲列按公开教学单元核对，重组后的自编节数另列。与教材一一对应的章节不含索引、配套资源及附录。各学科记录给出压缩、合讲和未选范围。',
         '| 组别 | 课名 | 主线覆盖 | 分母与边界 | 自编节（选） | 练习 | 卷 / 题 | 直接考核节 |\n| --- | --- | --- | --- | ---: | ---: | ---: | ---: |\n' + '\n'.join(summary),
+        '## 分步练习、开放自评与考核范围',
+        '按一节课的讲解、条件、例子和易错处合计长度统计，单位为 UTF-16 代码单元。'
+        '长度只帮助定位需要抽读的章节。分步节仅统计单列推演任务的节数。客观与自评合计含课内和卷面。'
+        '未直接考核指没有卷题以这一节为主节号，仍可能包含在综合题中。',
+        f"全库中位数 {median(lengths):g}，范围 {min(lengths)} 至 {max(lengths)}。"
+        f"{counts['short']} 节不足 300，其中 {sum(n < 200 for n in lengths)} 节不足 200。"
+        f"{counts['guided']} 节有分步推演。[本次题目修订和旧卷复查](review-6.md)",
+        '| 课程 | 节 | 四段中位数 | 低于 300 | 分步节 | 客观题 | 开放自评 | 未直接考核节 |\n'
+        '| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: |\n' + '\n'.join(detail),
         '## 如何复查',
         '1. 抽高数的连续性、微积分基本公式、幂级数和任一非首章节。在[逐节表](lessons/calculus.md)按标题定位，先独立作答，再查看适用条件、易错点和解析。上下册合计一门。\n2. [来源清单](sources.md)区分目录和正文核对。章依据仅说明该节所在范围，不能推断出版社逐句背书。对任一真实班级先核学期、大纲、班名和通知。缺这些资料时不计算本班覆盖率。\n3. 用 `node tools/check-curriculum.mjs` 检查结构，用 `python tools/course-evidence.py --check` 重算本表、行号和题目归属，再用 `node --experimental-strip-types --test web/tests/bank.test.mjs` 检查保存、乱序、重开、判分和重复交卷。分科复算范围在各课记录内。',
         '题面按 Unicode 规范化、去空白、数字串替换逐项核对，未发现完全重复或仅换数字的题面。同知识点练习视为变式，语义近似与改写尚未逐题人工判定。试卷使用独立题面，不能凭题面不同就声称每道均为学生从未见过的综合题。没有收录校方真题。评分点供对照，空答、自评、借助帮助和独立完成分开。',

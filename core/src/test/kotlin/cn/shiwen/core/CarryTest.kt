@@ -15,7 +15,8 @@ class CarryTest {
         val incoming = work.copy(visits = listOf(after.copy(id = uid(), at = d.started - 1)))
         val next = learner.carryCourse(incoming, "english")
         assertEquals(listOf(after), next.visits)
-        assertTrue(next.drafts.single().items.single().help)
+        assertFalse(next.drafts.single().items.single().help)
+        assertEquals(mapOf("5.2" to after.at), next.courseReadings(next.drafts.single()))
         assertFalse(work.drafts.single().items.single().help)
         assertTrue(runCatching { next.carryCourse(incoming, "english") }.isFailure)
         assertFalse(

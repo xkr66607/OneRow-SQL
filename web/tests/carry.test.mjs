@@ -2,6 +2,7 @@ import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import { carryCourse, pickCarry } from '../src/carry.ts'
 import { emptyWorkbook } from '../src/workbook.ts'
+import { courseReadings } from '../src/course-aid.ts'
 const scope = { course: 'english', at: 3, lesson: '5.2', version: '2026' }
 const memo = { id: crypto.randomUUID(), ...scope, body: '核对指代', star: true }
 const old = { ...memo, id: crypto.randomUUID(), course: 'logic', body: '别的账号课内记录' }
@@ -56,7 +57,8 @@ test('reading a lesson alone does not block a carried answer or hide later help'
   }
   const next = carryCourse(learner, incoming, 'english')
   assert.deepEqual(next.visits, [visit])
-  assert.equal(next.drafts[0].items[0].help, true)
+  assert.equal(next.drafts[0].items[0].help, false)
+  assert.deepEqual([...courseReadings(next, next.drafts[0])], [['5.2', 4]])
   assert.equal(draft.items[0].help, false)
   assert.throws(() => carryCourse(next, incoming, 'english'))
   assert.equal(

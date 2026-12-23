@@ -77,6 +77,7 @@ fun SemesterLesson(vm: StudyModel, shelf: Shelf, c: Syllabus, id: String) {
             .filter {
                 it.course == c.id &&
                     it.version == c.version &&
+                    (!it.form.startsWith("class:") || it.form == "class:" + w.joinFor(c.id)?.id) &&
                     it.items.any { a -> bank[a.key]?.lesson == id }
             }
             .maxByOrNull { it.at }
@@ -98,18 +99,7 @@ fun SemesterLesson(vm: StudyModel, shelf: Shelf, c: Syllabus, id: String) {
                         section,
                         old?.opened.orEmpty() + (block.first to block.third),
                     )
-                val drafts =
-                    b.drafts.map { d ->
-                        if (d.course != c.id || d.version != c.version) d
-                        else
-                            d.copy(
-                                items =
-                                    d.items.map {
-                                        if (bank[it.key]?.lesson == id) it.copy(help = true) else it
-                                    },
-                            )
-                    }
-                b.copy(visits = b.visits.withNewest(row), drafts = drafts)
+                b.copy(visits = b.visits.withNewest(row))
             }
         }
     }

@@ -2,7 +2,7 @@
 
 [开始学习](https://xkr66607.github.io/OneRow-SQL/#/semester/chinese) · [课程清单](../curriculum.md) · [范围与复算记录](../chinese.md) · [全部原始字段](../../../curriculum/chinese.json)
 
-htu-core-2010-r2 · 课程 12/12 必讲单元。河南师大必讲篇目，另选与电影课未收。共 12 组、17 节、46 项课内任务。17 节有考核直接定位，另 0 节可练但未单列考核。本人教学班待导入通知或大纲后另核。
+htu-core-2010-r3 · 课程 12/12 必讲单元。河南师大必讲篇目，另选与电影课未收。共 12 组、17 节、48 项课内任务。17 节有考核直接定位，另 0 节可练但未单列考核。本人教学班待导入通知或大纲后另核。
 
 对照河南师范大学 2010 年公布的非中文专业《大学语文》大纲。覆盖全部 12 个必讲单元的 34 学时范围，另选篇目与电影课未列入。本课用原作线索、少量古典短句和原创练习材料学习读写方法，不分发篇章全文。
 
@@ -25,10 +25,10 @@ htu-core-2010-r2 · 课程 12/12 必讲单元。河南师大必讲篇目，另�
 | [8.2 失败能否替人物下结论](https://xkr66607.github.io/OneRow-SQL/#/semester/chinese~8.2) | 常规 | s1（章） | [荆轲的行动没有达成目标，人物评价就只剩失败吗？](../../../curriculum/chinese.json#L519) | 1 / 2 | 4.2 |
 | [9.1 抢答、谦辞与迟疑](https://xkr66607.github.io/OneRow-SQL/#/semester/chinese~9.1) | 常规 | s1（章） | [子路和冉有都谈治理，叙述为什么先写一个人急于回答？](../../../curriculum/chinese.json#L571) | 1 / 1 | 4.3 |
 | [9.2 一幅暮春图为什么能答志](https://xkr66607.github.io/OneRow-SQL/#/semester/chinese~9.2) | 常规 | s1（章） | [曾皙没有列出治理方案，为什么仍可看作回答了问题？](../../../curriculum/chinese.json#L605) | 1 / 2 | 3.1 |
-| [10.1 物象怎样组织一首长诗](https://xkr66607.github.io/OneRow-SQL/#/semester/chinese~10.1) | 常规 | s1（章） | [只说“借景抒情”，还没有解释月亮做了什么？](../../../curriculum/chinese.json#L658) | 1 / 2 | 3.4 |
-| [11.1 从繁华到离散的速度](https://xkr66607.github.io/OneRow-SQL/#/semester/chinese~11.1) | 常规 | s1（章） | [诗歌为什么能几句跨过多年，又花很多笔墨写一个夜晚？](../../../curriculum/chinese.json#L708) | 1 / 1 | 4.1 |
-| [11.2 真实历史和诗意想象的边界](https://xkr66607.github.io/OneRow-SQL/#/semester/chinese~11.2) | 常规 | s1（章） | [诗里出现仙境寻人，能把它当作历史实录吗？](../../../curriculum/chinese.json#L742) | 1 / 2 | 4.4 |
-| [12.1 反复怎样推动公共诉求](https://xkr66607.github.io/OneRow-SQL/#/semester/chinese~12.1) | 常规 | s1（章） | [同样的句式连续出现，为什么能带听众往前走？](../../../curriculum/chinese.json#L794) | 1 / 2 | 3.5 |
+| [10.1 物象怎样组织一首长诗](https://xkr66607.github.io/OneRow-SQL/#/semester/chinese~10.1) | 常规 | s1（章） | [只说“借景抒情”，还没有解释月亮做了什么？](../../../curriculum/chinese.json#L658) | 2 / 3 | 3.4 |
+| [11.1 从繁华到离散的速度](https://xkr66607.github.io/OneRow-SQL/#/semester/chinese~11.1) | 常规 | s1（章） | [诗歌为什么能几句跨过多年，又花很多笔墨写一个夜晚？](../../../curriculum/chinese.json#L734) | 1 / 1 | 4.1 |
+| [11.2 真实历史和诗意想象的边界](https://xkr66607.github.io/OneRow-SQL/#/semester/chinese~11.2) | 常规 | s1（章） | [诗里出现仙境寻人，能把它当作历史实录吗？](../../../curriculum/chinese.json#L768) | 1 / 2 | 4.4 |
+| [12.1 反复怎样推动公共诉求](https://xkr66607.github.io/OneRow-SQL/#/semester/chinese~12.1) | 常规 | s1（章） | [同样的句式连续出现，为什么能带听众往前走？](../../../curriculum/chinese.json#L820) | 1 / 2 | 3.5 |
 
 ## 独立考核
 

@@ -2,7 +2,7 @@
 
 [开始学习](https://xkr66607.github.io/OneRow-SQL/#/semester/accounting) · [课程清单](../curriculum.md) · [范围与复算记录](../accounting.md) · [全部原始字段](../../../curriculum/accounting.json)
 
-2026.12.1 · 课程 27/27 讲。东北大学 3 单元，东北财大教材仅选题。共 3 组、27 节、58 项课内任务。19 节有考核直接定位，另 8 节可练但未单列考核。本人教学班待导入通知或大纲后另核。
+2026.12.23.1 · 课程 27/27 讲。东北大学 3 单元，东北财大教材仅选题。共 3 组、27 节、61 项课内任务。19 节有考核直接定位，另 8 节可练但未单列考核。本人教学班待导入通知或大纲后另核。
 
 以东北大学公开《基础会计》三单元 27 讲为主线，另按浙江财经大学 2026 秋季课程检查凭证、错账与清查。按企业会计简化情境，金额单位为元，除题目明示外不计税费、减值和折现。对应参考书部分专题，未按整本教材逐页编排。
 
@@ -25,20 +25,20 @@
 | [2.3 借贷方向与试算](https://xkr66607.github.io/OneRow-SQL/#/semester/accounting~2.3) | 常规 | neu（章） | [借方到底表示收入还是支出？](../../../curriculum/accounting.json#L421) | 2 / 1 | 1.4 |
 | [2.4 制造企业的活动顺序](https://xkr66607.github.io/OneRow-SQL/#/semester/accounting~2.4) | 常规 | neu（章） | [采购、生产和销售三张单据对应的成本会同时进利润表吗？](../../../curriculum/accounting.json#L477) | 1 / 1 | 未单列 |
 | [2.5 筹资的两种来源](https://xkr66607.github.io/OneRow-SQL/#/semester/accounting~2.5) | 常规 | neu（章） | [新收的 5 万元为什么可能一次记权益、另一次记负债？](../../../curriculum/accounting.json#L516) | 1 / 1 | 2.4 |
-| [2.6 采购和生产准备](https://xkr66607.github.io/OneRow-SQL/#/semester/accounting~2.6) | 常规 | neu（章） | [两批原料共用一辆车，运输费落在哪一批？](../../../curriculum/accounting.json#L555) | 1 / 1 | 1.5 |
-| [2.7 生产归集与分配](https://xkr66607.github.io/OneRow-SQL/#/semester/accounting~2.7) | 常规 | neu（章） | [车间电费不能逐件测量，如何计算一件产品的成本？](../../../curriculum/accounting.json#L594) | 1 / 1 | 3.1 |
-| [2.8 销售、应收与成本结转](https://xkr66607.github.io/OneRow-SQL/#/semester/accounting~2.8) | 常规 | neu（章） | [赊账销售没收钱，为什么需要两组分录？](../../../curriculum/accounting.json#L633) | 1 / 1 | 3.2 |
-| [2.9 利润的形成](https://xkr66607.github.io/OneRow-SQL/#/semester/accounting~2.9) | 常规 | neu（章） | [毛利为正，为何公司还亏损？](../../../curriculum/accounting.json#L672) | 1 / 1 | 未单列 |
-| [2.10 利润分配与留存](https://xkr66607.github.io/OneRow-SQL/#/semester/accounting~2.10) | 常规 | neu（章） | [分了股利，本年的费用会增加吗？](../../../curriculum/accounting.json#L712) | 1 / 1 | 未单列 |
-| [2.11 按用途读账户](https://xkr66607.github.io/OneRow-SQL/#/semester/accounting~2.11) | 常规 | neu（章） | [设备还值多少，为什么要同时看固定资产和累计折旧？](../../../curriculum/accounting.json#L751) | 1 / 2 | 未单列 |
-| [3.1 由原始凭证到记账凭证](https://xkr66607.github.io/OneRow-SQL/#/semester/accounting~3.1) | 常规 | neu（章） | [有发票就能证明这批零件到了吗？](../../../curriculum/accounting.json#L810) | 1 / 1 | 4.1 |
-| [3.2 日记账、明细账与更正](https://xkr66607.github.io/OneRow-SQL/#/semester/accounting~3.2) | 常规 | neu（章） | [把 630 抄成 360，能直接涂改吗？](../../../curriculum/accounting.json#L850) | 1 / 1 | 4.2 |
-| [3.3 对账、调整、清查和结账](https://xkr66607.github.io/OneRow-SQL/#/semester/accounting~3.3) | 常规 | neu（章） | [企业银行存款余额比银行对账单大，谁记错了？](../../../curriculum/accounting.json#L890) | 1 / 1 | 3.3 |
-| [3.4 财务报告各回答什么](https://xkr66607.github.io/OneRow-SQL/#/semester/accounting~3.4) | 常规 | neu（章） | [看完资产负债表还需要其他报表吗？](../../../curriculum/accounting.json#L930) | 1 / 1 | 未单列 |
-| [3.5 资产负债表](https://xkr66607.github.io/OneRow-SQL/#/semester/accounting~3.5) | 常规 | neu（章） | [把总账余额抄一遍，为什么报表还会错？](../../../curriculum/accounting.json#L969) | 1 / 1 | 3.5 |
-| [3.6 利润表的期间逻辑](https://xkr66607.github.io/OneRow-SQL/#/semester/accounting~3.6) | 常规 | neu（章） | [季度数可以把每月报表数字都相加吗？](../../../curriculum/accounting.json#L1009) | 1 / 1 | 4.4 |
-| [3.7 现金流量与权益变动](https://xkr66607.github.io/OneRow-SQL/#/semester/accounting~3.7) | 常规 | neu（章） | [一家公司有利润但现金变少，报表一定矛盾吗？](../../../curriculum/accounting.json#L1049) | 1 / 1 | 4.5 |
-| [3.8 选择账务处理程序](https://xkr66607.github.io/OneRow-SQL/#/semester/accounting~3.8) | 常规 | neu（章） | [业务越来越多，逐张凭证登记总账太慢，能合并吗？](../../../curriculum/accounting.json#L1090) | 1 / 2 | 3.4 |
+| [2.6 采购和生产准备](https://xkr66607.github.io/OneRow-SQL/#/semester/accounting~2.6) | 常规 | neu（章） | [两批原料共用一辆车，运输费落在哪一批？](../../../curriculum/accounting.json#L555) | 4 / 1 | 1.5 |
+| [2.7 生产归集与分配](https://xkr66607.github.io/OneRow-SQL/#/semester/accounting~2.7) | 常规 | neu（章） | [车间电费不能逐件测量，如何计算一件产品的成本？](../../../curriculum/accounting.json#L641) | 1 / 1 | 3.1 |
+| [2.8 销售、应收与成本结转](https://xkr66607.github.io/OneRow-SQL/#/semester/accounting~2.8) | 常规 | neu（章） | [赊账销售没收钱，为什么需要两组分录？](../../../curriculum/accounting.json#L680) | 1 / 1 | 3.2 |
+| [2.9 利润的形成](https://xkr66607.github.io/OneRow-SQL/#/semester/accounting~2.9) | 常规 | neu（章） | [毛利为正，为何公司还亏损？](../../../curriculum/accounting.json#L719) | 1 / 1 | 未单列 |
+| [2.10 利润分配与留存](https://xkr66607.github.io/OneRow-SQL/#/semester/accounting~2.10) | 常规 | neu（章） | [分了股利，本年的费用会增加吗？](../../../curriculum/accounting.json#L759) | 1 / 1 | 未单列 |
+| [2.11 按用途读账户](https://xkr66607.github.io/OneRow-SQL/#/semester/accounting~2.11) | 常规 | neu（章） | [设备还值多少，为什么要同时看固定资产和累计折旧？](../../../curriculum/accounting.json#L798) | 1 / 2 | 未单列 |
+| [3.1 由原始凭证到记账凭证](https://xkr66607.github.io/OneRow-SQL/#/semester/accounting~3.1) | 常规 | neu（章） | [有发票就能证明这批零件到了吗？](../../../curriculum/accounting.json#L857) | 1 / 1 | 4.1 |
+| [3.2 日记账、明细账与更正](https://xkr66607.github.io/OneRow-SQL/#/semester/accounting~3.2) | 常规 | neu（章） | [把 630 抄成 360，能直接涂改吗？](../../../curriculum/accounting.json#L897) | 1 / 1 | 4.2 |
+| [3.3 对账、调整、清查和结账](https://xkr66607.github.io/OneRow-SQL/#/semester/accounting~3.3) | 常规 | neu（章） | [企业银行存款余额比银行对账单大，谁记错了？](../../../curriculum/accounting.json#L937) | 1 / 1 | 3.3 |
+| [3.4 财务报告各回答什么](https://xkr66607.github.io/OneRow-SQL/#/semester/accounting~3.4) | 常规 | neu（章） | [看完资产负债表还需要其他报表吗？](../../../curriculum/accounting.json#L977) | 1 / 1 | 未单列 |
+| [3.5 资产负债表](https://xkr66607.github.io/OneRow-SQL/#/semester/accounting~3.5) | 常规 | neu（章） | [把总账余额抄一遍，为什么报表还会错？](../../../curriculum/accounting.json#L1016) | 1 / 1 | 3.5 |
+| [3.6 利润表的期间逻辑](https://xkr66607.github.io/OneRow-SQL/#/semester/accounting~3.6) | 常规 | neu（章） | [季度数可以把每月报表数字都相加吗？](../../../curriculum/accounting.json#L1056) | 1 / 1 | 4.4 |
+| [3.7 现金流量与权益变动](https://xkr66607.github.io/OneRow-SQL/#/semester/accounting~3.7) | 常规 | neu（章） | [一家公司有利润但现金变少，报表一定矛盾吗？](../../../curriculum/accounting.json#L1096) | 1 / 1 | 4.5 |
+| [3.8 选择账务处理程序](https://xkr66607.github.io/OneRow-SQL/#/semester/accounting~3.8) | 常规 | neu（章） | [业务越来越多，逐张凭证登记总账太慢，能合并吗？](../../../curriculum/accounting.json#L1137) | 1 / 2 | 3.4 |
 
 ## 独立考核
 

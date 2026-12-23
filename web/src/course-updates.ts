@@ -1,3 +1,4 @@
+import { courseAdvisory } from './course-review.ts'
 import type { Syllabus } from './syllabus-types.ts'
 import { frozen, questions, ratingOf, type Answer, type Sheet, type Workbook } from './workbook.ts'
 
@@ -54,6 +55,11 @@ export function changes(c: Syllabus, w: Workbook) {
         heading: answer.question,
       }
       const before = options(answer.right, answer.explain)
+      const notice = courseAdvisory(sheet, answer)
+      if (notice && notice.edition === c.version && item?.lesson === answer.lesson) {
+        out.push({ ...base, before, after: item.task.question, reason: notice.detail })
+        continue
+      }
       if (!item || item.lesson !== answer.lesson || item.task.question !== answer.question) {
         out.push({
           ...base,

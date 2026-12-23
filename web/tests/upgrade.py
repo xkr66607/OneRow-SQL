@@ -13,11 +13,14 @@ from web_harness import BrowserCase, checkpoint
 
 parser = argparse.ArgumentParser()
 parser.add_argument("--channel", default="chrome")
+parser.add_argument("--beta5-course", action="store_true", help="Create a real Beta 5 answer through the prior UI, then verify it offline")
 parser.add_argument(
     "--prior", type=Path, help="Optional trusted previous Shiwen static ZIP"
 )
 parser.add_argument("--dist", type=Path, default=Path(__file__).resolve().parents[1] / "dist")
 opt = parser.parse_args()
+if opt.beta5_course and not opt.prior:
+    parser.error("--beta5-course requires the published Beta 5 ZIP as --prior")
 dist = opt.dist.resolve()
 if not (dist / "index.html").is_file() or not (dist / "sw.js").is_file():
     parser.error("--dist must be a built Shiwen static directory")
@@ -74,6 +77,56 @@ class Files(BaseHTTPRequestHandler):
         pass
 
 
+def original_answer(app):
+    app.goto("semester/calculus~12.3")
+    app.field("本节批注").fill("包含与恰好等于")
+    app.hit("收藏")
+    app.see("已收藏")
+    app.page.get_by_text("分步练、换情境与章节挑战", exact=True).click()
+    app.page.get_by_role("button").filter(has_text="随堂训练").first.click()
+    app.see("选择包含全部收敛点的区间")
+    app.page.locator(".sw-options button").filter(
+        has=app.page.get_by_text("[−1,1]", exact=True)
+    ).click()
+    app.hit("提交再看解析")
+    app.see("客观题 0 / 1 分")
+    app.see("选择有误")
+    app.page.locator("summary").filter(has_text="上次有疑点").click()
+    app.field("调整日期").fill("2030-01-07")
+    app.hit("按新日期复习")
+    app.see("下次 2030-01-07")
+    app.hit("暂停这项复习")
+    app.see("已暂停复习")
+    return app.page.url
+
+
+def retained_answer(app, sheet_url):
+    app.page.goto(sheet_url, wait_until="networkidle")
+    app.see("旧题有歧义 · 暂不计分")
+    app.see("选择包含全部收敛点的区间")
+    app.see("已暂停复习")
+    app.page.locator("summary").filter(has_text="已暂停复习").click()
+    expect(app.field("调整日期")).to_have_value("2030-01-07")
+    app.page.get_by_text("查看当时的反馈与参考", exact=True).click()
+    app.see("右端是调和级数，需要去掉 1。")
+    app.hit("用修订题重答")
+    app.see("以下哪个区间恰好是")
+    app.page.locator(".sw-options button").filter(
+        has=app.page.get_by_text("[−1,1)", exact=True)
+    ).click()
+    app.hit("提交再看解析")
+    app.see("客观题 1 / 1 分")
+    assert app.page.url != sheet_url
+    app.goto("workbook/calculus")
+    app.see("已交卷 2")
+    app.see("错题回看 0")
+    app.hit("批注与收藏 1")
+    app.see("包含与恰好等于")
+    app.page.goto(sheet_url, wait_until="networkidle")
+    app.see("旧题有歧义 · 暂不计分")
+    checkpoint("Real prior UI: old answer neutralised, paused date and bookmark intact, new retry stored offline")
+
+
 def upgrade(browser, damaged):
     global active
     active = prior
@@ -91,6 +144,7 @@ def upgrade(browser, damaged):
     app.hit("保存疑问")
     app.see("疑问详情")
     url = app.page.url
+    course_url = original_answer(app) if opt.beta5_course and not damaged else None
     app.goto("settings")
     old = app.page.evaluate("caches.keys().then(x=>x.find(k=>k.startsWith('shiwen:')))")
     assert old
@@ -158,6 +212,8 @@ def upgrade(browser, damaged):
     app.see(question)
     app.see("离线使用中")
     assert old not in app.page.evaluate("caches.keys()")
+    if course_url:
+        retained_answer(app, course_url)
     app.goto("settings")
     app.see("离线资源")
     assert (

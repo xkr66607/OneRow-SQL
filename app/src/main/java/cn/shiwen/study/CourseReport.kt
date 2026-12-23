@@ -94,7 +94,17 @@ private fun ReviewWhen(vm: StudyModel, row: CourseFollow) {
     val context = LocalContext.current
     Link((if (row.paused) "已暂停复习" else "下次 " + row.due) + " · " + row.reason) { open = !open }
     if (open) {
-        Caption("可改到更合适的日期，下一次作答会重新计算。")
+        if (row.pending.isNotEmpty()) {
+            Caption("本节还有 " + row.pending.size + " 题待巩固")
+            row.pending.forEach { t ->
+                Link(
+                    "查看原答 · " + t.r.question.take(52) + if (t.r.question.length > 52) "…" else "",
+                ) {
+                    vm.go(Place.MARKED, t.sheet.id)
+                }
+            }
+        }
+        Caption("这里调整整节的下次复习。重做后会按各题的记录重新安排。")
         FlowRow(
             Modifier.fillMaxWidth(),
             horizontalArrangement = Arrangement.spacedBy(7.dp),
@@ -123,7 +133,8 @@ private fun ReviewWhen(vm: StudyModel, row: CourseFollow) {
 @Composable
 private fun NextTask(vm: StudyModel, w: Workbook, s: CourseSheet, r: CourseResult) {
     val info = vm.semesters.find { it.id == s.course }
-    if (info == null || info.version != s.version) {
+    val advisory = s.advisory(r)
+    if (info == null || info.version != s.version && info.version != advisory?.edition) {
         Caption("目录已有变化。原答卷按 " + s.version + " 保存，不自动套用新版答案。")
         return
     }
@@ -160,6 +171,15 @@ private fun NextTask(vm: StudyModel, w: Workbook, s: CourseSheet, r: CourseResul
                         else -> bank.getValue("v:" + r.lesson)
                     }
                 val name = c.lessons.first { it.id == r.lesson }.title
+                if (advisory != null) {
+                    if (
+                        vm.route == route &&
+                            c.version == advisory.edition &&
+                            task.lesson == r.lesson
+                    )
+                        vm.launchCourse(c, listOf(task), name + " · 修订题重答", "revision")
+                    return@job
+                }
                 if (vm.route == route)
                     vm.launchCourse(
                         c,
@@ -172,6 +192,11 @@ private fun NextTask(vm: StudyModel, w: Workbook, s: CourseSheet, r: CourseResul
                 pending = false
             }
         }
+    }
+    if (advisory != null) {
+        Action("用修订题重答", enabled = !pending) { tryTask(true) }
+        Caption("另存一份答卷，保留原题、原答和日期。")
+        return
     }
     FlowRow(
         Modifier.fillMaxWidth(),
@@ -193,7 +218,14 @@ private fun NextTask(vm: StudyModel, w: Workbook, s: CourseSheet, r: CourseResul
                 .filter { it.lesson == r.lesson }
                 .forEach { a ->
                     Body(a.question)
-                    Body(a.chosen + " · " + a.feedback(w.markFor(previous, a)), 14, Sub)
+                    Body(
+                        a.chosen +
+                            " · " +
+                            (previous.advisory(a)?.takeIf { it.exempt }?.title
+                                ?: a.feedback(w.markFor(previous, a))),
+                        14,
+                        Sub,
+                    )
                 }
             Link("看当时的依据") { vm.go(Place.MARKED, previous.id) }
         }
@@ -207,7 +239,12 @@ fun MarkedPage(vm: StudyModel, w: Workbook, id: String) {
         FailurePane("找不到这次提交", "可以前往学习记录核对。", "本机答卷") { vm.replace(Place.WORKBOOK) }
         return
     }
-    val rows = remember(w, s) { w.follow().filter { it.sheet.id == s.id }.associateBy { it.r.key } }
+    val review =
+        remember(w, s) {
+            w.follow()
+                .filter { it.sheet.course == s.course && it.sheet.version == s.version }
+                .associateBy { it.r.lesson }
+        }
     val grade = w.grading(s)
     Column(Modifier.fillMaxSize()) {
         Header(vm, "核对依据") { Link("本课答卷") { vm.go(Place.WORKBOOK, s.course) } }
@@ -229,9 +266,15 @@ fun MarkedPage(vm: StudyModel, w: Workbook, id: String) {
             }
             itemsIndexed(s.results, key = { _, a -> a.key }) { i, r ->
                 val m = w.markFor(s, r)
+                val advisory = s.advisory(r)
                 Panel {
                     Caption("第 " + (i + 1) + " 题 · " + r.points + " 分")
-                    Label(r.feedback(m), 16, if (m.frozen || r.status == "no") Ochre else Pine)
+                    Label(
+                        advisory?.takeIf { it.exempt }?.title ?: r.feedback(m),
+                        16,
+                        if (m.frozen || r.status == "no") Ochre else Pine,
+                    )
+                    r.evidenceNote().takeIf { it.isNotEmpty() }?.let { Caption(it) }
                     CourseLine(s.course, r.question, 18, asHeading = true)
                     Panel(bg = Milk, pad = 13) {
                         Caption("我的作答")
@@ -241,27 +284,57 @@ fun MarkedPage(vm: StudyModel, w: Workbook, id: String) {
                         }
                         if (r.pick >= 0 && r.answer.isNotEmpty()) Body(r.answer, 14)
                     }
-                    if (r.why.isNotBlank() && r.why.trim() != r.explain.trim())
-                        CourseLine(s.course, r.why, 15, if (r.status == "no") Ochre else Pine)
-                    if (r.right.isNotEmpty())
-                        CourseLine(s.course, "参考选项　" + r.right, 15, strong = true)
-                    r.correction?.let { old ->
-                        var details by remember { mutableStateOf(false) }
-                        Link("已按 " + old.version + " 恢复计分 · 看原判") { details = !details }
-                        if (details) {
-                            Body("原判有误，原参考为 " + old.right)
-                            Body(old.explain)
-                            if (old.why.isNotBlank()) Caption(old.why)
-                            Link("到课程目录核对或撤销") { vm.go(Place.SEMESTER, s.course) }
+                    if (advisory != null) {
+                        Label(if (advisory.exempt) "为什么不扣分？" else advisory.title, 15, Pine)
+                        Body(advisory.detail)
+                        var original by rememberSaveable { mutableStateOf(false) }
+                        Link(if (original) "收起当时的反馈与参考" else "查看当时的反馈与参考") { original = !original }
+                        if (original) {
+                            Caption(r.feedback(m))
+                            if (r.right.isNotEmpty()) CourseLine(s.course, "原参考 " + r.right)
+                            if (r.why.isNotEmpty()) CourseLine(s.course, r.why)
+                            CourseLine(s.course, r.explain)
+                            r.rubric.forEach { CourseLine(s.course, "·  " + it, 14, Sub) }
+                        }
+                    } else {
+                        if (r.why.isNotBlank() && r.why.trim() != r.explain.trim())
+                            CourseLine(s.course, r.why, 15, if (r.status == "no") Ochre else Pine)
+                        if (r.right.isNotEmpty())
+                            CourseLine(s.course, "参考选项　" + r.right, 15, strong = true)
+                        r.correction?.let { old ->
+                            var details by remember { mutableStateOf(false) }
+                            Link("已按 " + old.version + " 恢复计分 · 看原判") { details = !details }
+                            if (details) {
+                                Body("原判有误，原参考为 " + old.right)
+                                Body(old.explain)
+                                if (old.why.isNotBlank()) Caption(old.why)
+                                Link("到课程目录核对或撤销") { vm.go(Place.SEMESTER, s.course) }
+                            }
+                        }
+                        Separation()
+                        Label("核对依据 · " + r.lesson, 15, Pine)
+                        SelectionContainer { CourseLine(s.course, r.explain) }
+                        r.rubric.forEach { CourseLine(s.course, "·  " + it, 14, Sub) }
+                    }
+                    if (advisory?.exempt != true) Revise(vm, w, s, r)
+                    else if (!m?.reason.isNullOrEmpty()) Caption("当时的说明 · " + m?.reason.orEmpty())
+                    val row = review[r.lesson]
+                    if (row != null && row.sheet.id == s.id && row.r.key == r.key)
+                        ReviewWhen(vm, row)
+                    if (
+                        row != null &&
+                            row.pending.isNotEmpty() &&
+                            !m.frozen &&
+                            r.status == "yes" &&
+                            !r.help &&
+                            !r.uncertainEvidence()
+                    ) {
+                        val message = if (r.independentByReport()) "本题自报未参考讲义" else "本题独立答对"
+                        Link(message + " · 同节还有 " + row.pending.size + " 题待巩固") {
+                            vm.go(Place.TRIAL, s.course, r.lesson)
                         }
                     }
-                    Separation()
-                    Label("核对依据 · " + r.lesson, 15, Pine)
-                    SelectionContainer { CourseLine(s.course, r.explain) }
-                    r.rubric.forEach { CourseLine(s.course, "·  " + it, 14, Sub) }
-                    Revise(vm, w, s, r)
-                    rows[r.key]?.let { ReviewWhen(vm, it) }
-                    if (!m.frozen) NextTask(vm, w, s, r)
+                    if (!m.frozen || advisory != null) NextTask(vm, w, s, r)
                 }
             }
             item {
@@ -280,9 +353,9 @@ fun WorkbookPage(vm: StudyModel, w: Workbook, id: String) {
     val all = previous.flatMap { s -> s.results.map { r -> s to r } }
     val wrong = all.filter { (s, r) ->
         val mark = w.markFor(s, r)
-        !mark.frozen && (r.status == "no" || mark?.rating == "again" || mark?.rating == "partial")
+        !mark.frozen && s.advisory(r)?.exempt != true && r.needsPractice(mark)
     }
-    val held = all.filter { (s, r) -> w.markFor(s, r).frozen }
+    val held = all.filter { (s, r) -> w.markFor(s, r).frozen || s.advisory(r) != null }
     val due = remember(w, id) { w.follow().filter { relevant(it.sheet.course) } }
     val notes = w.notes.filter { relevant(it.course) && (it.body.isNotBlank() || it.star) }
     val issues = w.issues.filter { relevant(it.course) }
@@ -330,7 +403,8 @@ fun WorkbookPage(vm: StudyModel, w: Workbook, id: String) {
                                 " 题" +
                                 (if (grade.max > 0) " · 客观题 " + grade.score + "/" + grade.max
                                 else "") +
-                                if (grade.open > 0) " · 自评 " + grade.open + " 分" else "",
+                                (if (grade.open > 0) " · 自评 " + grade.open + " 分" else "") +
+                                (if (s.results.any { s.advisory(it) != null }) " · 有题目修订" else ""),
                         ) {
                             vm.go(Place.MARKED, s.id)
                         }
@@ -342,7 +416,11 @@ fun WorkbookPage(vm: StudyModel, w: Workbook, id: String) {
                         LineItem(
                             r.question,
                             Icons.Outlined.Flag,
-                            r.feedback(m) + " · " + s.name + " " + m?.reason.orEmpty(),
+                            (s.advisory(r)?.title ?: r.feedback(m)) +
+                                " · " +
+                                s.name +
+                                " " +
+                                m?.reason.orEmpty(),
                         ) {
                             vm.go(Place.MARKED, s.id)
                         }
@@ -354,7 +432,11 @@ fun WorkbookPage(vm: StudyModel, w: Workbook, id: String) {
                             LineItem(
                                 row.sheet.name,
                                 Icons.Outlined.History,
-                                row.r.lesson + " · " + if (row.paused) "暂停中" else row.due,
+                                row.r.lesson +
+                                    " · " +
+                                    (if (row.paused) "暂停中" else row.due) +
+                                    if (row.pending.isEmpty()) ""
+                                    else " · 待巩固 " + row.pending.size + " 题",
                             ) {
                                 vm.go(Place.TRIAL, row.sheet.course, row.r.lesson)
                             }

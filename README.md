@@ -2,14 +2,18 @@
 
 **把没听懂的那一步留在原处。今天看一句提示，明天换个条件自己做。**
 
-[打开网页版](https://xkr66607.github.io/OneRow-SQL/)　·　[安装 Android Beta 5](https://github.com/xkr66607/OneRow-SQL/releases/download/shiwen-v1.0.0-beta.5/Shiwen-1.0.0-beta.5.apk)　·　[下载试用材料](https://github.com/xkr66607/OneRow-SQL/releases/download/shiwen-v1.0.0-beta.5/Shiwen-Pilot-1.0.0-beta.5.zip)　·　[看六段操作录屏](https://github.com/xkr66607/OneRow-SQL/releases/download/shiwen-v1.0.0-beta.5/Shiwen-Walkthrough-1.0.0-beta.5.zip)　·　[静态网页包](https://github.com/xkr66607/OneRow-SQL/releases/download/shiwen-v1.0.0-beta.5/Shiwen-Web-1.0.0-beta.5.zip)　·　[发布说明与校验值](https://github.com/xkr66607/OneRow-SQL/releases/tag/shiwen-v1.0.0-beta.5)
+[打开网页版](https://xkr66607.github.io/OneRow-SQL/)　·　[安装 Android Beta 5.1](https://github.com/xkr66607/OneRow-SQL/releases/download/shiwen-v1.0.0-beta.5.1/Shiwen-1.0.0-beta.5.1.apk)　·　[下载 Beta 5 试用材料](https://github.com/xkr66607/OneRow-SQL/releases/download/shiwen-v1.0.0-beta.5/Shiwen-Pilot-1.0.0-beta.5.zip)　·　[看 Beta 5 的六段录屏](https://github.com/xkr66607/OneRow-SQL/releases/download/shiwen-v1.0.0-beta.5/Shiwen-Walkthrough-1.0.0-beta.5.zip)　·　[静态网页包](https://github.com/xkr66607/OneRow-SQL/releases/download/shiwen-v1.0.0-beta.5.1/Shiwen-Web-1.0.0-beta.5.1.zip)　·　[发布说明与校验值](https://github.com/xkr66607/OneRow-SQL/releases/tag/shiwen-v1.0.0-beta.5.1)
+
+**Beta 5.1**　[修订对照与复验步骤](docs/beta5/review-6.md)　·　[下载分批验收结果 JSON](https://github.com/xkr66607/OneRow-SQL/releases/download/shiwen-v1.0.0-beta.5.1/Shiwen-1.0.0-beta.5.1-checks.json)
+
+高数旧题有歧义时暂停扣分，重答另存一份。打开讲义不再自动给同节所有草稿标记求助。先答错端点、再答对半径，仍能找到原来错的那一步。
 
 这是一款给大学生用的学习应用。无需账号就能读课、答题、对照原文和做实验。接入自己的模型网关或团队服务后，才能使用生成式辅导。公开网页没有内置付费额度。仓库沿用旧项目的网址。
 
 <p>
   <img src="docs/screens/beta5-today.png" width="31%" alt="网页版首页，可找课、拍照或录课堂">
   <img src="docs/screens/beta5-wrong.png" width="31%" alt="第一次漏掉收敛区间的右端点，按自己的选项得到反馈">
-  <img src="docs/screens/beta5-transfer.png" width="31%" alt="只换通项的分母，再独立判断两个端点">
+  <img src="docs/screens/beta51-repair.png" width="31%" alt="同节另一题答对后，仍可找回漏判端点的第二步并重做">
 </p>
 
 ## 第一次用，试哪一题
@@ -33,7 +37,7 @@
 
 [试用包说明](docs/beta5/field-kit.md)里有能在电脑上展示的板书、两张表、一个循环、一份特意留错的字幕和三段自编材料。先自己做，再打开答案文件。旧版七节线代短课的教师复核页也在包内。
 
-**课程范围**按[指定教材或公开大纲](docs/beta5/sources.md)计 30 门、279 个章节组、1,113 节。课内 2,768 项，124 份模拟卷或作品考核中另有 650 项。3,418 项里有 1,922 项需要按要点自评。其中 604 节能反查到卷题，详见[逐节清单](docs/beta5/curriculum.md)与[内容复核](docs/beta5/content-review.md)。旧短课、复习包、同名班和上下册不重复计数。课程为自编，未经逐节教师审定，校内考试以任课教师通知为准。
+**课程范围**按[指定教材或公开大纲](docs/beta5/sources.md)计 30 门、279 个章节组、1,113 节。课内 2,781 项，124 份模拟卷或作品考核中另有 650 项。3,431 项里有 1,923 项需要按要点自评。其中 604 节能反查到卷题，详见[逐节清单](docs/beta5/curriculum.md)与[内容复核](docs/beta5/content-review.md)。旧短课、复习包、同名班和上下册不重复计数。课程为自编，未经逐节教师审定，校内考试以任课教师通知为准。
 
 ## 模型、账号与离线
 
@@ -67,6 +71,9 @@ npm --prefix web run preview
 ```powershell
 .\gradlew.bat :core:test :app:assembleDebug :app:assembleDebugAndroidTest
 node tools/check.mjs
+node tools/check-curriculum.mjs
+node --test tools/test-course-revisions.mjs
+python tools/course-evidence.py --check
 npm --prefix web test
 npm --prefix server test
 ```
@@ -81,7 +88,7 @@ npm --prefix server test
 
 ## 交付核对
 
-[六条任务与缺口](docs/beta5/acceptance.md)　·　[16 个模块与 20 项扩展](docs/beta5/module-checks.md)　·　[网络与离线](docs/beta5/network-checks.md)　·　[操作对照](docs/beta5/comparison.md)　·　[复测记录](docs/beta5/validation.md)　·　[路线图](docs/roadmap.md)
+[第六次反馈与复验](docs/beta5/review-6.md)　·　[下载逐项结果 JSON](https://github.com/xkr66607/OneRow-SQL/releases/download/shiwen-v1.0.0-beta.5.1/Shiwen-1.0.0-beta.5.1-checks.json)　·　[六条任务与缺口](docs/beta5/acceptance.md)　·　[16 个模块与 20 项扩展](docs/beta5/module-checks.md)　·　[网络与离线](docs/beta5/network-checks.md)　·　[操作对照](docs/beta5/comparison.md)　·　[复测记录](docs/beta5/validation.md)　·　[路线图](docs/roadmap.md)
 
 本版用于试用。浏览器自动化、安卓模拟器、合成音视频和代码验算各有适用范围。真实学生的长期效果、实体手机录课表现、校方系统对接和正式服务运维尚未验证。
 

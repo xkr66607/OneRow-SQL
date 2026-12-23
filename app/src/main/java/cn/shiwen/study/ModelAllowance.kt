@@ -21,7 +21,9 @@ internal fun ModelAllowance(profile: Profile) {
                     if (profile.modelTarget.isNotBlank() && result.label != profile.modelTarget)
                         "模型已更换，请重新连接后再发送。"
                     else
-                        result.label + (result.remaining?.let { " · 查询时剩余 $it 次" } ?: " · 网关未设次数上限")
+                        result.label +
+                            (result.remaining?.let { " · 查询时剩余 $it 次" } ?: " · 网关未设次数上限") +
+                            if (result.remaining == 0) "。可以先用本机辅导，稍后再核对。" else ""
             } catch (e: CancellationException) {
                 throw e
             } catch (_: Exception) {

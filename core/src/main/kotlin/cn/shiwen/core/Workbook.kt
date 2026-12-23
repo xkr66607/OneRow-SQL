@@ -25,6 +25,9 @@ data class ChosenItem(
     @OptIn(ExperimentalSerializationApi::class)
     @EncodeDefault(EncodeDefault.Mode.NEVER)
     val pickedText: String = "",
+    @OptIn(ExperimentalSerializationApi::class)
+    @EncodeDefault(EncodeDefault.Mode.NEVER)
+    val support: CourseSupport? = null,
 ) {
     val done
         get() = pick != -1 || answer.isNotBlank()
@@ -63,6 +66,9 @@ data class CourseResult(
     @OptIn(ExperimentalSerializationApi::class)
     @EncodeDefault(EncodeDefault.Mode.NEVER)
     val correction: CourseCorrection? = null,
+    @OptIn(ExperimentalSerializationApi::class)
+    @EncodeDefault(EncodeDefault.Mode.NEVER)
+    val support: CourseSupport? = null,
 )
 
 @Serializable
@@ -95,6 +101,9 @@ data class CourseVisit(
     @OptIn(ExperimentalSerializationApi::class)
     @EncodeDefault(EncodeDefault.Mode.NEVER)
     val opened: Map<String, String> = emptyMap(),
+    @OptIn(ExperimentalSerializationApi::class)
+    @EncodeDefault(EncodeDefault.Mode.NEVER)
+    val alsoReadAt: Long = 0,
 ) : WorkbookRecord
 
 @Serializable
@@ -203,7 +212,14 @@ data class Workbook(
                 x.items.map { it.key }.distinct().size == x.items.size,
         )
         if (sheets.any { it.id == x.id }) return this
-        return copy(drafts = drafts.withNewest(x))
+        val old = drafts.find { it.id == x.id }
+        val draft =
+            if (old == null) x
+            else
+                x.copy(
+                    items = x.items.mapIndexed { i, a -> a.keepCourseHelp(old.items.getOrNull(i)) },
+                )
+        return copy(drafts = drafts.withNewest(draft))
     }
 
     fun handIn(c: Syllabus, x: CourseDraft, at: Long = now()): Workbook {
@@ -217,6 +233,16 @@ data class Workbook(
                 draft.items.map { it.key } == x.items.map { it.key },
         )
         val bank = c.bank()
+        val readings = courseReadings(draft)
+        val shown =
+            sheets
+                .asSequence()
+                .filter {
+                    it.course == x.course && it.version == x.version && it.at >= draft.started
+                }
+                .flatMap { it.results }
+                .map { it.key }
+                .toSet()
         val results =
             x.items.mapIndexed { i, a ->
                 val item = bank.getValue(a.key)
@@ -233,11 +259,13 @@ data class Workbook(
                         t.correct == a.pick -> "yes"
                         else -> "no"
                     }
+                val evidence =
+                    a.submittedEvidence(draft.items[i], readings[item.lesson] ?: 0, a.key in shown)
                 CourseResult(
                     a.key,
                     a.pick,
                     a.answer,
-                    a.help || draft.items[i].help,
+                    evidence.help,
                     item.lesson,
                     state,
                     t.question,
@@ -247,6 +275,7 @@ data class Workbook(
                     t.explain,
                     t.feedback?.getOrNull(a.pick).orEmpty(),
                     t.rubric,
+                    support = evidence.support,
                 )
             }
         val sheet =
@@ -289,7 +318,7 @@ data class Workbook(
     }
 
     fun grading(s: CourseSheet): CourseGrade {
-        val list = s.results.filterNot { markFor(s, it).frozen }
+        val list = s.results.filterNot { markFor(s, it).frozen || s.advisory(it)?.exempt == true }
         val closed = list.filter { it.right.isNotEmpty() }
         return CourseGrade(
             closed.filter { it.status == "yes" }.sumOf { it.points },
@@ -301,37 +330,65 @@ data class Workbook(
     }
 
     fun follow(): List<CourseFollow> {
-        val per = mutableMapOf<String, CourseFollow>()
         val marks = ratings.sortedBy { it.at }.associateBy { it.sheet + "/" + it.key }
         val schedule =
             dates.sortedBy { it.at }.associateBy { it.course + "/" + it.version + "/" + it.lesson }
+        val sections = mutableMapOf<String, MutableList<ReviewTarget>>()
+        val latest = mutableMapOf<String, ReviewTarget>()
+        val seen = mutableSetOf<String>()
         for (s in sheets.sortedByDescending { it.at }) for (r in s.results.asReversed()) {
-            val key = s.course + "/" + s.version + "/" + r.lesson
             val m = marks[s.id + "/" + r.key]
-            if (key in per || m.frozen || r.status == "skip" || r.key.startsWith("s:")) continue
-            val manual = schedule[key]?.takeIf { it.at >= s.at }
-            val wrong = r.status == "no" || m?.rating == "again"
-            val why =
-                when {
-                    !manual?.due.isNullOrEmpty() -> "按你的安排"
-                    wrong -> "上次有疑点，先复盘再重做"
-                    r.help -> "上次借助了帮助"
-                    r.status == "self" -> "上次为本人自评"
-                    else -> "上次独立答对，再换个情境"
-                }
-            val delay =
-                when {
-                    wrong -> 0L
-                    r.status == "yes" && !r.help -> 3L
-                    else -> 1L
-                }
-            val due =
-                manual?.due?.takeIf { it.isNotBlank() } ?: (day(s.at) + delay).date().toString()
-            per[key] = CourseFollow(s, r, m, due, why, manual?.paused == true)
+            if (m.frozen || r.status == "skip") continue
+            val section = s.course + "/" + s.version + "/" + r.lesson
+            if (!seen.add(section + "/" + r.key)) continue
+            val target = ReviewTarget(s, r, m)
+            val date = schedule[section]
+            val scheduled =
+                date != null && date.at >= s.at && (date.paused || date.due.isNotEmpty())
+            if (s.advisory(r)?.exempt == true && !scheduled) continue
+            val key = s.course + "/" + r.lesson + "/" + r.key
+            val later = latest[key]
+            if (later == null) latest[key] = target
+            else if (!scheduled && target.matchesRetry(later.sheet.version, later.r.question))
+                continue
+            // Completing a guided step doesn't settle a different question.
+            if (r.key.startsWith("s:") && !r.needsPractice(m)) continue
+            sections.getOrPut(section) { mutableListOf() }.add(target)
         }
-        return per.values.sortedWith(
-            compareBy<CourseFollow> { it.due }.thenByDescending { it.sheet.at },
-        )
+        return sections
+            .map { (section, rows) ->
+                val pending =
+                    rows
+                        .filter {
+                            it.r.needsPractice(it.rating) && it.sheet.advisory(it.r)?.exempt != true
+                        }
+                        .asReversed()
+                val (s, r, m) = pending.firstOrNull() ?: rows.first()
+                val manual = schedule[section]?.takeIf { it.at >= s.at }
+                val wrong = pending.isNotEmpty()
+                val unsure = r.uncertainEvidence()
+                val why =
+                    when {
+                        !manual?.due.isNullOrEmpty() || manual?.paused == true -> "按你的安排"
+                        wrong -> "上次有疑点，先复盘再重做"
+                        unsure -> "阅读与本题的关联未确认"
+                        r.repeatOnly() -> "已出过本题解析，换题再试"
+                        r.help -> "上次借助了帮助"
+                        r.status == "self" -> "上次为本人自评"
+                        r.independentByReport() -> "自报未参考讲义，换题再试"
+                        else -> "上次独立答对，再换个情境"
+                    }
+                val delay =
+                    when {
+                        wrong -> 0L
+                        r.status == "yes" && !r.help && !unsure -> 3L
+                        else -> 1L
+                    }
+                val due =
+                    manual?.due?.takeIf { it.isNotBlank() } ?: (day(s.at) + delay).date().toString()
+                CourseFollow(s, r, m, due, why, manual?.paused == true, pending)
+            }
+            .sortedWith(compareBy<CourseFollow> { it.due }.thenByDescending { it.sheet.at })
     }
 }
 
@@ -344,6 +401,7 @@ data class CourseFollow(
     val due: String,
     val reason: String,
     val paused: Boolean,
+    val pending: List<ReviewTarget> = emptyList(),
 )
 
 val CourseMark?.frozen: Boolean
@@ -352,7 +410,15 @@ val CourseMark?.frozen: Boolean
 fun CourseResult.feedback(m: CourseMark?): String {
     if (m?.rating == "exclude") return "本人撤销计分"
     if (m?.rating == "hold") return "待核实"
-    return (if (help) "借助帮助 · " else "") +
+    val prefix =
+        when {
+            repeatOnly() -> "原题重做 · "
+            help -> "借助帮助 · "
+            uncertainEvidence() -> "查阅待确认 · "
+            independentByReport() -> "自报未参考 · "
+            else -> ""
+        }
+    return prefix +
         when (status) {
             "yes" -> "选择正确"
             "no" -> "选择有误"
@@ -382,6 +448,10 @@ fun Syllabus.beginCourse(
         name = name.take(400),
         form = form,
         minutes = minutes,
-        items = items.map { ChosenItem(it.key, help = help) },
+        items =
+            items.map {
+                val item = ChosenItem(it.key)
+                if (help) item.helpedBy("repeat") else item
+            },
     )
 }

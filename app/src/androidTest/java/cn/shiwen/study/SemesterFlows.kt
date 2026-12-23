@@ -85,6 +85,86 @@ class SemesterFlows {
     }
 
     @Test
+    fun publishedAmbiguityRetainsTheOriginalAndSavesRetrySeparately() {
+        val answer =
+            CourseResult(
+                "t:12.3",
+                2,
+                "包含全部点，也包含 1。",
+                false,
+                "12.3",
+                "no",
+                "交卷前，为 Σₙ₌₁^∞ xⁿ/n 选择包含全部收敛点的区间。",
+                1,
+                "[−1,1]",
+                "[−1,1)",
+                "半径 1，左端条件收敛，右端发散。左边用方括号，右边用圆括号。",
+                "右端是调和级数，需要去掉 1。",
+            )
+        val sheet =
+            CourseSheet(
+                at = now() - 86400000L,
+                course = "calculus",
+                version = "2026.12.21.1",
+                lesson = "12.3",
+                name = "幂级数 · 旧版练习",
+                form = "one",
+                results = listOf(answer),
+            )
+        val note =
+            LessonMemo(
+                course = sheet.course,
+                version = sheet.version,
+                lesson = sheet.lesson,
+                body = "注意两个端点",
+                star = true,
+            )
+        val manual =
+            CourseDate(
+                course = sheet.course,
+                version = sheet.version,
+                lesson = sheet.lesson,
+                due = "2027-01-07",
+                paused = true,
+            )
+        val old = Workbook(sheets = listOf(sheet), notes = listOf(note), dates = listOf(manual))
+        runBlocking { store.workbook { old } }
+        go(Place.WORKBOOK, sheet.course)
+        see("错题 0")
+        see("核实 1")
+        hit("幂级数 · 旧版练习", true)
+        see("旧题有歧义 · 暂不计分")
+        see("包含全部点，也包含 1。")
+        val initial = db()
+        assertEquals(old, initial)
+        assertTrue(initial.follow().single().paused)
+        assertEquals(0, initial.grading(sheet).max)
+        assertTrue(initial.courseProofs().isEmpty())
+        hit("查看当时的反馈与参考")
+        see("需要去掉 1")
+        hit("收起当时的反馈与参考")
+        hit("用修订题重答")
+        until { vm.route.place == Place.SITTING }
+        see("以下哪个区间恰好是")
+        hit("[−1,1)")
+        hit("提交并看依据")
+        until { vm.route.place == Place.MARKED && w.sheets.size == 2 }
+        see("选择正确")
+        val after = db()
+        assertEquals(sheet, after.sheets.last())
+        assertEquals(listOf(note), after.notes)
+        assertEquals(listOf(manual), after.dates)
+        val newSheet = after.sheets.first()
+        assertNotEquals(sheet.id, newSheet.id)
+        assertNotEquals(answer.question, newSheet.results.single().question)
+        assertEquals(1, after.grading(newSheet).score)
+        assertEquals(1, after.courseProofs().single().quiz!!.correct)
+        go(Place.MARKED, sheet.id)
+        see("旧题有歧义 · 暂不计分")
+        see("选择包含全部收敛点的区间")
+    }
+
+    @Test
     fun largeOriginalAnswersReopenRollbackAndDelete() {
         val answer = "甲乙丙丁".repeat(2450)
         val draft =
@@ -244,17 +324,33 @@ class SemesterFlows {
             if (i == 4) hit("换个情境试试") else if (i < 4) hit("接着推演")
         }
         assertEquals(6, db().sheets.size)
-        assertEquals("v:12.3", db().follow().single().r.key)
+        val independent = db().sheets.first()
+        assertEquals("v:12.3", independent.results.single().key)
+        assertEquals("s:12.3:1", db().follow().single().r.key)
+        see("本题独立答对 · 同节还有 1 题待巩固")
         hit("参考有疑问或想撤销计分")
         hit("待核实")
         until { w.grading(w.sheets.first()).held == 1 }
         hit("撤销计分")
         until { w.ratings.firstOrNull()?.rating == "exclude" }
-        assertNotEquals("v:12.3", db().follow().single().r.key)
+        assertEquals("s:12.3:1", db().follow().single().r.key)
         hit("恢复原判")
         until { w.grading(w.sheets.first()).held == 0 }
-        assertEquals("v:12.3", db().follow().single().r.key)
+        assertEquals("s:12.3:1", db().follow().single().r.key)
         assertEquals(6, db().sheets.size)
+        hit("本题独立答对 · 同节还有 1 题待巩固")
+        hit("重做这题 · 推演 · 第 2 步")
+        until {
+            vm.route.place == Place.SITTING &&
+                w.drafts.firstOrNull()?.items?.singleOrNull()?.key == "s:12.3:1"
+        }
+        hit("左收敛，右发散")
+        hit("提交并看依据")
+        until { vm.route.place == Place.MARKED && w.sheets.size == 7 }
+        val saved = db()
+        assertEquals("yes", saved.sheets.first().results.single().status)
+        assertEquals(independent, saved.follow().single().sheet)
+        assertTrue(saved.follow().single().pending.isEmpty())
     }
 
     @Test
@@ -422,5 +518,58 @@ class SemesterFlows {
         assertEquals("先核对方向。", sheet.results.first().answer)
         assertEquals(100, sheet.results.sumOf { it.points })
         assertTrue(db().drafts.isEmpty())
+    }
+
+    @Test
+    fun scopedLectureHelpAndHandoff() {
+        fun openTrial(section: String): CourseDraft {
+            go(Place.TRIAL, "calculus", section)
+            hit("独立试一题")
+            until { vm.route.place == Place.SITTING && w.drafts.any { it.id == vm.route.id } }
+            val draft = w.drafts.single { it.id == vm.route.id }
+            hit("保存退出")
+            until { vm.route.place == Place.WORKBOOK }
+            return draft
+        }
+        val transfer = openTrial("1.1")
+        val training = openTrial("1.1")
+        val control = openTrial("1.2")
+        assertEquals("t:1.1", training.items.single().key)
+        assertEquals("v:1.1", transfer.items.single().key)
+        val untouched = db().drafts
+        go(Place.SEMESTER, "calculus")
+        assertEquals(untouched, db().drafts)
+        go(Place.SEMESTER, "calculus", "1.1")
+        hit("例题推演")
+        until { w.visits.any { it.lesson == "1.1" && it.section == "example" } }
+        assertEquals(untouched, db().drafts)
+        go(Place.SITTING, training.id)
+        see("作答期间读过本节")
+        hit("这题没参考")
+        until { w.drafts.find { it.id == training.id }?.items?.single()?.support?.use == "no" }
+        hit("给我一个提示")
+        see("已用帮助")
+        hit("x≤3")
+        hit("提交并看依据")
+        until { vm.route.place == Place.MARKED && w.sheets.size == 1 }
+        val helped = db().sheets.single().results.single()
+        assertTrue(helped.help)
+        assertEquals(listOf("hint"), helped.support?.sources)
+        assertFalse(helped.independentByReport())
+        assertEquals(untouched.filterNot { it.id == training.id }, db().drafts)
+        go(Place.SITTING, transfer.id)
+        see("作答期间读过本节")
+        hit("这题没参考")
+        hit("1−√y")
+        hit("提交并看依据")
+        until { vm.route.place == Place.MARKED && w.sheets.size == 2 }
+        val other = db().sheets.single { it.id == transfer.id }.results.single()
+        assertFalse(other.help)
+        assertTrue(other.independentByReport())
+        assertEquals("yes", other.status)
+        go(Place.SITTING, control.id)
+        see("给我一个提示")
+        app.onAllNodesWithText("这题没参考").assertCountEquals(0)
+        assertEquals(untouched.single { it.id == control.id }, db().drafts.single())
     }
 }

@@ -10,11 +10,13 @@ data class QuizFacts(
     val self: Int,
     val retry: Int,
     val skipped: Int,
+    val uncertain: Int = 0,
 ) {
     fun text() =
         listOfNotNull(
                 "未用提示答对 $correct / $total",
-                if (helped > 0) "用过提示 $helped" else null,
+                if (helped > 0) "有帮助或重做记录 $helped" else null,
+                if (uncertain > 0) "查阅待确认 $uncertain" else null,
                 if (self > 0) "自评题 $self" else null,
                 if (retry > 0) "待重练 $retry" else null,
                 if (skipped > 0) "未作答 $skipped" else null,
@@ -29,6 +31,8 @@ fun Workbook.courseProofs(): List<OriginLink> {
         if ((marks[key]?.at ?: -1L) < m.at) marks[key] = m
     }
     return sheets.mapNotNull { s ->
+        var total = s.results.size
+        var uncertain = 0
         var correct = 0
         var helped = 0
         var self = 0
@@ -39,19 +43,25 @@ fun Workbook.courseProofs(): List<OriginLink> {
         for (r in s.results) {
             val mark = marks[s.id + "/" + r.key]
             if (mark.frozen) return@mapNotNull null
+            if (s.advisory(r)?.exempt == true) {
+                total--
+                continue
+            }
             revision = maxOf(revision, mark?.at ?: 0L)
             correction = maxOf(correction, r.correction?.at ?: 0L)
             if (r.status == "skip") {
                 skipped++
                 continue
             }
+            if (r.uncertainEvidence()) uncertain++
             if (r.help) helped++
             if (r.status == "self") self++
             if (r.status == "no" || mark?.rating == "again" || mark?.rating == "partial") retry++
-            else if (!r.help && r.status == "yes" && r.right.isNotEmpty()) correct++
+            else if (!r.help && !r.uncertainEvidence() && r.status == "yes" && r.right.isNotEmpty())
+                correct++
         }
-        if (s.results.size == skipped) return@mapNotNull null
-        val q = QuizFacts(s.results.size, correct, helped, self, retry, skipped)
+        if (total == skipped) return@mapNotNull null
+        val q = QuizFacts(total, correct, helped, self, retry, skipped, uncertain)
         val version =
             listOf(
                     "course",
@@ -67,7 +77,7 @@ fun Workbook.courseProofs(): List<OriginLink> {
                     s.course,
                     s.version,
                 )
-                .joinToString("/")
+                .joinToString("/") + if (uncertain > 0) "/u/$uncertain" else ""
         if (version.length > 140) return@mapNotNull null
         OriginLink(
             Pointer("答卷", s.id, version),
@@ -85,9 +95,12 @@ fun participation(w: Artifact, link: OriginLink?) =
     when {
         w.report.help == "仅观摩" -> "仅观摩"
         w.report.help == "同伴协作" -> "团队贡献"
+        (link?.quiz?.uncertain ?: 0) > 0 -> "待核实"
         w.report.help != "独立完成" || (link?.quiz?.helped ?: 0) > 0 -> "有辅助"
-        link == null || link.practice != null || link.ref.kind in listOf("日程", "练习对照") || (link.quiz?.self ?: 0) > 0 ->
-            "自评记录"
+        link == null ||
+            link.practice != null ||
+            link.ref.kind in listOf("日程", "练习对照") ||
+            (link.quiz?.self ?: 0) > 0 -> "自评记录"
         else -> "独立记录"
     }
 
@@ -97,6 +110,7 @@ private val independent =
 fun proofGap(t: LearningRoute, s: LearningStep, w: Artifact, link: OriginLink?): String {
     if (link?.practice != null) return "录音对照只记本人练习，不作能力达标证明。"
     val q = link?.quiz
+    if ((q?.uncertain ?: 0) > 0) return "作答时查阅过相关讲义，是否参考尚未确认。可重新独立作答。"
     if ((q?.retry ?: 0) > 0) return "仍有错题或未达要点，请重练后再核对。"
     if ((q?.skipped ?: 0) > 0) return "答卷有留空，先补齐练习。"
     if (
@@ -141,7 +155,8 @@ private val publicRolesByKind =
 private const val withheld = "本人参与，具体分工未公开"
 
 fun publicRoles(link: OriginLink?) =
-    listOf(withheld) + publicRolesByKind.getValue(if (link?.practice != null) "练习对照" else link?.ref?.kind ?: "线下")
+    listOf(withheld) +
+        publicRolesByKind.getValue(if (link?.practice != null) "练习对照" else link?.ref?.kind ?: "线下")
 
 // Free text and identifiers stay on the original device. The export only accepts fixed labels.
 fun publicPortfolio(
@@ -175,7 +190,8 @@ fun Artifact.canNotify(ok: Boolean) =
 fun Artifact.withdrawalCode(): String {
     val revision = report.updated.toString(36)
     val body =
-        listOf("shiwen-growth-withdraw-v1", id.lowercase(), report.at, report.by, revision).joinToString("\n")
+        listOf("shiwen-growth-withdraw-v1", id.lowercase(), report.at, report.by, revision)
+            .joinToString("\n")
     val digest = MessageDigest.getInstance("SHA-256").digest(body.encodeToByteArray())
     val marker =
         digest.take(10).joinToString("") { (it.toInt() and 255).toString(16).padStart(2, '0') }

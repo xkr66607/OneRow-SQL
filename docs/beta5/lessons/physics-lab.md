@@ -2,7 +2,7 @@
 
 [开始学习](https://xkr66607.github.io/OneRow-SQL/#/semester/physics-lab) · [课程清单](../curriculum.md) · [范围与复算记录](../physics-lab.md) · [全部原始字段](../../../curriculum/physics-lab.json)
 
-2026.12.1 · 课程 11/11 单元。课程 1452071234，预习和处理数据。共 11 组、23 节、59 项课内任务。12 节有考核直接定位，另 11 节可练但未单列考核。本人教学班待导入通知或大纲后另核。
+2026.12.23.1 · 课程 11/11 单元。课程 1452071234，预习和处理数据。共 11 组、23 节、62 项课内任务。12 节有考核直接定位，另 11 节可练但未单列考核。本人教学班待导入通知或大纲后另核。
 
 按中国大学 MOOC 公开的 11 个单元重组为测量入门和十项基础实验，适合理工科低年级预习、课后处理数据与补写报告。演算数据均为自编样本。教学实验室内的装置操作、量程、安全和验收按本校指导书及教师要求执行。下列参考书用于核对主题，不代表完整复刻其全书，也不确定你的课程学期和考试范围。
 
@@ -26,15 +26,15 @@
 | [6.1 由等电势写平衡式](https://xkr66607.github.io/OneRow-SQL/#/semester/physics-lab~6.1) | 常规 | syllabus（章） | [桥臂上四个电阻排成菱形，平衡时到底是哪两个相乘？](../../../curriculum/physics-lab.json#L610) | 1 / 1 | 2.1 |
 | [6.2 判零区间与交换测量](https://xkr66607.github.io/OneRow-SQL/#/semester/physics-lab~6.2) | 常规 | syllabus（章） | [表针看起来不偏，能把电阻箱显示的所有位都写进结果吗？](../../../curriculum/physics-lab.json#L648) | 1 / 2 | 未单列 |
 | [7.1 静态电阻和微分电阻](https://xkr66607.github.io/OneRow-SQL/#/semester/physics-lab~7.1) | 常规 | syllabus（章） | [曲线上某一点连接原点的斜率，与该点切线斜率各说明什么？](../../../curriculum/physics-lab.json#L704) | 1 / 1 | 2.2 |
-| [7.2 测量电表对特性的影响](https://xkr66607.github.io/OneRow-SQL/#/semester/physics-lab~7.2) | 常规 | syllabus（章） | [换了电压表量程，为什么同一工作点的电流读数变了？](../../../curriculum/physics-lab.json#L742) | 1 / 2 | 未单列 |
-| [8.1 每格刻度与探头倍率](https://xkr66607.github.io/OneRow-SQL/#/semester/physics-lab~8.1) | 常规 | syllabus（章） | [示波器上跨六格的正弦波，为什么读出的有效值只有一伏多？](../../../curriculum/physics-lab.json#L798) | 1 / 1 | 未单列 |
-| [8.2 触发、相对延迟与相位](https://xkr66607.github.io/OneRow-SQL/#/semester/physics-lab~8.2) | 常规 | syllabus（章） | [两路波形一左一右，要从哪个标记开始量才不会把超前写成滞后？](../../../curriculum/physics-lab.json#L836) | 1 / 2 | 2.3 |
-| [9.1 初值、终值与时间常数](https://xkr66607.github.io/OneRow-SQL/#/semester/physics-lab~9.1) | 常规 | syllabus（章） | [从 1 V 充到 6 V，经过一个时间常数时为什么读数不是 6×63.2%？](../../../curriculum/physics-lab.json#L892) | 1 / 2 | 未单列 |
-| [9.2 半周期、取点和模型检验](https://xkr66607.github.io/OneRow-SQL/#/semester/physics-lab~9.2) | 常规 | syllabus（章） | [方波上沿之后还没充满就开始下降，能把测到的最高点当终值吗？](../../../curriculum/physics-lab.json#L940) | 1 / 2 | 2.4 |
-| [10.1 等高共轴与物像距离](https://xkr66607.github.io/OneRow-SQL/#/semester/physics-lab~10.1) | 常规 | syllabus（章） | [物、镜、屏分别在 10、40、85 cm，为什么不能把 40 和 85 直接代进公式？](../../../curriculum/physics-lab.json#L996) | 1 / 1 | 未单列 |
-| [10.2 位移法与清晰位置](https://xkr66607.github.io/OneRow-SQL/#/semester/physics-lab~10.2) | 常规 | syllabus（章） | [缩短物屏距离，为什么两个清晰点慢慢合成了一个？](../../../curriculum/physics-lab.json#L1034) | 1 / 2 | 3.2 |
-| [11.1 反射暗环与平方差](https://xkr66607.github.io/OneRow-SQL/#/semester/physics-lab~11.1) | 常规 | syllabus（章） | [为什么要把环直径先平方再相减，不能把两环宽度直接当比例？](../../../curriculum/physics-lab.json#L1089) | 1 / 1 | 未单列 |
-| [11.2 逐环定位与漏环检查](https://xkr66607.github.io/OneRow-SQL/#/semester/physics-lab~11.2) | 常规 | syllabus（章） | [显微镜没有正好经过圆心，怎样判断曲率测量还能不能用？](../../../curriculum/physics-lab.json#L1127) | 1 / 2 | 3.3 |
+| [7.2 测量电表对特性的影响](https://xkr66607.github.io/OneRow-SQL/#/semester/physics-lab~7.2) | 常规 | syllabus（章） | [换了电压表量程，为什么同一工作点的电流读数变了？](../../../curriculum/physics-lab.json#L742) | 4 / 2 | 未单列 |
+| [8.1 每格刻度与探头倍率](https://xkr66607.github.io/OneRow-SQL/#/semester/physics-lab~8.1) | 常规 | syllabus（章） | [示波器上跨六格的正弦波，为什么读出的有效值只有一伏多？](../../../curriculum/physics-lab.json#L845) | 1 / 1 | 未单列 |
+| [8.2 触发、相对延迟与相位](https://xkr66607.github.io/OneRow-SQL/#/semester/physics-lab~8.2) | 常规 | syllabus（章） | [两路波形一左一右，要从哪个标记开始量才不会把超前写成滞后？](../../../curriculum/physics-lab.json#L883) | 1 / 2 | 2.3 |
+| [9.1 初值、终值与时间常数](https://xkr66607.github.io/OneRow-SQL/#/semester/physics-lab~9.1) | 常规 | syllabus（章） | [从 1 V 充到 6 V，经过一个时间常数时为什么读数不是 6×63.2%？](../../../curriculum/physics-lab.json#L939) | 1 / 2 | 未单列 |
+| [9.2 半周期、取点和模型检验](https://xkr66607.github.io/OneRow-SQL/#/semester/physics-lab~9.2) | 常规 | syllabus（章） | [方波上沿之后还没充满就开始下降，能把测到的最高点当终值吗？](../../../curriculum/physics-lab.json#L987) | 1 / 2 | 2.4 |
+| [10.1 等高共轴与物像距离](https://xkr66607.github.io/OneRow-SQL/#/semester/physics-lab~10.1) | 常规 | syllabus（章） | [物、镜、屏分别在 10、40、85 cm，为什么不能把 40 和 85 直接代进公式？](../../../curriculum/physics-lab.json#L1043) | 1 / 1 | 未单列 |
+| [10.2 位移法与清晰位置](https://xkr66607.github.io/OneRow-SQL/#/semester/physics-lab~10.2) | 常规 | syllabus（章） | [缩短物屏距离，为什么两个清晰点慢慢合成了一个？](../../../curriculum/physics-lab.json#L1081) | 1 / 2 | 3.2 |
+| [11.1 反射暗环与平方差](https://xkr66607.github.io/OneRow-SQL/#/semester/physics-lab~11.1) | 常规 | syllabus（章） | [为什么要把环直径先平方再相减，不能把两环宽度直接当比例？](../../../curriculum/physics-lab.json#L1136) | 1 / 1 | 未单列 |
+| [11.2 逐环定位与漏环检查](https://xkr66607.github.io/OneRow-SQL/#/semester/physics-lab~11.2) | 常规 | syllabus（章） | [显微镜没有正好经过圆心，怎样判断曲率测量还能不能用？](../../../curriculum/physics-lab.json#L1174) | 1 / 2 | 3.3 |
 
 ## 独立考核
 
