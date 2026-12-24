@@ -78,7 +78,10 @@ def study():
         field("要问的问题").fill(QUESTION)
         hit("预览发送范围")
         see(ATTEMPT)
-        see("Ollama / " + model if model else "DeepSeek / deepseek-flash")
+        target = "Ollama / " + model if model else "DeepSeek / deepseek-flash"
+        if os.getenv("SHIWEN_TEST_BAILIAN") == "1":
+            target = "DeepSeek / Bailian/deepseek-v4.1-flash-1214"
+        see(target)
         hit("核对剩余次数")
         expect(p.get_by_text(re.compile("查询时剩余|网关未设次数上限")).first).to_be_visible()
         assert not payloads
@@ -91,6 +94,7 @@ def study():
         expect(app.btn("留到明天")).to_be_visible(timeout=100000 if model else 12000)
         assert len(payloads) == 1
         data = payloads[0]
+        assert data["target"] == target
         assert set(data) == {"question", "attempt", "sources", "mode", "target"}
         assert data["attempt"] == ATTEMPT and data["question"] == QUESTION and data["mode"] == "diagnose"
         assert len(data["sources"]) == 2 and [s["id"] for s in data["sources"]] == ["S1", "S2"]

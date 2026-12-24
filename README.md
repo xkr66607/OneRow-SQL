@@ -42,7 +42,8 @@
 ## 模型、账号与离线
 
 - **只想在本机学**　在网页的「设置与隐私」准备离线资源。保持同一浏览器、网址和资料库。安卓安装后可直接使用随包内容。删除站点数据或卸载会失去未备份记录。
-- **自己接 DeepSeek**　安装 Node.js 24。Windows 双击 [启动拾问.cmd](启动拾问.cmd)，也可在根目录执行 `npm --prefix server run local`。按[网关说明](docs/model-service.md)只在服务端配置 `server/.env`，使用启动窗口显示的本机网址和临时配对码。已有配置请保留。浏览器和手机都不填写供应商密钥。
+- **用百炼接 DeepSeek**　安装 Node.js 24，双击 [启动拾问.cmd](启动拾问.cmd) 或在根目录运行 `npm --prefix server run setup:bailian`。首次生成 `server/.env`，只需在 `DASHSCOPE_API_KEY=` 后填入自己的[百炼北京 API Key](https://help.aliyun.com/zh/model-studio/get-api-key/)。保存后再次双击启动，或运行 `npm --prefix server run local`。打开窗口显示的网址，用 8 位连接码配对，预览时核对 `DeepSeek / Bailian/deepseek-v4.1-flash-1214`。确认发送会将所选文字提交给百炼，可能计费。
+- **已有配置**　升级不会覆盖 `server/.env`。切换百炼、DeepSeek 官方或 Ollama 请看[网关说明](docs/model-service.md)。`npm --prefix server run check` 仅检查本机配置。浏览器和手机都不要填 API Key，不要把 `.env` 上传到 GitHub。
 - **给队友用**　由一位运营者按[学习账号说明](docs/beta5/account.md)启动团队服务并签发一次性注册码。异地连接需要可信 HTTPS。学生登录后连接账号模型，确认本次允许发送的选段。不要把个人网关暴露到公网。
 - **什么会被发送**　普通本机学习不自动开通同步。使用在线辅导前可看问题、所选原句并取消。生成回答要核对出处。查看[真实 DeepSeek、模型拒绝和离线回放记录](docs/beta5/model.md)。共读正文与加密学习库的可见范围不同。[资料边界](docs/beta5/data.md)和[权限清单](docs/beta5/access-checks.md)列出了备份、导出、撤回和同步的限制。
 

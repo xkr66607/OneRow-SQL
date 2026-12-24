@@ -9,7 +9,7 @@ export function configuration(file = new URL('.env', import.meta.url)) {
     env = parseEnv(readFileSync(file, 'utf8').replace(/^\uFEFF/, ''))
   } catch {
     throw Error(
-      '请先在仓库根目录运行 npm --prefix server run setup:deepseek，检查 server/.env 是否可读。',
+      '请先在仓库根目录运行 npm --prefix server run setup:bailian，检查 server/.env 是否可读。',
     )
   }
   const info = modelConfig(env)

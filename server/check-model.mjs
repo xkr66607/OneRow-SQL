@@ -45,7 +45,10 @@ if (settings) {
       console.info('新题  ' + result.next)
     } catch (e) {
       const messages = {
-        provider_auth: '服务商未接受密钥。请在本机核对 DEEPSEEK_API_KEY。',
+        provider_auth:
+          env.STUDY_PROVIDER === 'bailian'
+            ? '百炼未接受密钥。请核对北京地域的 DASHSCOPE_API_KEY 和业务空间。'
+            : '服务商未接受密钥。请在本机核对 DEEPSEEK_API_KEY。',
         provider_balance: '账户余额不足。',
         provider_access: '该账号无权使用所选服务。',
         provider_config: '模型名或参数不被接受。',

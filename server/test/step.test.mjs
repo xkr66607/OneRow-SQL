@@ -42,14 +42,14 @@ const ok = () =>
 
 test('initialization keeps the user file intact and requires two different secrets', () => {
   const file = join(mkdtempSync(join(tmpdir(), 'shiwen-config-')), '.env')
-  assert.equal(setup(true, file), true)
+  assert.equal(setup('deepseek', file), true)
   assert.throws(() => configuration(file), /DEEPSEEK_API_KEY/)
   const config = readFileSync(file, 'utf8').replace(
     'DEEPSEEK_API_KEY=',
     'DEEPSEEK_API_KEY=' + random(),
   )
   writeFileSync(file, config)
-  assert.equal(setup(false, file), false)
+  assert.equal(setup('ollama', file), false)
   assert.equal(readFileSync(file, 'utf8'), config)
   const { info, limit, token } = configuration(file)
   assert.deepEqual(info, { provider: 'DeepSeek', model: 'deepseek-flash' })

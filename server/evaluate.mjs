@@ -103,7 +103,7 @@ async function evaluate() {
     }
   }
   const report = JSON.stringify({ started, setName, service, runs }, null, 2)
-  if ([env.DEEPSEEK_API_KEY, env.STUDY_TOKEN].some((s) => s && report.includes(s)))
+  if ([env.DEEPSEEK_API_KEY, env.DASHSCOPE_API_KEY, env.STUDY_TOKEN].some((s) => s && report.includes(s)))
     throw Error('评测内容含疑似口令，未写入。')
   writeFileSync(file, report + '\n', { encoding: 'utf-8', flag: 'wx', mode: 0o600 })
   console.info('已写入', file, '。结果只含自编材料。请逐条人工审阅，不能按接口返回数计教学正确率。')

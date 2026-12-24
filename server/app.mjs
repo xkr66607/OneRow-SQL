@@ -95,6 +95,10 @@ export function createGateway({
   if (limit !== Infinity && (!Number.isSafeInteger(limit) || limit < 1))
     throw Error('Invalid request limit')
   const expected = account ? null : digest('Bearer ' + token)
+  const target = metadata && metadata.provider + ' / ' + metadata.model
+  // Older personal clients may omit the target. Never let that silently send
+  // a student's selection to the new cloud route.
+  const requireTarget = !!account || target?.startsWith('DeepSeek / Bailian/')
   let used = 0
   const info = (personal = Infinity) => ({
     provider: metadata.provider,
@@ -204,10 +208,7 @@ export function createGateway({
           return respond(res, 200, info(authorize()))
         }
         const task = validate(parsed)
-        if (
-          parsed.target !== undefined &&
-          (!metadata || parsed.target !== metadata.provider + ' / ' + metadata.model)
-        )
+        if ((requireTarget || parsed.target !== undefined) && parsed.target !== target)
           return respond(res, 409, { error: 'model_changed' })
         if (missingAmount(task)) return respond(res, 422, { error: 'missing_amount' })
         if (used >= limit) return respond(res, 429, { error: 'session_limit' })
@@ -217,7 +218,6 @@ export function createGateway({
         }
         if (busy >= parallel || count >= quota) return respond(res, 429, { error: 'try_later' })
         if (account) {
-          if (!parsed.target) return respond(res, 409, { error: 'model_changed' })
           if (!authorize(true)) return respond(res, 429, { error: 'session_limit' })
         }
         busy++

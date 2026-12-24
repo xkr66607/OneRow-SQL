@@ -17,8 +17,8 @@ Beta 5 的[实测和失败记录](beta5/model.md)列出哪些用到了真实 Dee
 
 从仓库根目录执行。首次运行建议用 Node.js 24，并允许下载网页依赖。只想练习时可直接用[公开网页](https://xkr66607.github.io/OneRow-SQL/)，选「用例题试试 → 从这一步开始」。本机提示和支持的数值换题不需要付费模型。
 
-1. Windows 双击 [启动拾问.cmd](../启动拾问.cmd)。首次会创建 `server/.env` 并停下等你填写。在 macOS、Linux 或终端也可运行 `npm --prefix server run setup:deepseek`。已有文件不会覆盖。
-2. 用文本编辑器打开 `server/.env`，把自己的 DeepSeek API 密钥放在 `DEEPSEEK_API_KEY=` 右边。不带 `Bearer`，不要替换自动生成的 `STUDY_TOKEN`。若以前试过 Ollama，检查 `STUDY_PROVIDER=deepseek`。确认模型名与自己的账号匹配。修改后重启窗口。
+1. Windows 双击 [启动拾问.cmd](../启动拾问.cmd)。首次会创建 `server/.env` 并停下等你填写。在 macOS、Linux 或终端也可运行 `npm --prefix server run setup:bailian`。已有文件不会覆盖。
+2. 用文本编辑器打开 `server/.env`。新配置默认使用阿里云百炼北京地域的 `deepseek-v4.1-flash-1214`，只需在 `DASHSCOPE_API_KEY=` 右边填入[百炼 API Key](https://help.aliyun.com/zh/model-studio/get-api-key/)，不要带 `Bearer` 或替换 `STUDY_TOKEN`。已有配置请按下文「切换模型渠道」修改。保存后可运行 `npm --prefix server run check` 检查格式。
 3. 再次双击启动脚本，或运行 `npm --prefix server run local`。等待出现本机地址，默认 [http://127.0.0.1:8787/](http://127.0.0.1:8787/)。在这台电脑用浏览器打开，保留窗口。公开站、其他端口与此地址有各自的本机资料库。
 4. 选「用例题试试 → 从这一步开始」，在尝试栏写“我把两个三角形的面积直接相加，得到 1。”。点「让 AI 看这一步」，输入终端的 8 位码，点「连接本机」。已有疑问也可以从「问 AI」进入，选择「看我的思路」。核对原句、问题、尝试、模型和去向，最后再确认发送。
 5. 收到提示后可以「留到明天」。第二天在同一浏览器打开「今日」，不必重新调用模型就能答题。重启电脑后仍需启动本机网页服务。填写数值、理由和是否借助帮助后再展开参考。提交后的作答不会自动传回模型。认为提示有问题时点「这条回答存疑」，先核对原文。
@@ -26,6 +26,23 @@ Beta 5 的[实测和失败记录](beta5/model.md)列出哪些用到了真实 Dee
 **演示边界**　只监听电脑的 `127.0.0.1`。8 位码 5 分钟内有效，用一次或输错五次后失效，在窗口按回车换码。每台设备单独领码。窗口保留最近八个临时凭据，发新码不会撤销已连接的设备。网页凭据随标签页刷新清空，安卓保存后应在使用结束时关闭服务并保存。按 Ctrl+C 停止会使本轮配对失效。手动配置的长期网关口令不会随重启改变，泄露后应单独更换。
 
 `STUDY_DEMO_LIMIT` 默认 20，是本机合并启动时所有设备共用的**请求次数**。送往上游后失败也计一次，重启重置。它不限制单次金额，不影响单独的 `npm start`、命令行直测或其他网关。付费前核对实际价格和账户情况。不要将演示网关映射到公网，不要在录屏里拍到终端、凭据或个人资料。
+
+### 切换模型渠道
+
+从旧版切到百炼时，保留原来的 `STUDY_TOKEN`、端口及其他设置。修改已有的 `STUDY_PROVIDER`，补上缺少的行，每个变量只写一次。密钥只填在自己电脑的 `server/.env` 中。
+
+```dotenv
+STUDY_PROVIDER=bailian
+DASHSCOPE_API_KEY=
+BAILIAN_MODEL=deepseek-v4.1-flash-1214
+BAILIAN_WORKSPACE_ID=
+```
+
+默认使用北京的 `https://dashscope.aliyuncs.com/compatible-mode/v1/chat/completions`。要使用阿里云推荐的[业务空间专属域名](https://help.aliyun.com/zh/model-studio/regions/)，在 `BAILIAN_WORKSPACE_ID` 填入同一北京业务空间的 ID（以 `llm-` 开头）。无需粘贴网址。网关使用[百炼 DeepSeek 接口](https://help.aliyun.com/zh/model-studio/deepseek-api)，固定选择[1214 快照](https://help.aliyun.com/zh/model-studio/deepseek-v4-1-flash)，关闭思考模式并请求 JSON 输出。
+
+重启后重新配对，或在手机上先点「核对网关」再保存。Beta 5.1 的「DeepSeek」代表模型系列，完整标签 `DeepSeek / Bailian/deepseek-v4.1-flash-1214` 中的 `Bailian/` 表示所选文字由阿里云百炼处理。该前缀只用于辨认渠道和核对授权。用户未核对目标、仍沿用旧目标时，网关会在调用百炼前拒绝请求。
+
+切回 DeepSeek 官方时设 `STUDY_PROVIDER=deepseek`，使用 `DEEPSEEK_API_KEY` 和 `DEEPSEEK_MODEL`。切回本机 Ollama 时设 `STUDY_PROVIDER=ollama`。每次切换都要重启并重新连接。渠道之间不会借用密钥，调用失败不会自动改用另一家。
 
 ### 安卓连接同一台电脑
 
@@ -47,7 +64,7 @@ npm --prefix server run review
 
 第一条只检查本机配置，第二条只列出自编评测题。网页或手机「核对网关」也只核对服务、模型名及剩余次数。这些操作**不能证明密钥有效、有余额或模型能答好**。
 
-下列命令各自独立。选择需要的一条执行。使用 DeepSeek 可能计费，不会自动重试。
+下列命令各自独立。选择需要的一条执行。百炼和 DeepSeek 官方调用都可能计费，不会自动重试。
 
 ```powershell
 npm --prefix server run check:live
@@ -62,7 +79,7 @@ npm --prefix server run review -- --live --count=8
 
 运行 `npm --prefix server run review -- --set=followup` 只预览另一组 8 条自编问法。它覆盖改换题面、问卷与样本、文学阅读、缓存、信息不全和材料无关。若决定调用模型，沿用上文的命令并加上 `--set=followup`。两组要分开保存，避免拿参与过调试的案例当作未见样本。现有案例已经公开，做下一轮盲评应另请同学准备新材料。
 
-DeepSeek 使用[官方 JSON 输出接口](https://api-docs.deepseek.com/zh-cn/guides/json_mode)。针对分步追问，本机 Ollama 使用[结构化输出](https://docs.ollama.com/capabilities/structured-outputs)。先用支持该格式的新版本测试。连接成功只代表能读到网关设置。
+直连 DeepSeek 时使用[官方 JSON 输出接口](https://api-docs.deepseek.com/zh-cn/guides/json_mode)。针对分步追问，本机 Ollama 使用[结构化输出](https://docs.ollama.com/capabilities/structured-outputs)。先用支持该格式的新版本测试。连接成功只代表能读到网关设置。
 
 ### 哪部分来自模型
 
@@ -85,6 +102,8 @@ npm run setup
 
 ### 选择一种后端
 
+上面的 `npm run setup` 默认选择 Ollama。使用百炼可以改为 `npm run setup:bailian`，或按「切换模型渠道」更新现有配置。直连 DeepSeek 官方可以用 `npm run setup:deepseek`。
+
 **选项 A　Ollama。** 电脑端已安装 [Ollama](https://ollama.com/download) 时，可以运行以下命令。拉取模型会占用磁盘和网络流量。已有模型可以直接填 `ollama list` 列出的名字。
 
 ```powershell
@@ -102,7 +121,7 @@ PORT=8787
 
 网关调用本机 [Ollama Chat API](https://docs.ollama.com/api/chat)，地址固定为 `127.0.0.1:11434`。模型需能按指令输出 JSON。普通话转写和图片识别不走这个服务。
 
-**选项 B　DeepSeek。** 只在你自己信任的服务端填写 API 密钥，并确认模型费用与资料授权。在 `.env` 保留 `STUDY_TOKEN` 行，其他行改为以下内容。替换示意值后再启动，确保同一变量仅出现一次。
+**选项 B　DeepSeek 官方直连。** 只在你自己信任的服务端填写 API 密钥，并确认模型费用与资料授权。在 `.env` 保留 `STUDY_TOKEN` 行，其他行改为以下内容。替换示意值后再启动，确保同一变量仅出现一次。
 
 ```dotenv
 STUDY_PROVIDER=deepseek
@@ -173,7 +192,8 @@ study.example.org {
 | 网页显示未授权来源 | 核对当前页面的协议、域名和端口与 `STUDY_WEB_ORIGIN` 完全相同，检查是否重启网关。反向代理需要转发 OPTIONS 和 POST |
 | 地址被拒绝 | 只接受无路径的 HTTPS 根地址或环回 HTTP，局域网的裸 HTTP 地址不可用 |
 | 网关不可达 | 查看 Node 是否还在运行，用 `adb reverse --list` 检查端口转发，复查设备序列号 |
-| 401 / 403 | 手机和服务端的拾问口令是否一致。切勿把模型供应商密钥发给客户端 |
+| 401 / 403 | 配对失败时核对拾问连接码或网关口令。配对成功后若百炼拒绝调用，核对北京地域的密钥、业务空间和模型权限。切勿把模型供应商密钥发给客户端 |
+| 模型已更换 | 重启网关后重新配对，核对完整渠道与模型名。旧的发送预览需要重新确认 |
 | 429 | 当前网关共享上限为 2 个并发、每分钟 30 次，或已达到本机演示上限或供应商限流。等待后手动重试 |
 | 502 | 输出格式不符、引用不存在或提示直接泄露数值结果。可删减问题，核对模型的 JSON 能力 |
 | 503 / 504 | 查看本机模型是否加载、服务端网络和上游余额。网关推理超时为 85 秒，不自动重发 |

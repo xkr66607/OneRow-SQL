@@ -14,6 +14,7 @@
     "study": "node --env-file-if-exists=.env studio/index.mjs --with-web --with-ai",
     "enroll": "node --env-file-if-exists=.env studio/enroll.mjs",
     "setup": "node setup.mjs",
+    "setup:bailian": "node setup.mjs --bailian",
     "setup:deepseek": "node setup.mjs --deepseek",
     "local": "node local.mjs",
     "check": "node check-model.mjs",

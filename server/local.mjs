@@ -20,7 +20,7 @@ function build() {
   function run(...args) {
     const env = Object.fromEntries(
       Object.entries(process.env).filter(
-        ([key]) => !/^(?:DEEPSEEK_|STUDY_|VITE_|OLLAMA_)/i.test(key),
+        ([key]) => !/^(?:DEEPSEEK_|DASHSCOPE_|BAILIAN_|STUDY_|VITE_|OLLAMA_)/i.test(key),
       ),
     )
     const result = spawnSync(process.execPath, [process.env.npm_execpath, ...args], {
@@ -45,8 +45,8 @@ function build() {
 }
 
 async function main() {
-  if (setup(true)) {
-    console.info('已创建 server/.env。仅在本机为 DEEPSEEK_API_KEY 填值，保存后再次启动。')
+  if (setup('bailian')) {
+    console.info('已创建 server/.env。请在本机填写百炼北京的 DASHSCOPE_API_KEY，保存后再次启动。')
     process.exitCode = 1
     return
   }

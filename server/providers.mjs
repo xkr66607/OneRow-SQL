@@ -251,26 +251,52 @@ export function parseResult(input, task, label) {
   }
 }
 
-export function modelConfig(env) {
+export const BAILIAN_MODEL = 'deepseek-v4.1-flash-1214'
+
+function bailianEndpoint(workspace) {
+  // Never forward a key to a base URL supplied by a client or configuration file.
+  if (workspace && !/^llm-[a-z0-9]{1,59}$/.test(workspace))
+    throw Error('BAILIAN_WORKSPACE_ID 请留空或只填写北京业务空间 ID（llm- 开头）。')
+  const host = workspace ? workspace + '.cn-beijing.maas.aliyuncs.com' : 'dashscope.aliyuncs.com'
+  return 'https://' + host + '/compatible-mode/v1/chat/completions'
+}
+
+function resolveModel(env) {
   const name = env.STUDY_PROVIDER || 'ollama'
-  const deep = name === 'deepseek'
-  if (!deep && name !== 'ollama') throw Error('STUDY_PROVIDER must be ollama or deepseek')
-  if (
-    deep &&
-    (!/^[!-~]{16,256}$/.test(env.DEEPSEEK_API_KEY || '') ||
-      env.DEEPSEEK_API_KEY === env.STUDY_TOKEN ||
-      env.DEEPSEEK_API_KEY.startsWith('Bearer '))
-  )
-    throw Error('请在 server/.env 单独填写 DEEPSEEK_API_KEY，不能用网关口令或占位符代替。')
-  const model = deep ? env.DEEPSEEK_MODEL || 'deepseek-flash' : env.OLLAMA_MODEL || 'qwen2.5:7b'
+  if (!['ollama', 'deepseek', 'bailian'].includes(name))
+    throw Error('STUDY_PROVIDER must be ollama, deepseek or bailian')
+  const bailian = name === 'bailian'
+  const cloud = name !== 'ollama'
+  const keyName = bailian ? 'DASHSCOPE_API_KEY' : 'DEEPSEEK_API_KEY'
+  const key = cloud ? env[keyName] : undefined
+  if (cloud && (!/^[!-~]{16,256}$/.test(key || '') || key === env.STUDY_TOKEN))
+    throw Error('请在 server/.env 单独填写 ' + keyName + '，不能用网关口令或占位符代替。')
+  if (cloud && env.DASHSCOPE_API_KEY === env.DEEPSEEK_API_KEY)
+    throw Error('百炼和 DeepSeek 官方需要各自的 API Key，请检查 server/.env。')
+
+  let model = env.OLLAMA_MODEL || 'qwen2.5:7b'
+  let endpoint = 'http://127.0.0.1:11434/api/chat'
+  if (bailian) {
+    model = env.BAILIAN_MODEL || BAILIAN_MODEL
+    if (model !== BAILIAN_MODEL) throw Error('请将 BAILIAN_MODEL 设置为 ' + BAILIAN_MODEL)
+    endpoint = bailianEndpoint(env.BAILIAN_WORKSPACE_ID)
+  } else if (cloud) {
+    model = env.DEEPSEEK_MODEL || 'deepseek-flash'
+    if (/^bailian\//i.test(model)) throw Error('使用百炼请设置 STUDY_PROVIDER=bailian。')
+    endpoint = 'https://api.deepseek.com/chat/completions'
+  }
   if (!/^[a-zA-Z0-9_:./-]{1,54}$/.test(model)) throw Error('Check model name')
-  if (
-    /^sk-/i.test(model) ||
-    (env.DEEPSEEK_API_KEY && model.includes(env.DEEPSEEK_API_KEY)) ||
-    (env.STUDY_TOKEN && model.includes(env.STUDY_TOKEN))
-  )
+  const secrets = [env.STUDY_TOKEN, env.DEEPSEEK_API_KEY, env.DASHSCOPE_API_KEY].filter(Boolean)
+  // Released clients accept DeepSeek and Ollama. Pin the actual route in their
+  // consent target, but send only the upstream model ID in the HTTP request.
+  const info = { provider: cloud ? 'DeepSeek' : 'Ollama', model: bailian ? 'Bailian/' + model : model }
+  if (/^sk-/i.test(model) || secrets.some((s) => info.model.includes(s)))
     throw Error('模型名不能包含密钥或口令。')
-  return { provider: deep ? 'DeepSeek' : 'Ollama', model }
+  return { info, key, model, endpoint, bailian, secrets }
+}
+
+export function modelConfig(env) {
+  return resolveModel(env).info
 }
 
 // Keep "no evidence" expressible. The same checks still apply after decoding.
@@ -318,23 +344,19 @@ function ruleTrace(task) {
   }
 }
 export function provider(env = process.env, request = fetch) {
-  const config = modelConfig(env)
-  const deep = config.provider === 'DeepSeek'
-  const model = config.model
-  const endpoint = deep
-    ? 'https://api.deepseek.com/chat/completions'
-    : 'http://127.0.0.1:11434/api/chat'
+  const { info, key, model, endpoint, bailian, secrets } = resolveModel(env)
+  const cloud = info.provider === 'DeepSeek'
   return async (task, signal) => {
     if (missingAmount(task)) throw new GatewayIssue(422, 'missing_amount')
     const headers = { 'content-type': 'application/json' }
-    if (deep) headers.authorization = 'Bearer ' + env.DEEPSEEK_API_KEY
+    if (cloud) headers.authorization = 'Bearer ' + key
     const body = {
       model,
       messages: messages(task),
       stream: false,
-      ...(deep
+      ...(cloud
         ? {
-            thinking: { type: 'disabled' },
+            ...(bailian ? { enable_thinking: false } : { thinking: { type: 'disabled' } }),
             response_format: { type: 'json_object' },
             max_tokens: 700,
             temperature: 0.2,
@@ -358,7 +380,7 @@ export function provider(env = process.env, request = fetch) {
     })
     if (!r.ok) {
       await r.body?.cancel()
-      if (deep) {
+      if (cloud) {
         const issues = {
           400: 'provider_config',
           401: 'provider_auth',
@@ -385,18 +407,20 @@ export function provider(env = process.env, request = fetch) {
     } catch {
       throw new GatewayIssue(502, 'model_format')
     }
-    const choice = deep ? raw?.choices?.[0] : null
-    if (deep && choice?.finish_reason && choice.finish_reason !== 'stop')
+    const choice = cloud ? raw?.choices?.[0] : null
+    if (cloud && choice?.finish_reason && choice.finish_reason !== 'stop')
       throw new GatewayIssue(
         502,
         choice.finish_reason === 'length' ? 'model_length' : 'model_unavailable',
       )
-    const content = deep ? choice?.message?.content : raw?.message?.content
+    const content = cloud ? choice?.message?.content : raw?.message?.content
     if (typeof content !== 'string' || !content.trim()) throw new GatewayIssue(502, 'model_empty')
-    if ([env.STUDY_TOKEN, deep && env.DEEPSEEK_API_KEY].some((s) => s && content.includes(s)))
+    if (secrets.some((s) => content.includes(s)))
       throw new GatewayIssue(502, 'model_format')
     try {
-      const reply = parseResult(content, task, (deep ? 'DeepSeek' : 'Ollama') + ' / ' + model)
+      const reply = parseResult(content, task, info.provider + ' / ' + info.model)
+      if (secrets.some((s) => [reply.answer, reply.next, reply.reference].some((v) => v.includes(s))))
+        throw new GatewayIssue(502, 'model_format')
       return checkTransfer(task, reply)
     } catch (error) {
       if (

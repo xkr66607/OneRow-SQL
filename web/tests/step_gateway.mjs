@@ -10,13 +10,28 @@ import { provider, modelConfig } from '../../server/providers.mjs'
 const port = Number(process.argv[2])
 if (!Number.isInteger(port) || port < 1024 || port > 65535) throw Error('test port required')
 const live = process.argv[3] === 'ollama'
+const bailian = process.env.SHIWEN_TEST_BAILIAN === '1'
+if (bailian && live) throw Error('Bailian tests require the in-process mock')
 const token = randomBytes(32).toString('hex')
 const env = live
   ? { STUDY_PROVIDER: 'ollama', OLLAMA_MODEL: process.argv[4] }
-  : { STUDY_PROVIDER: 'deepseek', DEEPSEEK_API_KEY: randomBytes(32).toString('hex') }
+  : bailian
+    ? { STUDY_PROVIDER: 'bailian', DASHSCOPE_API_KEY: randomBytes(32).toString('hex') }
+    : { STUDY_PROVIDER: 'deepseek', DEEPSEEK_API_KEY: randomBytes(32).toString('hex') }
 // Assert the complete outgoing selection before either upstream. The reply may cite a subset.
 const checked = async (url, options) => {
   const body = JSON.parse(options.body)
+  if (
+    bailian &&
+    (url !== 'https://dashscope.aliyuncs.com/compatible-mode/v1/chat/completions' ||
+      options.headers.authorization !== 'Bearer ' + env.DASHSCOPE_API_KEY ||
+      body.model !== 'deepseek-v4.1-flash-1214' ||
+      body.enable_thinking !== false ||
+      'thinking' in body ||
+      body.response_format?.type !== 'json_object')
+  ) {
+    return new Response('', { status: 400 })
+  }
   const data = JSON.parse(body.messages[1].content)
   if (
     data.attempt !== '我把两个三角形的面积直接相加，得到 1。' ||
