@@ -1,6 +1,6 @@
 # 马克思主义基本原理 · 逐节对照
 
-[开始学习](https://xkr66607.github.io/OneRow-SQL/#/semester/marxism) · [课程清单](../curriculum.md) · [范围与复算记录](../marxism.md) · [全部原始字段](../../../curriculum/marxism.json)
+[开始学习](https://xkr66607.github.io/Shiwen-AI/#/semester/marxism) · [课程清单](../curriculum.md) · [范围与复算记录](../marxism.md) · [全部原始字段](../../../curriculum/marxism.json)
 
 hep-2023-marxism-r1 · 教材 22/22 节及导论。2023 年版，7 章 21 节与导论。共 8 组、22 节、55 项课内任务。17 节有考核直接定位，另 5 节可练但未单列考核。本人教学班待导入通知或大纲后另核。
 
@@ -12,28 +12,28 @@ hep-2023-marxism-r1 · 教材 22/22 节及导论。2023 年版，7 章 21 节与
 
 | 节及入口 | 范围 | 依据编号 | 核心问题与内容行 | 课内选 / 评 | 卷题 |
 | --- | --- | --- | --- | ---: | --- |
-| [0.1 来源与组成不是同一份清单](https://xkr66607.github.io/OneRow-SQL/#/semester/marxism~0.1) | 常规 | s1（章） | [德国古典哲学能否直接填进马克思主义三个组成部分？](../../../curriculum/marxism.json#L75) | 1 / 2 | 1.1 |
-| [1.1 物质、运动与意识](https://xkr66607.github.io/OneRow-SQL/#/semester/marxism~1.1) | 常规 | s1（章） | [计划能改变世界，为什么仍说物质具有第一性？](../../../curriculum/marxism.json#L125) | 1 / 1 | 2.1 |
-| [1.2 联系、矛盾与发展转折](https://xkr66607.github.io/OneRow-SQL/#/semester/marxism~1.2) | 常规 | s1（章） | [同一设备连续升温，什么情况下才能说发生了质变？](../../../curriculum/marxism.json#L159) | 1 / 1 | 2.4 |
-| [1.3 主要矛盾与矛盾的主要方面](https://xkr66607.github.io/OneRow-SQL/#/semester/marxism~1.3) | 常规 | s1（章） | [“先处理哪个问题”和“这个问题哪一方起支配作用”是一回事吗？](../../../curriculum/marxism.json#L195) | 1 / 2 | 1.2 |
-| [2.1 从经验到理论再回到实践](https://xkr66607.github.io/OneRow-SQL/#/semester/marxism~2.1) | 常规 | s1（章） | [做了几十次观察，为什么仍要提出解释？](../../../curriculum/marxism.json#L247) | 1 / 1 | 1.3、2.3 |
-| [2.2 真理尺度与价值尺度](https://xkr66607.github.io/OneRow-SQL/#/semester/marxism~2.2) | 常规 | s1（章） | [“一项方案便宜”能证明它符合所有人的需要吗？](../../../curriculum/marxism.json#L281) | 1 / 1 | 1.4 |
-| [2.3 守正、创新与实事求是](https://xkr66607.github.io/OneRow-SQL/#/semester/marxism~2.3) | 常规 | s1（章） | [成功经验换到新地方失效，理论就毫无意义吗？](../../../curriculum/marxism.json#L317) | 1 / 2 | 未单列 |
-| [3.1 社会存在、意识和基本矛盾](https://xkr66607.github.io/OneRow-SQL/#/semester/marxism~3.1) | 常规 | s1（章） | [新工具进入工厂，旧规则不变，产出一定随之改变吗？](../../../curriculum/marxism.json#L369) | 1 / 1 | 2.2 |
-| [3.2 怎样区分根本动力和具体推动因素](https://xkr66607.github.io/OneRow-SQL/#/semester/marxism~3.2) | 常规 | s1（章） | [“新机器改变了一切”遗漏了哪些历史条件？](../../../curriculum/marxism.json#L403) | 1 / 1 | 2.5 |
-| [3.3 群众、个人与组织怎样共同作用](https://xkr66607.github.io/OneRow-SQL/#/semester/marxism~3.3) | 常规 | s1（章） | [史书写到关键人物，怎样同时看见参与者的劳动？](../../../curriculum/marxism.json#L439) | 1 / 2 | 1.5 |
-| [4.1 商品二因素与劳动二重性](https://xkr66607.github.io/OneRow-SQL/#/semester/marxism~4.1) | 常规 | s1（章） | [同一种围巾做得越慢，价值量就越大吗？](../../../curriculum/marxism.json#L491) | 1 / 2 | 3.1 |
-| [4.2 劳动力商品与剩余价值率](https://xkr66607.github.io/OneRow-SQL/#/semester/marxism~4.2) | 常规 | s1（章） | [企业买的是劳动还是劳动力？为什么剩余价值率不以全部资本为分母？](../../../curriculum/marxism.json#L535) | 1 / 3 | 3.4、4.1、4.4 |
-| [4.3 经济基础与上层建筑](https://xkr66607.github.io/OneRow-SQL/#/semester/marxism~4.3) | 常规 | s1（章） | [研究一条财产权规则，为什么还要看经济关系？](../../../curriculum/marxism.json#L590) | 1 / 2 | 4.2 |
-| [5.1 垄断是否意味着竞争消失](https://xkr66607.github.io/OneRow-SQL/#/semester/marxism~5.1) | 常规 | s1（章） | [行业只剩少数大公司时，它们为什么仍会争夺市场？](../../../curriculum/marxism.json#L643) | 1 / 1 | 3.2 |
-| [5.2 制度变化意味着什么](https://xkr66607.github.io/OneRow-SQL/#/semester/marxism~5.2) | 常规 | s1（章） | [战后福利和管理方式调整，是否自动改变生产资料所有制？](../../../curriculum/marxism.json#L677) | 1 / 1 | 未单列 |
-| [5.3 历史作用与趋势判断](https://xkr66607.github.io/OneRow-SQL/#/semester/marxism~5.3) | 常规 | s1（章） | [一次金融波动能否直接证明一个社会形态即将结束？](../../../curriculum/marxism.json#L713) | 1 / 2 | 未单列 |
-| [6.1 从理想到科学理论和现实实践](https://xkr66607.github.io/OneRow-SQL/#/semester/marxism~6.1) | 常规 | s1（章） | [1848 年和 1917 年为何会出现在同一条发展线上？](../../../curriculum/marxism.json#L765) | 1 / 1 | 3.3 |
-| [6.2 科学社会主义的原则怎样把握](https://xkr66607.github.io/OneRow-SQL/#/semester/marxism~6.2) | 常规 | s1（章） | [为什么制度建设不能只对照表面的组织名称？](../../../curriculum/marxism.json#L799) | 1 / 1 | 未单列 |
-| [6.3 为什么道路有多样性](https://xkr66607.github.io/OneRow-SQL/#/semester/marxism~6.3) | 常规 | s1（章） | [同一改革目标放在不同国家，顺序为何会不同？](../../../curriculum/marxism.json#L835) | 1 / 2 | 4.5 |
-| [7.1 未来社会的特征和预见方法](https://xkr66607.github.io/OneRow-SQL/#/semester/marxism~7.1) | 常规 | s1（章） | [为什么理论可以讨论未来方向，却不列出每个行业的精确岗位表？](../../../curriculum/marxism.json#L887) | 1 / 1 | 未单列 |
-| [7.2 历史趋势与漫长过程](https://xkr66607.github.io/OneRow-SQL/#/semester/marxism~7.2) | 常规 | s1（章） | [理论上的趋势为什么不能变成一个倒计时？](../../../curriculum/marxism.json#L921) | 1 / 1 | 3.5 |
-| [7.3 共同理想与远大理想](https://xkr66607.github.io/OneRow-SQL/#/semester/marxism~7.3) | 常规 | s1（章） | [复习时把两个理想写成完全相同，少了什么？](../../../curriculum/marxism.json#L957) | 1 / 2 | 4.3 |
+| [0.1 来源与组成不是同一份清单](https://xkr66607.github.io/Shiwen-AI/#/semester/marxism~0.1) | 常规 | s1（章） | [德国古典哲学能否直接填进马克思主义三个组成部分？](../../../curriculum/marxism.json#L75) | 1 / 2 | 1.1 |
+| [1.1 物质、运动与意识](https://xkr66607.github.io/Shiwen-AI/#/semester/marxism~1.1) | 常规 | s1（章） | [计划能改变世界，为什么仍说物质具有第一性？](../../../curriculum/marxism.json#L125) | 1 / 1 | 2.1 |
+| [1.2 联系、矛盾与发展转折](https://xkr66607.github.io/Shiwen-AI/#/semester/marxism~1.2) | 常规 | s1（章） | [同一设备连续升温，什么情况下才能说发生了质变？](../../../curriculum/marxism.json#L159) | 1 / 1 | 2.4 |
+| [1.3 主要矛盾与矛盾的主要方面](https://xkr66607.github.io/Shiwen-AI/#/semester/marxism~1.3) | 常规 | s1（章） | [“先处理哪个问题”和“这个问题哪一方起支配作用”是一回事吗？](../../../curriculum/marxism.json#L195) | 1 / 2 | 1.2 |
+| [2.1 从经验到理论再回到实践](https://xkr66607.github.io/Shiwen-AI/#/semester/marxism~2.1) | 常规 | s1（章） | [做了几十次观察，为什么仍要提出解释？](../../../curriculum/marxism.json#L247) | 1 / 1 | 1.3、2.3 |
+| [2.2 真理尺度与价值尺度](https://xkr66607.github.io/Shiwen-AI/#/semester/marxism~2.2) | 常规 | s1（章） | [“一项方案便宜”能证明它符合所有人的需要吗？](../../../curriculum/marxism.json#L281) | 1 / 1 | 1.4 |
+| [2.3 守正、创新与实事求是](https://xkr66607.github.io/Shiwen-AI/#/semester/marxism~2.3) | 常规 | s1（章） | [成功经验换到新地方失效，理论就毫无意义吗？](../../../curriculum/marxism.json#L317) | 1 / 2 | 未单列 |
+| [3.1 社会存在、意识和基本矛盾](https://xkr66607.github.io/Shiwen-AI/#/semester/marxism~3.1) | 常规 | s1（章） | [新工具进入工厂，旧规则不变，产出一定随之改变吗？](../../../curriculum/marxism.json#L369) | 1 / 1 | 2.2 |
+| [3.2 怎样区分根本动力和具体推动因素](https://xkr66607.github.io/Shiwen-AI/#/semester/marxism~3.2) | 常规 | s1（章） | [“新机器改变了一切”遗漏了哪些历史条件？](../../../curriculum/marxism.json#L403) | 1 / 1 | 2.5 |
+| [3.3 群众、个人与组织怎样共同作用](https://xkr66607.github.io/Shiwen-AI/#/semester/marxism~3.3) | 常规 | s1（章） | [史书写到关键人物，怎样同时看见参与者的劳动？](../../../curriculum/marxism.json#L439) | 1 / 2 | 1.5 |
+| [4.1 商品二因素与劳动二重性](https://xkr66607.github.io/Shiwen-AI/#/semester/marxism~4.1) | 常规 | s1（章） | [同一种围巾做得越慢，价值量就越大吗？](../../../curriculum/marxism.json#L491) | 1 / 2 | 3.1 |
+| [4.2 劳动力商品与剩余价值率](https://xkr66607.github.io/Shiwen-AI/#/semester/marxism~4.2) | 常规 | s1（章） | [企业买的是劳动还是劳动力？为什么剩余价值率不以全部资本为分母？](../../../curriculum/marxism.json#L535) | 1 / 3 | 3.4、4.1、4.4 |
+| [4.3 经济基础与上层建筑](https://xkr66607.github.io/Shiwen-AI/#/semester/marxism~4.3) | 常规 | s1（章） | [研究一条财产权规则，为什么还要看经济关系？](../../../curriculum/marxism.json#L590) | 1 / 2 | 4.2 |
+| [5.1 垄断是否意味着竞争消失](https://xkr66607.github.io/Shiwen-AI/#/semester/marxism~5.1) | 常规 | s1（章） | [行业只剩少数大公司时，它们为什么仍会争夺市场？](../../../curriculum/marxism.json#L643) | 1 / 1 | 3.2 |
+| [5.2 制度变化意味着什么](https://xkr66607.github.io/Shiwen-AI/#/semester/marxism~5.2) | 常规 | s1（章） | [战后福利和管理方式调整，是否自动改变生产资料所有制？](../../../curriculum/marxism.json#L677) | 1 / 1 | 未单列 |
+| [5.3 历史作用与趋势判断](https://xkr66607.github.io/Shiwen-AI/#/semester/marxism~5.3) | 常规 | s1（章） | [一次金融波动能否直接证明一个社会形态即将结束？](../../../curriculum/marxism.json#L713) | 1 / 2 | 未单列 |
+| [6.1 从理想到科学理论和现实实践](https://xkr66607.github.io/Shiwen-AI/#/semester/marxism~6.1) | 常规 | s1（章） | [1848 年和 1917 年为何会出现在同一条发展线上？](../../../curriculum/marxism.json#L765) | 1 / 1 | 3.3 |
+| [6.2 科学社会主义的原则怎样把握](https://xkr66607.github.io/Shiwen-AI/#/semester/marxism~6.2) | 常规 | s1（章） | [为什么制度建设不能只对照表面的组织名称？](../../../curriculum/marxism.json#L799) | 1 / 1 | 未单列 |
+| [6.3 为什么道路有多样性](https://xkr66607.github.io/Shiwen-AI/#/semester/marxism~6.3) | 常规 | s1（章） | [同一改革目标放在不同国家，顺序为何会不同？](../../../curriculum/marxism.json#L835) | 1 / 2 | 4.5 |
+| [7.1 未来社会的特征和预见方法](https://xkr66607.github.io/Shiwen-AI/#/semester/marxism~7.1) | 常规 | s1（章） | [为什么理论可以讨论未来方向，却不列出每个行业的精确岗位表？](../../../curriculum/marxism.json#L887) | 1 / 1 | 未单列 |
+| [7.2 历史趋势与漫长过程](https://xkr66607.github.io/Shiwen-AI/#/semester/marxism~7.2) | 常规 | s1（章） | [理论上的趋势为什么不能变成一个倒计时？](../../../curriculum/marxism.json#L921) | 1 / 1 | 3.5 |
+| [7.3 共同理想与远大理想](https://xkr66607.github.io/Shiwen-AI/#/semester/marxism~7.3) | 常规 | s1（章） | [复习时把两个理想写成完全相同，少了什么？](../../../curriculum/marxism.json#L957) | 1 / 2 | 4.3 |
 
 ## 独立考核
 

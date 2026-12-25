@@ -1,6 +1,6 @@
 # 毛泽东思想和中国特色社会主义理论体系概论 · 逐节对照
 
-[开始学习](https://xkr66607.github.io/OneRow-SQL/#/semester/theory) · [课程清单](../curriculum.md) · [范围与复算记录](../theory.md) · [全部原始字段](../../../curriculum/theory.json)
+[开始学习](https://xkr66607.github.io/Shiwen-AI/#/semester/theory) · [课程清单](../curriculum.md) · [范围与复算记录](../theory.md) · [全部原始字段](../../../curriculum/theory.json)
 
 hep-2023-theory-r1 · 教材 24/24 节及首尾。2023 年版，8 章 22 节与导论、结束语。共 10 组、24 节、59 项课内任务。20 节有考核直接定位，另 4 节可练但未单列考核。本人教学班待导入通知或大纲后另核。
 
@@ -12,30 +12,30 @@ hep-2023-theory-r1 · 教材 24/24 节及首尾。2023 年版，8 章 22 节与�
 
 | 节及入口 | 范围 | 依据编号 | 核心问题与内容行 | 课内选 / 评 | 卷题 |
 | --- | --- | --- | --- | ---: | --- |
-| [0.1 中国化时代化要回答哪些问题](https://xkr66607.github.io/OneRow-SQL/#/semester/theory~0.1) | 常规 | s1（章） | [同一理论为什么不能给不同年代的中国一张固定清单？](../../../curriculum/theory.json#L100) | 1 / 2 | 未单列 |
-| [1.1 理论形成的历史条件](https://xkr66607.github.io/OneRow-SQL/#/semester/theory~1.1) | 常规 | s1（章） | [1945 年确立指导地位，能说毛泽东思想到这一年才出现吗？](../../../curriculum/theory.json#L150) | 1 / 1 | 1.1 |
-| [1.2 理论内容与活的灵魂](https://xkr66607.github.io/OneRow-SQL/#/semester/theory~1.2) | 常规 | s1（章） | [“群众路线”和“新民主主义革命理论”在结构上有什么差别？](../../../curriculum/theory.json#L184) | 1 / 1 | 1.4 |
-| [1.3 从历史作用评价理论成果](https://xkr66607.github.io/OneRow-SQL/#/semester/theory~1.3) | 常规 | s1（章） | [怎样说明历史地位而不只是列出年代？](../../../curriculum/theory.json#L220) | 1 / 2 | 2.4 |
-| [2.1 革命任务从哪里来](https://xkr66607.github.io/OneRow-SQL/#/semester/theory~2.1) | 常规 | s1（章） | [判断革命性质，只需要看领导力量的阶级属性吗？](../../../curriculum/theory.json#L272) | 1 / 1 | 2.1 |
-| [2.2 总路线和政治经济文化纲领](https://xkr66607.github.io/OneRow-SQL/#/semester/theory~2.2) | 常规 | s1（章） | [为什么既反对官僚资本主义，又提出保护民族工商业？](../../../curriculum/theory.json#L306) | 1 / 1 | 1.2 |
-| [2.3 道路选择与三大法宝](https://xkr66607.github.io/OneRow-SQL/#/semester/theory~2.3) | 常规 | s1（章） | [为什么不能用一座城市的条件解释整个中国革命道路？](../../../curriculum/theory.json#L342) | 1 / 2 | 2.2 |
-| [3.1 过渡性社会与总路线](https://xkr66607.github.io/OneRow-SQL/#/semester/theory~3.1) | 常规 | s1（章） | [新中国成立后多种经济成分同时存在说明什么？](../../../curriculum/theory.json#L394) | 1 / 1 | 1.3 |
-| [3.2 三类改造的路径](https://xkr66607.github.io/OneRow-SQL/#/semester/theory~3.2) | 常规 | s1（章） | [农业合作化和资本主义工商业公私合营能互换名称吗？](../../../curriculum/theory.json#L428) | 1 / 1 | 2.3 |
-| [3.3 基本制度确立的含义](https://xkr66607.github.io/OneRow-SQL/#/semester/theory~3.3) | 常规 | s1（章） | [1956 年三大改造基本完成，为什么不能说工业化也完成了？](../../../curriculum/theory.json#L464) | 1 / 2 | 1.5 |
-| [4.1 调动积极因素与处理社会关系](https://xkr66607.github.io/OneRow-SQL/#/semester/theory~4.1) | 常规 | s1（章） | [如何从《论十大关系》理解“抓重点”和“顾全局”？](../../../curriculum/theory.json#L516) | 1 / 1 | 2.5 |
-| [4.2 初步探索的成就与曲折](https://xkr66607.github.io/OneRow-SQL/#/semester/theory~4.2) | 常规 | s1（章） | [评价一段探索历程，为什么不能只列成绩或只列失误？](../../../curriculum/theory.json#L550) | 1 / 2 | 未单列 |
-| [5.1 理论形成的现实条件](https://xkr66607.github.io/OneRow-SQL/#/semester/theory~5.1) | 常规 | s1（章） | [为什么只列几次会议还不足以说明理论产生的原因？](../../../curriculum/theory.json#L602) | 1 / 1 | 4.4 |
-| [5.2 理论成果之间如何接续](https://xkr66607.github.io/OneRow-SQL/#/semester/theory~5.2) | 常规 | s1（章） | [毛泽东思想与中国特色社会主义理论体系怎样放在同一条时间线上？](../../../curriculum/theory.json#L636) | 1 / 2 | 3.1 |
-| [6.1 首要基本理论问题与思想方法](https://xkr66607.github.io/OneRow-SQL/#/semester/theory~6.1) | 常规 | s1（章） | [为什么把“什么是社会主义、怎样建设社会主义”放在同一个问题中？](../../../curriculum/theory.json#L688) | 1 / 1 | 4.1 |
-| [6.2 初级阶段、基本路线与市场经济](https://xkr66607.github.io/OneRow-SQL/#/semester/theory~6.2) | 常规 | s1（章） | [社会主义初级阶段为什么影响发展战略和体制选择？](../../../curriculum/theory.json#L722) | 1 / 2 | 未单列 |
-| [6.3 理论开篇与指导地位](https://xkr66607.github.io/OneRow-SQL/#/semester/theory~6.3) | 常规 | s1（章） | [为什么“十四大确立体制目标”与“十五大写入党章”都常出现在复习表里？](../../../curriculum/theory.json#L768) | 1 / 2 | 3.2 |
-| [7.1 三个代表怎样联系](https://xkr66607.github.io/OneRow-SQL/#/semester/theory~7.1) | 常规 | s1（章） | [生产力、文化与人民利益为什么不能互相替代？](../../../curriculum/theory.json#L820) | 1 / 1 | 3.4 |
-| [7.2 发展任务与党的建设](https://xkr66607.github.io/OneRow-SQL/#/semester/theory~7.2) | 常规 | s1（章） | [提出全面建设小康社会，为什么不能只看一个经济数字？](../../../curriculum/theory.json#L854) | 1 / 1 | 4.2 |
-| [7.3 跨世纪发展的理论位置](https://xkr66607.github.io/OneRow-SQL/#/semester/theory~7.3) | 常规 | s1（章） | [“三个代表”重要思想与邓小平理论如何接续？](../../../curriculum/theory.json#L890) | 1 / 2 | 未单列 |
-| [8.1 四个层次如何辨认](https://xkr66607.github.io/OneRow-SQL/#/semester/theory~8.1) | 常规 | s1（章） | [“以人为本”和“统筹兼顾”各自回答什么？](../../../curriculum/theory.json#L942) | 1 / 1 | 3.3 |
-| [8.2 转变发展方式与整体布局](https://xkr66607.github.io/OneRow-SQL/#/semester/theory~8.2) | 常规 | s1（章） | [同样增产，技术进步和资源消耗扩张的意义相同吗？](../../../curriculum/theory.json#L976) | 1 / 1 | 3.5 |
-| [8.3 发展问题的接续与深化](https://xkr66607.github.io/OneRow-SQL/#/semester/theory~8.3) | 常规 | s1（章） | [为什么发展仍是主题，却要进一步追问怎样发展？](../../../curriculum/theory.json#L1012) | 1 / 2 | 4.3 |
-| [9.1 怎样继续提出新问题](https://xkr66607.github.io/OneRow-SQL/#/semester/theory~9.1) | 常规 | s1（章） | [教材最后一章结束，理论发展也结束了吗？](../../../curriculum/theory.json#L1064) | 1 / 2 | 4.5 |
+| [0.1 中国化时代化要回答哪些问题](https://xkr66607.github.io/Shiwen-AI/#/semester/theory~0.1) | 常规 | s1（章） | [同一理论为什么不能给不同年代的中国一张固定清单？](../../../curriculum/theory.json#L100) | 1 / 2 | 未单列 |
+| [1.1 理论形成的历史条件](https://xkr66607.github.io/Shiwen-AI/#/semester/theory~1.1) | 常规 | s1（章） | [1945 年确立指导地位，能说毛泽东思想到这一年才出现吗？](../../../curriculum/theory.json#L150) | 1 / 1 | 1.1 |
+| [1.2 理论内容与活的灵魂](https://xkr66607.github.io/Shiwen-AI/#/semester/theory~1.2) | 常规 | s1（章） | [“群众路线”和“新民主主义革命理论”在结构上有什么差别？](../../../curriculum/theory.json#L184) | 1 / 1 | 1.4 |
+| [1.3 从历史作用评价理论成果](https://xkr66607.github.io/Shiwen-AI/#/semester/theory~1.3) | 常规 | s1（章） | [怎样说明历史地位而不只是列出年代？](../../../curriculum/theory.json#L220) | 1 / 2 | 2.4 |
+| [2.1 革命任务从哪里来](https://xkr66607.github.io/Shiwen-AI/#/semester/theory~2.1) | 常规 | s1（章） | [判断革命性质，只需要看领导力量的阶级属性吗？](../../../curriculum/theory.json#L272) | 1 / 1 | 2.1 |
+| [2.2 总路线和政治经济文化纲领](https://xkr66607.github.io/Shiwen-AI/#/semester/theory~2.2) | 常规 | s1（章） | [为什么既反对官僚资本主义，又提出保护民族工商业？](../../../curriculum/theory.json#L306) | 1 / 1 | 1.2 |
+| [2.3 道路选择与三大法宝](https://xkr66607.github.io/Shiwen-AI/#/semester/theory~2.3) | 常规 | s1（章） | [为什么不能用一座城市的条件解释整个中国革命道路？](../../../curriculum/theory.json#L342) | 1 / 2 | 2.2 |
+| [3.1 过渡性社会与总路线](https://xkr66607.github.io/Shiwen-AI/#/semester/theory~3.1) | 常规 | s1（章） | [新中国成立后多种经济成分同时存在说明什么？](../../../curriculum/theory.json#L394) | 1 / 1 | 1.3 |
+| [3.2 三类改造的路径](https://xkr66607.github.io/Shiwen-AI/#/semester/theory~3.2) | 常规 | s1（章） | [农业合作化和资本主义工商业公私合营能互换名称吗？](../../../curriculum/theory.json#L428) | 1 / 1 | 2.3 |
+| [3.3 基本制度确立的含义](https://xkr66607.github.io/Shiwen-AI/#/semester/theory~3.3) | 常规 | s1（章） | [1956 年三大改造基本完成，为什么不能说工业化也完成了？](../../../curriculum/theory.json#L464) | 1 / 2 | 1.5 |
+| [4.1 调动积极因素与处理社会关系](https://xkr66607.github.io/Shiwen-AI/#/semester/theory~4.1) | 常规 | s1（章） | [如何从《论十大关系》理解“抓重点”和“顾全局”？](../../../curriculum/theory.json#L516) | 1 / 1 | 2.5 |
+| [4.2 初步探索的成就与曲折](https://xkr66607.github.io/Shiwen-AI/#/semester/theory~4.2) | 常规 | s1（章） | [评价一段探索历程，为什么不能只列成绩或只列失误？](../../../curriculum/theory.json#L550) | 1 / 2 | 未单列 |
+| [5.1 理论形成的现实条件](https://xkr66607.github.io/Shiwen-AI/#/semester/theory~5.1) | 常规 | s1（章） | [为什么只列几次会议还不足以说明理论产生的原因？](../../../curriculum/theory.json#L602) | 1 / 1 | 4.4 |
+| [5.2 理论成果之间如何接续](https://xkr66607.github.io/Shiwen-AI/#/semester/theory~5.2) | 常规 | s1（章） | [毛泽东思想与中国特色社会主义理论体系怎样放在同一条时间线上？](../../../curriculum/theory.json#L636) | 1 / 2 | 3.1 |
+| [6.1 首要基本理论问题与思想方法](https://xkr66607.github.io/Shiwen-AI/#/semester/theory~6.1) | 常规 | s1（章） | [为什么把“什么是社会主义、怎样建设社会主义”放在同一个问题中？](../../../curriculum/theory.json#L688) | 1 / 1 | 4.1 |
+| [6.2 初级阶段、基本路线与市场经济](https://xkr66607.github.io/Shiwen-AI/#/semester/theory~6.2) | 常规 | s1（章） | [社会主义初级阶段为什么影响发展战略和体制选择？](../../../curriculum/theory.json#L722) | 1 / 2 | 未单列 |
+| [6.3 理论开篇与指导地位](https://xkr66607.github.io/Shiwen-AI/#/semester/theory~6.3) | 常规 | s1（章） | [为什么“十四大确立体制目标”与“十五大写入党章”都常出现在复习表里？](../../../curriculum/theory.json#L768) | 1 / 2 | 3.2 |
+| [7.1 三个代表怎样联系](https://xkr66607.github.io/Shiwen-AI/#/semester/theory~7.1) | 常规 | s1（章） | [生产力、文化与人民利益为什么不能互相替代？](../../../curriculum/theory.json#L820) | 1 / 1 | 3.4 |
+| [7.2 发展任务与党的建设](https://xkr66607.github.io/Shiwen-AI/#/semester/theory~7.2) | 常规 | s1（章） | [提出全面建设小康社会，为什么不能只看一个经济数字？](../../../curriculum/theory.json#L854) | 1 / 1 | 4.2 |
+| [7.3 跨世纪发展的理论位置](https://xkr66607.github.io/Shiwen-AI/#/semester/theory~7.3) | 常规 | s1（章） | [“三个代表”重要思想与邓小平理论如何接续？](../../../curriculum/theory.json#L890) | 1 / 2 | 未单列 |
+| [8.1 四个层次如何辨认](https://xkr66607.github.io/Shiwen-AI/#/semester/theory~8.1) | 常规 | s1（章） | [“以人为本”和“统筹兼顾”各自回答什么？](../../../curriculum/theory.json#L942) | 1 / 1 | 3.3 |
+| [8.2 转变发展方式与整体布局](https://xkr66607.github.io/Shiwen-AI/#/semester/theory~8.2) | 常规 | s1（章） | [同样增产，技术进步和资源消耗扩张的意义相同吗？](../../../curriculum/theory.json#L976) | 1 / 1 | 3.5 |
+| [8.3 发展问题的接续与深化](https://xkr66607.github.io/Shiwen-AI/#/semester/theory~8.3) | 常规 | s1（章） | [为什么发展仍是主题，却要进一步追问怎样发展？](../../../curriculum/theory.json#L1012) | 1 / 2 | 4.3 |
+| [9.1 怎样继续提出新问题](https://xkr66607.github.io/Shiwen-AI/#/semester/theory~9.1) | 常规 | s1（章） | [教材最后一章结束，理论发展也结束了吗？](../../../curriculum/theory.json#L1064) | 1 / 2 | 4.5 |
 
 ## 独立考核
 

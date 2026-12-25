@@ -1,6 +1,6 @@
 # 形势与政策 · 逐节对照
 
-[开始学习](https://xkr66607.github.io/OneRow-SQL/#/semester/policy) · [课程清单](../curriculum.md) · [范围与复算记录](../policy.md) · [全部原始字段](../../../curriculum/policy.json)
+[开始学习](https://xkr66607.github.io/Shiwen-AI/#/semester/policy) · [课程清单](../curriculum.md) · [范围与复算记录](../policy.md) · [全部原始字段](../../../curriculum/policy.json)
 
 gsxmgcxy-2026-autumn-r1 · 课程 6/6 专题。2026 年秋一校问题清单，其他学期另核。共 6 组、12 节、30 项课内任务。12 节有考核直接定位，另 0 节可练但未单列考核。本人教学班待导入通知或大纲后另核。
 
@@ -12,18 +12,18 @@ gsxmgcxy-2026-autumn-r1 · 课程 6/6 专题。2026 年秋一校问题清单，�
 
 | 节及入口 | 范围 | 依据编号 | 核心问题与内容行 | 课内选 / 评 | 卷题 |
 | --- | --- | --- | --- | ---: | --- |
-| [1.1 给学习资料加上时间坐标](https://xkr66607.github.io/OneRow-SQL/#/semester/policy~1.1) | 常规 | s1（章） | [旧笔记写十三条，本学期问题清单写十四条，先删哪一份？](../../../curriculum/policy.json#L148) | 1 / 1 | 1.1 |
-| [1.2 减掉重复劳动后，谁负责结果](https://xkr66607.github.io/OneRow-SQL/#/semester/policy~1.2) | 常规 | s1（章） | [把全部登记取消就叫减负吗？](../../../curriculum/policy.json#L182) | 1 / 2 | 1.3、2.3 |
-| [2.1 从一张订单识别新动能](https://xkr66607.github.io/OneRow-SQL/#/semester/policy~2.1) | 常规 | s1（章） | [一家传统企业增加软件和物流岗位，仍然算传统产业吗？](../../../curriculum/policy.json#L234) | 1 / 1 | 1.2 |
-| [2.2 低价、效率和风险传导](https://xkr66607.github.io/OneRow-SQL/#/semester/policy~2.2) | 常规 | s1（章） | [价格降低就是“内卷式”竞争吗？](../../../curriculum/policy.json#L268) | 1 / 2 | 2.1 |
-| [3.1 从自动化任务到岗位变化](https://xkr66607.github.io/OneRow-SQL/#/semester/policy~3.1) | 常规 | s1（章） | [机器能摘出要点，能否据此认定编辑岗位会消失？](../../../curriculum/policy.json#L321) | 1 / 1 | 2.2、2.4 |
-| [3.2 从气象模型到能被理解的服务](https://xkr66607.github.io/OneRow-SQL/#/semester/policy~3.2) | 常规 | s1（章） | [预警模型误差变小，偏远社区就一定能收到消息吗？](../../../curriculum/policy.json#L355) | 1 / 2 | 1.4、4.4 |
-| [4.1 手机改变了哪些创作环节](https://xkr66607.github.io/OneRow-SQL/#/semester/policy~4.1) | 常规 | s1（章） | [把一台戏录下来上传，就等于改变了创作关系吗？](../../../curriculum/policy.json#L408) | 1 / 1 | 4.2 |
-| [4.2 流量、生成内容与创作责任](https://xkr66607.github.io/OneRow-SQL/#/semester/policy~4.2) | 常规 | s1（章） | [推荐系统总让你看到相似短剧，能说明其他题材没人喜欢吗？](../../../curriculum/policy.json#L442) | 1 / 2 | 3.3 |
-| [5.1 修复一片水域为何要看岸上](https://xkr66607.github.io/OneRow-SQL/#/semester/policy~5.1) | 常规 | s1（章） | [水面清澈了，能否认定污染源已经消失？](../../../curriculum/policy.json#L495) | 1 / 1 | 3.4 |
-| [5.2 从法规生效时间到绿色行动](https://xkr66607.github.io/OneRow-SQL/#/semester/policy~5.2) | 常规 | s1（章） | [为什么一张旧版环保宣传页不能直接用于这个学期？](../../../curriculum/policy.json#L529) | 1 / 2 | 3.1 |
-| [6.1 治理原则如何对应实际问题](https://xkr66607.github.io/OneRow-SQL/#/semester/policy~6.1) | 常规 | s1（章） | [国际合作协议签了，为什么还要关心谁能参与、谁真正受益？](../../../curriculum/policy.json#L582) | 1 / 1 | 3.2、4.3 |
-| [6.2 把铁路报道拆成不同口径](https://xkr66607.github.io/OneRow-SQL/#/semester/policy~6.2) | 常规 | s1（章） | [全线累计货运量能不能直接当作这一年的跨境出口量？](../../../curriculum/policy.json#L616) | 1 / 2 | 4.1 |
+| [1.1 给学习资料加上时间坐标](https://xkr66607.github.io/Shiwen-AI/#/semester/policy~1.1) | 常规 | s1（章） | [旧笔记写十三条，本学期问题清单写十四条，先删哪一份？](../../../curriculum/policy.json#L148) | 1 / 1 | 1.1 |
+| [1.2 减掉重复劳动后，谁负责结果](https://xkr66607.github.io/Shiwen-AI/#/semester/policy~1.2) | 常规 | s1（章） | [把全部登记取消就叫减负吗？](../../../curriculum/policy.json#L182) | 1 / 2 | 1.3、2.3 |
+| [2.1 从一张订单识别新动能](https://xkr66607.github.io/Shiwen-AI/#/semester/policy~2.1) | 常规 | s1（章） | [一家传统企业增加软件和物流岗位，仍然算传统产业吗？](../../../curriculum/policy.json#L234) | 1 / 1 | 1.2 |
+| [2.2 低价、效率和风险传导](https://xkr66607.github.io/Shiwen-AI/#/semester/policy~2.2) | 常规 | s1（章） | [价格降低就是“内卷式”竞争吗？](../../../curriculum/policy.json#L268) | 1 / 2 | 2.1 |
+| [3.1 从自动化任务到岗位变化](https://xkr66607.github.io/Shiwen-AI/#/semester/policy~3.1) | 常规 | s1（章） | [机器能摘出要点，能否据此认定编辑岗位会消失？](../../../curriculum/policy.json#L321) | 1 / 1 | 2.2、2.4 |
+| [3.2 从气象模型到能被理解的服务](https://xkr66607.github.io/Shiwen-AI/#/semester/policy~3.2) | 常规 | s1（章） | [预警模型误差变小，偏远社区就一定能收到消息吗？](../../../curriculum/policy.json#L355) | 1 / 2 | 1.4、4.4 |
+| [4.1 手机改变了哪些创作环节](https://xkr66607.github.io/Shiwen-AI/#/semester/policy~4.1) | 常规 | s1（章） | [把一台戏录下来上传，就等于改变了创作关系吗？](../../../curriculum/policy.json#L408) | 1 / 1 | 4.2 |
+| [4.2 流量、生成内容与创作责任](https://xkr66607.github.io/Shiwen-AI/#/semester/policy~4.2) | 常规 | s1（章） | [推荐系统总让你看到相似短剧，能说明其他题材没人喜欢吗？](../../../curriculum/policy.json#L442) | 1 / 2 | 3.3 |
+| [5.1 修复一片水域为何要看岸上](https://xkr66607.github.io/Shiwen-AI/#/semester/policy~5.1) | 常规 | s1（章） | [水面清澈了，能否认定污染源已经消失？](../../../curriculum/policy.json#L495) | 1 / 1 | 3.4 |
+| [5.2 从法规生效时间到绿色行动](https://xkr66607.github.io/Shiwen-AI/#/semester/policy~5.2) | 常规 | s1（章） | [为什么一张旧版环保宣传页不能直接用于这个学期？](../../../curriculum/policy.json#L529) | 1 / 2 | 3.1 |
+| [6.1 治理原则如何对应实际问题](https://xkr66607.github.io/Shiwen-AI/#/semester/policy~6.1) | 常规 | s1（章） | [国际合作协议签了，为什么还要关心谁能参与、谁真正受益？](../../../curriculum/policy.json#L582) | 1 / 1 | 3.2、4.3 |
+| [6.2 把铁路报道拆成不同口径](https://xkr66607.github.io/Shiwen-AI/#/semester/policy~6.2) | 常规 | s1（章） | [全线累计货运量能不能直接当作这一年的跨境出口量？](../../../curriculum/policy.json#L616) | 1 / 2 | 4.1 |
 
 ## 独立考核
 

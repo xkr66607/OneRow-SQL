@@ -1,20 +1,20 @@
 # 拾问网页版
 
-[公开网页](https://xkr66607.github.io/OneRow-SQL/) · [预构建静态包](https://github.com/xkr66607/OneRow-SQL/releases/download/shiwen-v1.0.0-beta.5.1/Shiwen-Web-1.0.0-beta.5.1.zip) · [本次修订与复验](beta5/review-6.md) · [网关接入](model-service.md)
+[公开网页](https://xkr66607.github.io/Shiwen-AI/) · [预构建静态包](https://github.com/xkr66607/Shiwen-AI/releases/download/shiwen-v1.0.0-beta.5.1/Shiwen-Web-1.0.0-beta.5.1.zip) · [本次修订与复验](beta5/review-6.md) · [网关接入](model-service.md)
 
 ## 从一份空资料库开始
 
-1. 在[找课](https://xkr66607.github.io/OneRow-SQL/#/courses)输入「高数幂级数」，可直接去 12.3，或先看[学期目录与覆盖](beta5/curriculum.md)。收藏后在同一浏览器和路径继续阅读。
-2. 在[我的实验](https://xkr66607.github.io/OneRow-SQL/#/labs)用自己的整数列表推演循环。先预测，再改一个上界。想交带原表的作品可走[月报实作课](beta5/projects.md)。
+1. 在[找课](https://xkr66607.github.io/Shiwen-AI/#/courses)输入「高数幂级数」，可直接去 12.3，或先看[学期目录与覆盖](beta5/curriculum.md)。收藏后在同一浏览器和路径继续阅读。
+2. 在[我的实验](https://xkr66607.github.io/Shiwen-AI/#/labs)用自己的整数列表推演循环。先预测，再改一个上界。想交带原表的作品可走[月报实作课](beta5/projects.md)。
 3. 先看清题目、状态和授权，再关页面。显示正在保存时先等写入，存储不足先保留现有页面再腾出空间重试，避免直接清站点数据。网页的存储位置、媒体权限与安卓独立。
 
 ## 先按任务找入口
 
-工具栏或 Ctrl+K 打开[全部工具](https://xkr66607.github.io/OneRow-SQL/#/tools)。找短课用「互动短课」。按章节刷题进[公共资料](https://xkr66607.github.io/OneRow-SQL/#/resources)，校内入口在[跨库找资料](https://xkr66607.github.io/OneRow-SQL/#/sources)里登记。查自己的笔记和字幕请用[找回原句](https://xkr66607.github.io/OneRow-SQL/#/recall)。[任务入口与保存范围](beta4/coverage.md)
+工具栏或 Ctrl+K 打开[全部工具](https://xkr66607.github.io/Shiwen-AI/#/tools)。找短课用「互动短课」。按章节刷题进[公共资料](https://xkr66607.github.io/Shiwen-AI/#/resources)，校内入口在[跨库找资料](https://xkr66607.github.io/Shiwen-AI/#/sources)里登记。查自己的笔记和字幕请用[找回原句](https://xkr66607.github.io/Shiwen-AI/#/recall)。[任务入口与保存范围](beta4/coverage.md)
 
 ## 不带课件时
 
-在[今日学习](https://xkr66607.github.io/OneRow-SQL/#/today)直接开课。手机点「找课程学」，桌面用左栏「找课」。想优先记疑问，在首页底部切换到「任务优先」。[学习项目](https://xkr66607.github.io/OneRow-SQL/#/projects)可直接开始空间回忆、记录两次尝试或对照证据。资料详情中也有「用这份资料继续」。
+在[今日学习](https://xkr66607.github.io/Shiwen-AI/#/today)直接开课。手机点「找课程学」，桌面用左栏「找课」。想优先记疑问，在首页底部切换到「任务优先」。[学习项目](https://xkr66607.github.io/Shiwen-AI/#/projects)可直接开始空间回忆、记录两次尝试或对照证据。资料详情中也有「用这份资料继续」。
 
 [六条任务](beta5/acceptance.md) · [数据与备份边界](beta5/data.md)
 
@@ -37,7 +37,7 @@
 
 ## 离线与更新
 
-首次联网打开 [设置与隐私](https://xkr66607.github.io/OneRow-SQL/#/settings)，如只需阅读和 OCR，点「只准备识字与阅读」。如需本机视频与课堂普通话转写，点「准备离线包」，完整包多下载约 48 MB。等待「当前版本的页面、OCR 和 PDF 资源已存到本浏览器」，再断网刷新。下载失败时检查空闲空间和站点权限，重试会补齐缺少的文件。模型网关仍需能连通。
+首次联网打开 [设置与隐私](https://xkr66607.github.io/Shiwen-AI/#/settings)，如只需阅读和 OCR，点「只准备识字与阅读」。如需本机视频与课堂普通话转写，点「准备离线包」，完整包多下载约 48 MB。等待「当前版本的页面、OCR 和 PDF 资源已存到本浏览器」，再断网刷新。下载失败时检查空闲空间和站点权限，重试会补齐缺少的文件。模型网关仍需能连通。
 
 生产包使用相对地址与哈希路由。Service Worker 只缓存发布时列出的同站静态文件，按站点路径和构建版本区分。新版本准备好后，先保存手头内容并关闭本站所有标签页，再联网重开，在「设置与隐私」底部确认版本。新版按 SHA-256 逐份检查旧缓存，只复用内容一致的离线文件。若设备空间不足或文件有变化，点「准备离线包」补齐。网页不会为了更新在后台自动下载整套识别模型。不要通过清除站点数据来更新，否则可能丢失资料。
 
@@ -57,7 +57,7 @@
 
 ## 同伴共读和跨端接力
 
-[共读与接力](https://xkr66607.github.io/OneRow-SQL/#/studio)需要[团队服务与学习账号](beta5/account.md)。普通本机资料不会自动上传。服务端可以读取房间里共同使用的正文，私人接力稿采用另一套权限和恢复码。课堂录音、保密夹和原视频都不随接力走。
+[共读与接力](https://xkr66607.github.io/Shiwen-AI/#/studio)需要[团队服务与学习账号](beta5/account.md)。普通本机资料不会自动上传。服务端可以读取房间里共同使用的正文，私人接力稿采用另一套权限和恢复码。课堂录音、保密夹和原视频都不随接力走。
 
 ## 网页换浏览器或电脑
 
@@ -95,7 +95,7 @@ python -m venv work/web-qa
 .\work\web-qa\Scripts\python.exe web/tests/bridge.py
 ```
 
-要验证升级，先构建网页。下面的脚本自行在本机启动临时静态站点，先留一条疑问并下载离线包，再让新版接管，断网后检查版本和原记录。它还会在隔离的测试浏览器里放入一份内容错误的缓存，验证只补齐缺失文件。默认模拟两代构建，也可给 `--prior` 传入本项目受信任的 [Beta 4.2 网页包](https://github.com/xkr66607/OneRow-SQL/releases/download/shiwen-v1.0.0-beta.4.2/Shiwen-Web-1.0.0-beta.4.2.zip) 进行实测。
+要验证升级，先构建网页。下面的脚本自行在本机启动临时静态站点，先留一条疑问并下载离线包，再让新版接管，断网后检查版本和原记录。它还会在隔离的测试浏览器里放入一份内容错误的缓存，验证只补齐缺失文件。默认模拟两代构建，也可给 `--prior` 传入本项目受信任的 [Beta 4.2 网页包](https://github.com/xkr66607/Shiwen-AI/releases/download/shiwen-v1.0.0-beta.4.2/Shiwen-Web-1.0.0-beta.4.2.zip) 进行实测。
 
 ```powershell
 .\work\web-qa\Scripts\python.exe web/tests/upgrade.py
@@ -112,7 +112,7 @@ python -m venv work/web-qa
 
 ## 托管静态文件
 
-`npm --prefix web run build` 会校验 OCR 资源、准备字库与工作线程，生成 `web/dist`。也可以解压 [该版本静态包](https://github.com/xkr66607/OneRow-SQL/releases/download/shiwen-v1.0.0-beta.5.1/Shiwen-Web-1.0.0-beta.5.1.zip)，在解压目录运行 `python -m http.server 8080 --bind 127.0.0.1`，然后访问 [127.0.0.1 端口 8080](http://127.0.0.1:8080/)。不要用 `file://` 打开。
+`npm --prefix web run build` 会校验 OCR 资源、准备字库与工作线程，生成 `web/dist`。也可以解压 [该版本静态包](https://github.com/xkr66607/Shiwen-AI/releases/download/shiwen-v1.0.0-beta.5.1/Shiwen-Web-1.0.0-beta.5.1.zip)，在解压目录运行 `python -m http.server 8080 --bind 127.0.0.1`，然后访问 [127.0.0.1 端口 8080](http://127.0.0.1:8080/)。不要用 `file://` 打开。
 
 发布使用 HTTPS 静态站点。仅发布 `web/dist` 下的文件和目录，包含 `.nojekyll`、`sw.js`、`assets/`、`pack/` 和许可说明。确认 `.mjs` 以 JavaScript MIME 类型提供。仓库采用 [GitHub Pages 分支发布](https://docs.github.com/en/pages/getting-started-with-github-pages/configuring-a-publishing-source-for-your-github-pages-site)，源为 `gh-pages` 分支根目录。`main` 存放源码，推送 `main` 不会自动替换网页。静态站点不运行 Node 网关。
 

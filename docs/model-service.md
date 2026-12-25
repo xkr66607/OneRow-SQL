@@ -15,7 +15,7 @@ Beta 5 的[实测和失败记录](beta5/model.md)列出哪些用到了真实 Dee
 
 ## 一台电脑同时运行网页与网关
 
-从仓库根目录执行。首次运行建议用 Node.js 24，并允许下载网页依赖。只想练习时可直接用[公开网页](https://xkr66607.github.io/OneRow-SQL/)，选「用例题试试 → 从这一步开始」。本机提示和支持的数值换题不需要付费模型。
+从仓库根目录执行。首次运行建议用 Node.js 24，并允许下载网页依赖。只想练习时可直接用[公开网页](https://xkr66607.github.io/Shiwen-AI/)，选「用例题试试 → 从这一步开始」。本机提示和支持的数值换题不需要付费模型。
 
 1. Windows 双击 [启动拾问.cmd](../启动拾问.cmd)。首次会创建 `server/.env` 并停下等你填写。在 macOS、Linux 或终端也可运行 `npm --prefix server run setup:bailian`。已有文件不会覆盖。
 2. 用文本编辑器打开 `server/.env`。新配置默认使用阿里云百炼北京地域的 `deepseek-v4.1-flash-1214`，只需在 `DASHSCOPE_API_KEY=` 右边填入[百炼 API Key](https://help.aliyun.com/zh/model-studio/get-api-key/)，不要带 `Bearer` 或替换 `STUDY_TOKEN`。已有配置请按下文「切换模型渠道」修改。保存后可运行 `npm --prefix server run check` 检查格式。

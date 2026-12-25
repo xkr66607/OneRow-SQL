@@ -49,7 +49,7 @@ with tempfile.TemporaryDirectory(prefix="answer-", dir=fixtures) as root:
         hit("准备离线包")
         expect(p.get_by_text("当前版本的页面", exact=False)).to_be_visible(timeout=80000)
         ctx.set_offline(True)
-        ctx.grant_permissions(["microphone"], origin=app.base.rstrip("/").split("/OneRow-SQL")[0])
+        ctx.grant_permissions(["microphone"], origin=app.base.rstrip("/").split("/Shiwen-AI")[0])
         goto("capture")
         hit("挖空")
         field("材料原文").fill("上周图书馆借出100册，本周借出120册。两周均为五个开放日。")

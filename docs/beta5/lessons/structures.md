@@ -1,6 +1,6 @@
 # 数据结构 · 逐节对照
 
-[开始学习](https://xkr66607.github.io/OneRow-SQL/#/semester/structures) · [课程清单](../curriculum.md) · [范围与复算记录](../structures.md) · [全部原始字段](../../../curriculum/structures.json)
+[开始学习](https://xkr66607.github.io/Shiwen-AI/#/semester/structures) · [课程清单](../curriculum.md) · [范围与复算记录](../structures.md) · [全部原始字段](../../../curriculum/structures.json)
 
 2026.12.23.1 · 课程 12/12 讲。浙大课程 93001，原序重组。共 12 组、32 节、85 项课内任务。20 节有考核直接定位，另 12 节可练但未单列考核。本人教学班待导入通知或大纲后另核。
 
@@ -12,38 +12,38 @@
 
 | 节及入口 | 范围 | 依据编号 | 核心问题与内容行 | 课内选 / 评 | 卷题 |
 | --- | --- | --- | --- | ---: | --- |
-| [1.1 抽象数据类型与存储选择](https://xkr66607.github.io/OneRow-SQL/#/semester/structures~1.1) | 常规 | syllabus（章） | [同样是一份报名名单，为什么有人用数组，有人用链表？](../../../curriculum/structures.json#L86) | 1 / 1 | 未单列 |
-| [1.2 规模、循环次数与辅助空间](https://xkr66607.github.io/OneRow-SQL/#/semester/structures~1.2) | 常规 | syllabus（章） | [两个循环嵌在一起就一定是平方级吗？](../../../curriculum/structures.json#L124) | 1 / 2 | 2.1 |
-| [1.3 最大连续子列和](https://xkr66607.github.io/OneRow-SQL/#/semester/structures~1.3) | 常规 | syllabus（章） | [已经扫过的部分为负，为什么后面可以放心舍弃它？](../../../curriculum/structures.json#L172) | 1 / 2 | 1.1 |
-| [2.1 顺序表、链表与指针反转](https://xkr66607.github.io/OneRow-SQL/#/semester/structures~2.1) | 常规 | syllabus（章） | [单链表反转时只把 next 指回前一项，后面的节点去哪了？](../../../curriculum/structures.json#L228) | 4 / 1 | 未单列 |
-| [2.2 栈、括号与后缀运算](https://xkr66607.github.io/OneRow-SQL/#/semester/structures~2.2) | 常规 | syllabus（章） | [两个操作数出栈，做减法时谁减谁？](../../../curriculum/structures.json#L313) | 1 / 1 | 2.2 |
-| [2.3 循环队列与空满条件](https://xkr66607.github.io/OneRow-SQL/#/semester/structures~2.3) | 常规 | syllabus（章） | [数组尾端已经用到最后一格，前面的空位还能再用吗？](../../../curriculum/structures.json#L351) | 1 / 1 | 1.2 |
-| [2.4 有序项合并与稀疏多项式](https://xkr66607.github.io/OneRow-SQL/#/semester/structures~2.4) | 常规 | syllabus（章） | [两个最高次很高但项数很少的多项式，能不把每个零系数都存下来吗？](../../../curriculum/structures.json#L389) | 1 / 2 | 未单列 |
-| [3.1 树、森林与孩子兄弟表示](https://xkr66607.github.io/OneRow-SQL/#/semester/structures~3.1) | 常规 | syllabus（章） | [一个部门可有许多下属，为什么每个节点只设两个链接也够？](../../../curriculum/structures.json#L445) | 1 / 1 | 未单列 |
-| [3.2 二叉树的顺序和链式存储](https://xkr66607.github.io/OneRow-SQL/#/semester/structures~3.2) | 常规 | syllabus（章） | [同样只有四个节点，一棵树要放四格，另一棵却会用到第十五格？](../../../curriculum/structures.json#L483) | 1 / 1 | 未单列 |
-| [3.3 深度、层序与同构](https://xkr66607.github.io/OneRow-SQL/#/semester/structures~3.3) | 常规 | syllabus（章） | [知道先序和后序，为什么有时仍分不清左孩子与右孩子？](../../../curriculum/structures.json#L521) | 1 / 3 | 1.3 |
-| [4.1 搜索、插入与删除](https://xkr66607.github.io/OneRow-SQL/#/semester/structures~4.1) | 常规 | syllabus（章） | [删去一个有两个孩子的节点，能直接让任意一个孩子顶上来吗？](../../../curriculum/structures.json#L589) | 1 / 1 | 未单列 |
-| [4.2 AVL 树的旋转](https://xkr66607.github.io/OneRow-SQL/#/semester/structures~4.2) | 常规 | syllabus（章） | [插入新键后平衡因子变成 2，为什么有时一次旋转不够？](../../../curriculum/structures.json#L627) | 1 / 2 | 2.3 |
-| [5.1 优先队列与二叉堆](https://xkr66607.github.io/OneRow-SQL/#/semester/structures~5.1) | 常规 | syllabus（章） | [最小堆顶一定最小，为什么从第二格开始读并不一定有序？](../../../curriculum/structures.json#L684) | 1 / 1 | 1.4 |
-| [5.2 哈夫曼树与前缀编码](https://xkr66607.github.io/OneRow-SQL/#/semester/structures~5.2) | 常规 | syllabus（章） | [短码和长码混在一起，阅读器怎样知道某个字母结束了？](../../../curriculum/structures.json#L722) | 1 / 1 | 2.4 |
-| [5.3 并查集与连通分组](https://xkr66607.github.io/OneRow-SQL/#/semester/structures~5.3) | 常规 | syllabus（章） | [两位同学之间隔着好几位共同朋友，要知道他们是否同组，需要每次重走全部关系吗？](../../../curriculum/structures.json#L760) | 1 / 2 | 2.5 |
-| [6.1 顶点、方向与邻接表示](https://xkr66607.github.io/OneRow-SQL/#/semester/structures~6.1) | 常规 | syllabus（章） | [一张有两千个站点的稀疏路线图，需要存四百万个位置吗？](../../../curriculum/structures.json#L816) | 1 / 1 | 未单列 |
-| [6.2 广度、深度与覆盖半径](https://xkr66607.github.io/OneRow-SQL/#/semester/structures~6.2) | 常规 | syllabus（章） | [为什么最先用 DFS 找到的一条路，不一定经过最少的站？](../../../curriculum/structures.json#L854) | 1 / 3 | 1.5 |
-| [7.1 非负权单源最短路](https://xkr66607.github.io/OneRow-SQL/#/semester/structures~7.1) | 常规 | syllabus（章） | [有一条直达边，为什么 Dijkstra 还要等目标点被选定才停？](../../../curriculum/structures.json#L921) | 1 / 1 | 3.1 |
-| [7.2 多源距离与中转顺序](https://xkr66607.github.io/OneRow-SQL/#/semester/structures~7.2) | 常规 | syllabus（章） | [在全校任意两栋楼之间查询路线，为什么更新矩阵时要把中转点循环放在外层？](../../../curriculum/structures.json#L959) | 1 / 2 | 4.2 |
-| [8.1 Prim、Kruskal 与最小生成树](https://xkr66607.github.io/OneRow-SQL/#/semester/structures~8.1) | 常规 | syllabus（章） | [从宿舍到每栋楼都走最短路线，为什么总铺线费用不一定最低？](../../../curriculum/structures.json#L1015) | 1 / 1 | 3.2 |
-| [8.2 拓扑序与关键路径](https://xkr66607.github.io/OneRow-SQL/#/semester/structures~8.2) | 常规 | syllabus（章） | [两门课都可以先修，为什么一种拓扑序并不代表唯一的学习安排？](../../../curriculum/structures.json#L1054) | 1 / 2 | 4.1 |
-| [9.1 冒泡、插入与逆序对](https://xkr66607.github.io/OneRow-SQL/#/semester/structures~9.1) | 常规 | syllabus（章） | [一份基本有序的成绩单只新增一项，是否值得从头重排？](../../../curriculum/structures.json#L1109) | 1 / 1 | 未单列 |
-| [9.2 希尔排序与堆排序](https://xkr66607.github.io/OneRow-SQL/#/semester/structures~9.2) | 常规 | syllabus（章） | [排序中途末尾已有几个最大值，怎样判断前面的无序段是堆还是普通数组？](../../../curriculum/structures.json#L1147) | 1 / 1 | 未单列 |
-| [9.3 归并排序与稳定性](https://xkr66607.github.io/OneRow-SQL/#/semester/structures~9.3) | 常规 | syllabus（章） | [两半各自排好序，怎样只扫描一次就合成完整序列？](../../../curriculum/structures.json#L1185) | 1 / 2 | 3.3 |
-| [10.1 快速排序的分区](https://xkr66607.github.io/OneRow-SQL/#/semester/structures~10.1) | 常规 | syllabus（章） | [一次快速排序分区结束后，枢轴两侧为什么仍可能很乱？](../../../curriculum/structures.json#L1241) | 3 / 1 | 未单列 |
-| [10.2 表排序与置换环](https://xkr66607.github.io/OneRow-SQL/#/semester/structures~10.2) | 常规 | syllabus（章） | [记录里有整张图片，能不能只排编号，避免比较一次就搬运一张图？](../../../curriculum/structures.json#L1312) | 1 / 1 | 未单列 |
-| [10.3 低位优先基数与算法选择](https://xkr66607.github.io/OneRow-SQL/#/semester/structures~10.3) | 常规 | syllabus（章） | [先按个位排再按十位排，为什么个位的工作没有白做？](../../../curriculum/structures.json#L1350) | 1 / 2 | 4.3 |
-| [11.1 地址映射与装填因子](https://xkr66607.github.io/OneRow-SQL/#/semester/structures~11.1) | 常规 | syllabus（章） | [学号很多而数组只有十一个位置，两个学号落在同一格是不是程序一定错了？](../../../curriculum/structures.json#L1406) | 1 / 1 | 未单列 |
-| [11.2 线性探测与删除状态](https://xkr66607.github.io/OneRow-SQL/#/semester/structures~11.2) | 常规 | syllabus（章） | [开放寻址表删去一项后，为什么把该槽直接清空会让另一项查不到？](../../../curriculum/structures.json#L1444) | 1 / 1 | 3.4 |
-| [11.3 平均查找代价与词频统计](https://xkr66607.github.io/OneRow-SQL/#/semester/structures~11.3) | 常规 | syllabus（章） | [一张词表平均查找只要两次，为什么个别词要等很久？](../../../curriculum/structures.json#L1482) | 1 / 2 | 4.4 |
-| [12.1 从操作痕迹还原约束](https://xkr66607.github.io/OneRow-SQL/#/semester/structures~12.1) | 常规 | syllabus（章） | [只有排序中间帧或散列表最终状态，哪些操作先后可以确定，哪些不能？](../../../curriculum/structures.json#L1538) | 1 / 1 | 4.5 |
-| [12.2 KMP 前缀表与重叠匹配](https://xkr66607.github.io/OneRow-SQL/#/semester/structures~12.2) | 常规 | syllabus（章） | [模式已经匹配四个字，下一字不同，为什么不用把正文位置退回去？](../../../curriculum/structures.json#L1578) | 1 / 3 | 3.5 |
+| [1.1 抽象数据类型与存储选择](https://xkr66607.github.io/Shiwen-AI/#/semester/structures~1.1) | 常规 | syllabus（章） | [同样是一份报名名单，为什么有人用数组，有人用链表？](../../../curriculum/structures.json#L86) | 1 / 1 | 未单列 |
+| [1.2 规模、循环次数与辅助空间](https://xkr66607.github.io/Shiwen-AI/#/semester/structures~1.2) | 常规 | syllabus（章） | [两个循环嵌在一起就一定是平方级吗？](../../../curriculum/structures.json#L124) | 1 / 2 | 2.1 |
+| [1.3 最大连续子列和](https://xkr66607.github.io/Shiwen-AI/#/semester/structures~1.3) | 常规 | syllabus（章） | [已经扫过的部分为负，为什么后面可以放心舍弃它？](../../../curriculum/structures.json#L172) | 1 / 2 | 1.1 |
+| [2.1 顺序表、链表与指针反转](https://xkr66607.github.io/Shiwen-AI/#/semester/structures~2.1) | 常规 | syllabus（章） | [单链表反转时只把 next 指回前一项，后面的节点去哪了？](../../../curriculum/structures.json#L228) | 4 / 1 | 未单列 |
+| [2.2 栈、括号与后缀运算](https://xkr66607.github.io/Shiwen-AI/#/semester/structures~2.2) | 常规 | syllabus（章） | [两个操作数出栈，做减法时谁减谁？](../../../curriculum/structures.json#L313) | 1 / 1 | 2.2 |
+| [2.3 循环队列与空满条件](https://xkr66607.github.io/Shiwen-AI/#/semester/structures~2.3) | 常规 | syllabus（章） | [数组尾端已经用到最后一格，前面的空位还能再用吗？](../../../curriculum/structures.json#L351) | 1 / 1 | 1.2 |
+| [2.4 有序项合并与稀疏多项式](https://xkr66607.github.io/Shiwen-AI/#/semester/structures~2.4) | 常规 | syllabus（章） | [两个最高次很高但项数很少的多项式，能不把每个零系数都存下来吗？](../../../curriculum/structures.json#L389) | 1 / 2 | 未单列 |
+| [3.1 树、森林与孩子兄弟表示](https://xkr66607.github.io/Shiwen-AI/#/semester/structures~3.1) | 常规 | syllabus（章） | [一个部门可有许多下属，为什么每个节点只设两个链接也够？](../../../curriculum/structures.json#L445) | 1 / 1 | 未单列 |
+| [3.2 二叉树的顺序和链式存储](https://xkr66607.github.io/Shiwen-AI/#/semester/structures~3.2) | 常规 | syllabus（章） | [同样只有四个节点，一棵树要放四格，另一棵却会用到第十五格？](../../../curriculum/structures.json#L483) | 1 / 1 | 未单列 |
+| [3.3 深度、层序与同构](https://xkr66607.github.io/Shiwen-AI/#/semester/structures~3.3) | 常规 | syllabus（章） | [知道先序和后序，为什么有时仍分不清左孩子与右孩子？](../../../curriculum/structures.json#L521) | 1 / 3 | 1.3 |
+| [4.1 搜索、插入与删除](https://xkr66607.github.io/Shiwen-AI/#/semester/structures~4.1) | 常规 | syllabus（章） | [删去一个有两个孩子的节点，能直接让任意一个孩子顶上来吗？](../../../curriculum/structures.json#L589) | 1 / 1 | 未单列 |
+| [4.2 AVL 树的旋转](https://xkr66607.github.io/Shiwen-AI/#/semester/structures~4.2) | 常规 | syllabus（章） | [插入新键后平衡因子变成 2，为什么有时一次旋转不够？](../../../curriculum/structures.json#L627) | 1 / 2 | 2.3 |
+| [5.1 优先队列与二叉堆](https://xkr66607.github.io/Shiwen-AI/#/semester/structures~5.1) | 常规 | syllabus（章） | [最小堆顶一定最小，为什么从第二格开始读并不一定有序？](../../../curriculum/structures.json#L684) | 1 / 1 | 1.4 |
+| [5.2 哈夫曼树与前缀编码](https://xkr66607.github.io/Shiwen-AI/#/semester/structures~5.2) | 常规 | syllabus（章） | [短码和长码混在一起，阅读器怎样知道某个字母结束了？](../../../curriculum/structures.json#L722) | 1 / 1 | 2.4 |
+| [5.3 并查集与连通分组](https://xkr66607.github.io/Shiwen-AI/#/semester/structures~5.3) | 常规 | syllabus（章） | [两位同学之间隔着好几位共同朋友，要知道他们是否同组，需要每次重走全部关系吗？](../../../curriculum/structures.json#L760) | 1 / 2 | 2.5 |
+| [6.1 顶点、方向与邻接表示](https://xkr66607.github.io/Shiwen-AI/#/semester/structures~6.1) | 常规 | syllabus（章） | [一张有两千个站点的稀疏路线图，需要存四百万个位置吗？](../../../curriculum/structures.json#L816) | 1 / 1 | 未单列 |
+| [6.2 广度、深度与覆盖半径](https://xkr66607.github.io/Shiwen-AI/#/semester/structures~6.2) | 常规 | syllabus（章） | [为什么最先用 DFS 找到的一条路，不一定经过最少的站？](../../../curriculum/structures.json#L854) | 1 / 3 | 1.5 |
+| [7.1 非负权单源最短路](https://xkr66607.github.io/Shiwen-AI/#/semester/structures~7.1) | 常规 | syllabus（章） | [有一条直达边，为什么 Dijkstra 还要等目标点被选定才停？](../../../curriculum/structures.json#L921) | 1 / 1 | 3.1 |
+| [7.2 多源距离与中转顺序](https://xkr66607.github.io/Shiwen-AI/#/semester/structures~7.2) | 常规 | syllabus（章） | [在全校任意两栋楼之间查询路线，为什么更新矩阵时要把中转点循环放在外层？](../../../curriculum/structures.json#L959) | 1 / 2 | 4.2 |
+| [8.1 Prim、Kruskal 与最小生成树](https://xkr66607.github.io/Shiwen-AI/#/semester/structures~8.1) | 常规 | syllabus（章） | [从宿舍到每栋楼都走最短路线，为什么总铺线费用不一定最低？](../../../curriculum/structures.json#L1015) | 1 / 1 | 3.2 |
+| [8.2 拓扑序与关键路径](https://xkr66607.github.io/Shiwen-AI/#/semester/structures~8.2) | 常规 | syllabus（章） | [两门课都可以先修，为什么一种拓扑序并不代表唯一的学习安排？](../../../curriculum/structures.json#L1054) | 1 / 2 | 4.1 |
+| [9.1 冒泡、插入与逆序对](https://xkr66607.github.io/Shiwen-AI/#/semester/structures~9.1) | 常规 | syllabus（章） | [一份基本有序的成绩单只新增一项，是否值得从头重排？](../../../curriculum/structures.json#L1109) | 1 / 1 | 未单列 |
+| [9.2 希尔排序与堆排序](https://xkr66607.github.io/Shiwen-AI/#/semester/structures~9.2) | 常规 | syllabus（章） | [排序中途末尾已有几个最大值，怎样判断前面的无序段是堆还是普通数组？](../../../curriculum/structures.json#L1147) | 1 / 1 | 未单列 |
+| [9.3 归并排序与稳定性](https://xkr66607.github.io/Shiwen-AI/#/semester/structures~9.3) | 常规 | syllabus（章） | [两半各自排好序，怎样只扫描一次就合成完整序列？](../../../curriculum/structures.json#L1185) | 1 / 2 | 3.3 |
+| [10.1 快速排序的分区](https://xkr66607.github.io/Shiwen-AI/#/semester/structures~10.1) | 常规 | syllabus（章） | [一次快速排序分区结束后，枢轴两侧为什么仍可能很乱？](../../../curriculum/structures.json#L1241) | 3 / 1 | 未单列 |
+| [10.2 表排序与置换环](https://xkr66607.github.io/Shiwen-AI/#/semester/structures~10.2) | 常规 | syllabus（章） | [记录里有整张图片，能不能只排编号，避免比较一次就搬运一张图？](../../../curriculum/structures.json#L1312) | 1 / 1 | 未单列 |
+| [10.3 低位优先基数与算法选择](https://xkr66607.github.io/Shiwen-AI/#/semester/structures~10.3) | 常规 | syllabus（章） | [先按个位排再按十位排，为什么个位的工作没有白做？](../../../curriculum/structures.json#L1350) | 1 / 2 | 4.3 |
+| [11.1 地址映射与装填因子](https://xkr66607.github.io/Shiwen-AI/#/semester/structures~11.1) | 常规 | syllabus（章） | [学号很多而数组只有十一个位置，两个学号落在同一格是不是程序一定错了？](../../../curriculum/structures.json#L1406) | 1 / 1 | 未单列 |
+| [11.2 线性探测与删除状态](https://xkr66607.github.io/Shiwen-AI/#/semester/structures~11.2) | 常规 | syllabus（章） | [开放寻址表删去一项后，为什么把该槽直接清空会让另一项查不到？](../../../curriculum/structures.json#L1444) | 1 / 1 | 3.4 |
+| [11.3 平均查找代价与词频统计](https://xkr66607.github.io/Shiwen-AI/#/semester/structures~11.3) | 常规 | syllabus（章） | [一张词表平均查找只要两次，为什么个别词要等很久？](../../../curriculum/structures.json#L1482) | 1 / 2 | 4.4 |
+| [12.1 从操作痕迹还原约束](https://xkr66607.github.io/Shiwen-AI/#/semester/structures~12.1) | 常规 | syllabus（章） | [只有排序中间帧或散列表最终状态，哪些操作先后可以确定，哪些不能？](../../../curriculum/structures.json#L1538) | 1 / 1 | 4.5 |
+| [12.2 KMP 前缀表与重叠匹配](https://xkr66607.github.io/Shiwen-AI/#/semester/structures~12.2) | 常规 | syllabus（章） | [模式已经匹配四个字，下一字不同，为什么不用把正文位置退回去？](../../../curriculum/structures.json#L1578) | 1 / 3 | 3.5 |
 
 ## 独立考核
 

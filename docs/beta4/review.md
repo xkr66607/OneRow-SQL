@@ -1,6 +1,6 @@
 # 从演示题走到自己的材料
 
-2026-12-19 · Beta 4 内部复测。范围来自 [PR 4](https://github.com/xkr66607/OneRow-SQL/pull/4)、[PR 3 最后一条反馈](https://github.com/xkr66607/OneRow-SQL/pull/3#issuecomment-7838408394)及 [PR 2](https://github.com/xkr66607/OneRow-SQL/pull/2)。原始基线为 [Beta 3](https://github.com/xkr66607/OneRow-SQL/tree/d3e7990)。[交接书逐项对照](coverage.md)与[复现方法](validation.md)另列。
+2026-12-19 · Beta 4 内部复测。范围来自 [PR 4](https://github.com/xkr66607/Shiwen-AI/pull/4)、[PR 3 最后一条反馈](https://github.com/xkr66607/Shiwen-AI/pull/3#issuecomment-7838408394)及 [PR 2](https://github.com/xkr66607/Shiwen-AI/pull/2)。原始基线为 [Beta 3](https://github.com/xkr66607/Shiwen-AI/tree/d3e7990)。[交接书逐项对照](coverage.md)与[复现方法](validation.md)另列。
 
 ## 四个问题都用新输入重做
 
@@ -26,7 +26,7 @@
 | Chrome，Beta 4，三条选中间，双文档 | 182 / 281 | 选句、出处、问题都在，撤回后正文隐藏 |
 | Edge，Beta 4，同样三种 | 156 / 211，157 / 212，182 / 281 | 都落在首屏，已验证焦点 |
 
-[同源与采访连续操作](https://github.com/xkr66607/OneRow-SQL/releases/download/shiwen-v1.0.0-beta.4/Shiwen-Research-1.0.0-beta.4.mp4)里另写了两篇健身房报道。清单有三条，返回第二条后直接在句尾继续输入。移动软键盘、真实触感和 TalkBack 顺序还要在实体设备验证。
+[同源与采访连续操作](https://github.com/xkr66607/Shiwen-AI/releases/download/shiwen-v1.0.0-beta.4/Shiwen-Research-1.0.0-beta.4.mp4)里另写了两篇健身房报道。清单有三条，返回第二条后直接在句尾继续输入。移动软键盘、真实触感和 TalkBack 顺序还要在实体设备验证。
 
 ## 哪些参照真的用过
 

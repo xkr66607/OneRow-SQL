@@ -1,6 +1,6 @@
 # 大学生心理健康教育 · 逐节对照
 
-[开始学习](https://xkr66607.github.io/OneRow-SQL/#/semester/mental-health) · [课程清单](../curriculum.md) · [范围与复算记录](../mental-health.md) · [全部原始字段](../../../curriculum/mental-health.json)
+[开始学习](https://xkr66607.github.io/Shiwen-AI/#/semester/mental-health) · [课程清单](../curriculum.md) · [范围与复算记录](../mental-health.md) · [全部原始字段](../../../curriculum/mental-health.json)
 
 fzu-20-2026-r1 · 课程 21/21 知识点。福州大学 7 周。共 7 组、21 节、49 项课内任务。15 节有考核直接定位，另 6 节可练但未单列考核。本人教学班待导入通知或大纲后另核。
 
@@ -12,27 +12,27 @@ fzu-20-2026-r1 · 课程 21/21 知识点。福州大学 7 周。共 7 组、21 �
 
 | 节及入口 | 范围 | 依据编号 | 核心问题与内容行 | 课内选 / 评 | 卷题 |
 | --- | --- | --- | --- | ---: | --- |
-| [1.1 现代健康观与大学生适应](https://xkr66607.github.io/OneRow-SQL/#/semester/mental-health~1.1) | 常规 | s1、s3、s4、s5、s12 | [林安上台前紧张，能否据此判定心理不健康？](../../../curriculum/mental-health.json#L143) | 1 / 1 | 1.1 |
-| [1.2 常见困扰与支持需要](https://xkr66607.github.io/OneRow-SQL/#/semester/mental-health~1.2) | 常规 | s1、s3、s6、s7、s9 | [一个同学几周都没法集中精力，该先替他找病名吗？](../../../curriculum/mental-health.json#L184) | 1 / 1 | 未单列 |
-| [1.3 支持网络与紧急求助](https://xkr66607.github.io/OneRow-SQL/#/semester/mental-health~1.3) | 常规 | s1、s3、s7、s8、s9、s11 | [朋友说自己现在有伤害自己的危险，怎样把安全放在前面？](../../../curriculum/mental-health.json#L227) | 1 / 2 | 1.3、2.2 |
-| [2.1 自我认识、体验与调控](https://xkr66607.github.io/OneRow-SQL/#/semester/mental-health~2.1) | 常规 | s1、s3、s2 | [“我讲快了，有些懊恼，下次会留停顿”里包含几个层次？](../../../curriculum/mental-health.json#L288) | 1 / 1 | 1.2 |
-| [2.2 自我发展与比较偏差](https://xkr66607.github.io/OneRow-SQL/#/semester/mental-health~2.2) | 常规 | s1、s3、s2 | [看到学长的最终作品，就能判断新生第一稿差在哪里吗？](../../../curriculum/mental-health.json#L327) | 1 / 1 | 2.3 |
-| [2.3 把自我评价变成可尝试的行为](https://xkr66607.github.io/OneRow-SQL/#/semester/mental-health~2.3) | 常规 | s1、s3、s2 | [“我要更自信”怎样改成不要求强迫表现的计划？](../../../curriculum/mental-health.json#L368) | 1 / 2 | 2.4 |
-| [3.1 目标受阻与挫折体验](https://xkr66607.github.io/OneRow-SQL/#/semester/mental-health~3.1) | 常规 | s1、s3、s2 | [同一场活动取消，有人失望，有人松一口气，怎样理解差别？](../../../curriculum/mental-health.json#L426) | 1 / 1 | 未单列 |
-| [3.2 挫折反应和心理防御](https://xkr66607.github.io/OneRow-SQL/#/semester/mental-health~3.2) | 常规 | s1、s3、s2 | [落选后说“我本来就看不上”，一定是在掩饰吗？](../../../curriculum/mental-health.json#L465) | 1 / 1 | 2.1 |
-| [3.3 可解问题与情绪照顾](https://xkr66607.github.io/OneRow-SQL/#/semester/mental-health~3.3) | 常规 | s1、s3、s5 | [等比赛结果时反复刷新网页，除了催自己放松还能做什么？](../../../curriculum/mental-health.json#L506) | 1 / 2 | 1.4 |
-| [4.1 人格特征与情境状态](https://xkr66607.github.io/OneRow-SQL/#/semester/mental-health~4.1) | 常规 | s1、s3、s2 | [一位平时健谈的同学今天沉默，说明性格变了吗？](../../../curriculum/mental-health.json#L564) | 1 / 1 | 3.1 |
-| [4.2 人格形成与环境作用](https://xkr66607.github.io/OneRow-SQL/#/semester/mental-health~4.2) | 常规 | s1、s3、s2 | [为什么换了讨论规则，一个少发言的人就愿意参与？](../../../curriculum/mental-health.json#L603) | 1 / 1 | 4.1 |
-| [4.3 发展优势和调整行为](https://xkr66607.github.io/OneRow-SQL/#/semester/mental-health~4.3) | 常规 | s1、s3、s2 | [认真核对是优点，为什么有时反而耽误了提交？](../../../curriculum/mental-health.json#L644) | 1 / 2 | 未单列 |
-| [5.1 倾听、反馈与边界](https://xkr66607.github.io/OneRow-SQL/#/semester/mental-health~5.1) | 常规 | s1、s3、s7、s9 | [听见“这周太累了”，为什么立刻给建议不一定帮得上忙？](../../../curriculum/mental-health.json#L702) | 1 / 1 | 4.2 |
-| [5.2 人际误解与归因](https://xkr66607.github.io/OneRow-SQL/#/semester/mental-health~5.2) | 常规 | s1、s3、s2 | [组员没有回消息，能直接推出他故意拖延吗？](../../../curriculum/mental-health.json#L742) | 1 / 1 | 未单列 |
-| [5.3 协商、拒绝和冲突调适](https://xkr66607.github.io/OneRow-SQL/#/semester/mental-health~5.3) | 常规 | s1、s3、s10 | [怎样拒绝临时加活，又能把合作往前推进？](../../../curriculum/mental-health.json#L783) | 1 / 2 | 3.3 |
-| [6.1 学习反馈与心理体验](https://xkr66607.github.io/OneRow-SQL/#/semester/mental-health~6.1) | 常规 | s1、s3、s2 | [同样一道错题，怎样反馈能让人知道下一步做什么？](../../../curriculum/mental-health.json#L841) | 1 / 1 | 3.4 |
-| [6.2 拖延、分心与策略调整](https://xkr66607.github.io/OneRow-SQL/#/semester/mental-health~6.2) | 常规 | s1、s3、s5 | [计划写一篇报告，却总在开头停住，怎样找到第一步？](../../../curriculum/mental-health.json#L880) | 1 / 1 | 未单列 |
-| [6.3 考试前后和考场应对](https://xkr66607.github.io/OneRow-SQL/#/semester/mental-health~6.3) | 常规 | s1、s3、s5 | [一进考场就担心出错，能否先给自己一个可做的动作？](../../../curriculum/mental-health.json#L921) | 1 / 2 | 4.3 |
-| [7.1 亲密需要和个体差异](https://xkr66607.github.io/OneRow-SQL/#/semester/mental-health~7.1) | 常规 | s1、s3、s10 | [有人期待亲密关系，有人暂时不考虑，是否必须遵循同一进度？](../../../curriculum/mental-health.json#L979) | 1 / 1 | 未单列 |
-| [7.2 关系压力与隐私风险](https://xkr66607.github.io/OneRow-SQL/#/semester/mental-health~7.2) | 常规 | s1、s3、s10 | [对方说“证明信任就应交出账号”，怎样辨认其中的问题？](../../../curriculum/mental-health.json#L1018) | 1 / 1 | 4.4 |
-| [7.3 自主同意与尊重拒绝](https://xkr66607.github.io/OneRow-SQL/#/semester/mental-health~7.3) | 常规 | s1、s3、s10 | [昨天同意的亲密举动，今天是否仍要确认？](../../../curriculum/mental-health.json#L1059) | 1 / 2 | 3.2 |
+| [1.1 现代健康观与大学生适应](https://xkr66607.github.io/Shiwen-AI/#/semester/mental-health~1.1) | 常规 | s1、s3、s4、s5、s12 | [林安上台前紧张，能否据此判定心理不健康？](../../../curriculum/mental-health.json#L143) | 1 / 1 | 1.1 |
+| [1.2 常见困扰与支持需要](https://xkr66607.github.io/Shiwen-AI/#/semester/mental-health~1.2) | 常规 | s1、s3、s6、s7、s9 | [一个同学几周都没法集中精力，该先替他找病名吗？](../../../curriculum/mental-health.json#L184) | 1 / 1 | 未单列 |
+| [1.3 支持网络与紧急求助](https://xkr66607.github.io/Shiwen-AI/#/semester/mental-health~1.3) | 常规 | s1、s3、s7、s8、s9、s11 | [朋友说自己现在有伤害自己的危险，怎样把安全放在前面？](../../../curriculum/mental-health.json#L227) | 1 / 2 | 1.3、2.2 |
+| [2.1 自我认识、体验与调控](https://xkr66607.github.io/Shiwen-AI/#/semester/mental-health~2.1) | 常规 | s1、s3、s2 | [“我讲快了，有些懊恼，下次会留停顿”里包含几个层次？](../../../curriculum/mental-health.json#L288) | 1 / 1 | 1.2 |
+| [2.2 自我发展与比较偏差](https://xkr66607.github.io/Shiwen-AI/#/semester/mental-health~2.2) | 常规 | s1、s3、s2 | [看到学长的最终作品，就能判断新生第一稿差在哪里吗？](../../../curriculum/mental-health.json#L327) | 1 / 1 | 2.3 |
+| [2.3 把自我评价变成可尝试的行为](https://xkr66607.github.io/Shiwen-AI/#/semester/mental-health~2.3) | 常规 | s1、s3、s2 | [“我要更自信”怎样改成不要求强迫表现的计划？](../../../curriculum/mental-health.json#L368) | 1 / 2 | 2.4 |
+| [3.1 目标受阻与挫折体验](https://xkr66607.github.io/Shiwen-AI/#/semester/mental-health~3.1) | 常规 | s1、s3、s2 | [同一场活动取消，有人失望，有人松一口气，怎样理解差别？](../../../curriculum/mental-health.json#L426) | 1 / 1 | 未单列 |
+| [3.2 挫折反应和心理防御](https://xkr66607.github.io/Shiwen-AI/#/semester/mental-health~3.2) | 常规 | s1、s3、s2 | [落选后说“我本来就看不上”，一定是在掩饰吗？](../../../curriculum/mental-health.json#L465) | 1 / 1 | 2.1 |
+| [3.3 可解问题与情绪照顾](https://xkr66607.github.io/Shiwen-AI/#/semester/mental-health~3.3) | 常规 | s1、s3、s5 | [等比赛结果时反复刷新网页，除了催自己放松还能做什么？](../../../curriculum/mental-health.json#L506) | 1 / 2 | 1.4 |
+| [4.1 人格特征与情境状态](https://xkr66607.github.io/Shiwen-AI/#/semester/mental-health~4.1) | 常规 | s1、s3、s2 | [一位平时健谈的同学今天沉默，说明性格变了吗？](../../../curriculum/mental-health.json#L564) | 1 / 1 | 3.1 |
+| [4.2 人格形成与环境作用](https://xkr66607.github.io/Shiwen-AI/#/semester/mental-health~4.2) | 常规 | s1、s3、s2 | [为什么换了讨论规则，一个少发言的人就愿意参与？](../../../curriculum/mental-health.json#L603) | 1 / 1 | 4.1 |
+| [4.3 发展优势和调整行为](https://xkr66607.github.io/Shiwen-AI/#/semester/mental-health~4.3) | 常规 | s1、s3、s2 | [认真核对是优点，为什么有时反而耽误了提交？](../../../curriculum/mental-health.json#L644) | 1 / 2 | 未单列 |
+| [5.1 倾听、反馈与边界](https://xkr66607.github.io/Shiwen-AI/#/semester/mental-health~5.1) | 常规 | s1、s3、s7、s9 | [听见“这周太累了”，为什么立刻给建议不一定帮得上忙？](../../../curriculum/mental-health.json#L702) | 1 / 1 | 4.2 |
+| [5.2 人际误解与归因](https://xkr66607.github.io/Shiwen-AI/#/semester/mental-health~5.2) | 常规 | s1、s3、s2 | [组员没有回消息，能直接推出他故意拖延吗？](../../../curriculum/mental-health.json#L742) | 1 / 1 | 未单列 |
+| [5.3 协商、拒绝和冲突调适](https://xkr66607.github.io/Shiwen-AI/#/semester/mental-health~5.3) | 常规 | s1、s3、s10 | [怎样拒绝临时加活，又能把合作往前推进？](../../../curriculum/mental-health.json#L783) | 1 / 2 | 3.3 |
+| [6.1 学习反馈与心理体验](https://xkr66607.github.io/Shiwen-AI/#/semester/mental-health~6.1) | 常规 | s1、s3、s2 | [同样一道错题，怎样反馈能让人知道下一步做什么？](../../../curriculum/mental-health.json#L841) | 1 / 1 | 3.4 |
+| [6.2 拖延、分心与策略调整](https://xkr66607.github.io/Shiwen-AI/#/semester/mental-health~6.2) | 常规 | s1、s3、s5 | [计划写一篇报告，却总在开头停住，怎样找到第一步？](../../../curriculum/mental-health.json#L880) | 1 / 1 | 未单列 |
+| [6.3 考试前后和考场应对](https://xkr66607.github.io/Shiwen-AI/#/semester/mental-health~6.3) | 常规 | s1、s3、s5 | [一进考场就担心出错，能否先给自己一个可做的动作？](../../../curriculum/mental-health.json#L921) | 1 / 2 | 4.3 |
+| [7.1 亲密需要和个体差异](https://xkr66607.github.io/Shiwen-AI/#/semester/mental-health~7.1) | 常规 | s1、s3、s10 | [有人期待亲密关系，有人暂时不考虑，是否必须遵循同一进度？](../../../curriculum/mental-health.json#L979) | 1 / 1 | 未单列 |
+| [7.2 关系压力与隐私风险](https://xkr66607.github.io/Shiwen-AI/#/semester/mental-health~7.2) | 常规 | s1、s3、s10 | [对方说“证明信任就应交出账号”，怎样辨认其中的问题？](../../../curriculum/mental-health.json#L1018) | 1 / 1 | 4.4 |
+| [7.3 自主同意与尊重拒绝](https://xkr66607.github.io/Shiwen-AI/#/semester/mental-health~7.3) | 常规 | s1、s3、s10 | [昨天同意的亲密举动，今天是否仍要确认？](../../../curriculum/mental-health.json#L1059) | 1 / 2 | 3.2 |
 
 ## 独立考核
 

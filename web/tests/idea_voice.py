@@ -27,7 +27,7 @@ with tempfile.TemporaryDirectory(prefix="idea-speech-", dir=fixtures) as work:
         hit("准备离线包")
         expect(p.get_by_text("当前版本的页面", exact=False)).to_be_visible(timeout=70000)
         ctx.set_offline(True)
-        ctx.grant_permissions(["microphone"], origin=app.base.rstrip("/").split("/OneRow-SQL")[0])
+        ctx.grant_permissions(["microphone"], origin=app.base.rstrip("/").split("/Shiwen-AI")[0])
         tab = ideas(app, "语音测试")
         field("候选方向").fill("自拟")
         hit("口述或手输想法")

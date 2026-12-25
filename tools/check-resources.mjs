@@ -37,7 +37,7 @@ for (const r of refs) {
 const guide = [
   '# 复习资料逐章核对',
   '',
-  '[跨库检索](https://xkr66607.github.io/OneRow-SQL/#/sources) · [内容源文件](../../resources/handbook.json) · [复测](validation.md)',
+  '[跨库检索](https://xkr66607.github.io/Shiwen-AI/#/sources) · [内容源文件](../../resources/handbook.json) · [复测](validation.md)',
   '',
   '每章为一张自编复习讲义，含要点、方法与条件、推演、常见误区及三道有参考思路与解析的题。标题可直接进入对应原文。讲义与专题练习共用题目。没有打包其他学校的课件、真题或课程视频。',
   '',
@@ -70,7 +70,7 @@ for (const b of books) {
         (i + 1) +
         '　' +
         u.topic +
-        '](https://xkr66607.github.io/OneRow-SQL/#/reader/' +
+        '](https://xkr66607.github.io/Shiwen-AI/#/reader/' +
         u.id +
         ') | 3 | 1 | ' +
         (i % 3 === 2 || i === b.chapters.length - 1 ? '2、3' : '2') +

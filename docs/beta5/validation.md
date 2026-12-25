@@ -4,7 +4,7 @@
 
 2026 年 12 月 22 日，版本 `1.0.0-beta.5`，Android 版本代码 107，网页离线资源标识 `4de158dd28d481`。用自己编写或生成的教材片段、费用表、图片、音视频和测试账号。本文记录版本回归和专项复测，不用脚本数量估算产品完成度。
 
-[按六件事核对结果和缺口](acceptance.md) · [逐节范围](curriculum.md) · [账号与设备](account.md) · [资料和安全](data.md) · [联网、断网和撤权](network-checks.md) · [录屏和试用包](https://github.com/xkr66607/OneRow-SQL/releases/tag/shiwen-v1.0.0-beta.5)
+[按六件事核对结果和缺口](acceptance.md) · [逐节范围](curriculum.md) · [账号与设备](account.md) · [资料和安全](data.md) · [联网、断网和撤权](network-checks.md) · [录屏和试用包](https://github.com/xkr66607/Shiwen-AI/releases/tag/shiwen-v1.0.0-beta.5)
 
 ## 能重复检查的结果
 

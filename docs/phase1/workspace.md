@@ -2,11 +2,11 @@
 
 面向本、硕、博各专业和跨专业学习者。学生可以只找一门课、看一段材料，也能围绕同一个目标学知识、练技能、做研究。选择学法的依据来自学生主动提供的目标、时间和已有反馈。学生可以自己决定怎么学。
 
-本次仅核对第一阶段的工作。整体结论为 **继续完善，未达到交付条件**。这一版在本地分支 `refactor/shiwen-workspace-1`，线上历史版本与这次重构分开。下一阶段等项目负责人确认。
+本次仅核对第一阶段的工作。整体结论为 **继续完善，未达到交付条件**。这一版在审查分支 `refactor/shiwen-workspace-1`，线上历史版本与这次重构分开。下一阶段等项目负责人确认。
 
 ## 产品依据与取舍
 
-采用《拾问-完整产品需求与开发交接书》的「版本取舍」「01 总体功能架构」「三类学习流程与切换规则」「04 前端重构与评分」及「逐项验收基准」，对照 [qm 的 PR #7 回复](https://github.com/xkr66607/OneRow-SQL/pull/7#issuecomment-8025865454)、[第二版架构说明](https://github.com/xkr66607/OneRow-SQL/blob/26a965e218f7ae888a8653185536733eda1f5d26/docs/architecture-handoff.md) 和 [团队验收基准](https://github.com/xkr66607/OneRow-SQL/blob/26a965e218f7ae888a8653185536733eda1f5d26/docs/acceptance-baseline.md)。旧稿仅用于补充不冲突的功能细节。
+采用《拾问-完整产品需求与开发交接书》的「版本取舍」「01 总体功能架构」「三类学习流程与切换规则」「04 前端重构与评分」及「逐项验收基准」，对照 [qm 的 PR #7 回复](https://github.com/xkr66607/Shiwen-AI/pull/7#issuecomment-8025865454)、[第二版架构说明](https://github.com/xkr66607/Shiwen-AI/blob/26a965e218f7ae888a8653185536733eda1f5d26/docs/architecture-handoff.md) 和 [团队验收基准](https://github.com/xkr66607/Shiwen-AI/blob/26a965e218f7ae888a8653185536733eda1f5d26/docs/acceptance-baseline.md)。旧稿仅用于补充不冲突的功能细节。
 
 | 项目书确定的四项能力 | 此阶段能操作的部分 | 仍需完成的主要工作 |
 | --- | --- | --- |

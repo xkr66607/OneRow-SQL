@@ -1,6 +1,6 @@
 # 电工电子技术 · 逐节对照
 
-[开始学习](https://xkr66607.github.io/OneRow-SQL/#/semester/electronics) · [课程清单](../curriculum.md) · [范围与复算记录](../electronics.md) · [全部原始字段](../../../curriculum/electronics.json)
+[开始学习](https://xkr66607.github.io/Shiwen-AI/#/semester/electronics) · [课程清单](../curriculum.md) · [范围与复算记录](../electronics.md) · [全部原始字段](../../../curriculum/electronics.json)
 
 2026.12.1 · 课程 10/10 章。课程 1207182804。共 10 组、29 节、73 项课内任务。20 节有考核直接定位，另 9 节可练但未单列考核。本人教学班待导入通知或大纲后另核。
 
@@ -12,35 +12,35 @@
 
 | 节及入口 | 范围 | 依据编号 | 核心问题与内容行 | 课内选 / 评 | 卷题 |
 | --- | --- | --- | --- | ---: | --- |
-| [1.1 参考方向、电位差与功率](https://xkr66607.github.io/OneRow-SQL/#/semester/electronics~1.1) | 常规 | syllabus（章） | [算出电流是负数，就表示电路有错吗？](../../../curriculum/electronics.json#L93) | 1 / 1 | 未单列 |
-| [1.2 串并联、开路与带载](https://xkr66607.github.io/OneRow-SQL/#/semester/electronics~1.2) | 常规 | syllabus（章） | [一个分压模型空载给出 6 V，接入负载后为何下滑？](../../../curriculum/electronics.json#L131) | 1 / 2 | 未单列 |
-| [1.3 节点电流和回路电压](https://xkr66607.github.io/OneRow-SQL/#/semester/electronics~1.3) | 常规 | syllabus（章） | [同一条支路在两个回路中，方程要写两次电流吗？](../../../curriculum/electronics.json#L179) | 1 / 1 | 1.1 |
-| [1.4 叠加、源变换与端口等效](https://xkr66607.github.io/OneRow-SQL/#/semester/electronics~1.4) | 常规 | syllabus（章） | [不同电源分别算出的功率，能像电流一样相加吗？](../../../curriculum/electronics.json#L216) | 1 / 2 | 2.1 |
-| [2.1 峰值、有效值与相位差](https://xkr66607.github.io/OneRow-SQL/#/semester/electronics~2.1) | 常规 | syllabus（章） | [同一正弦波标 10 V 和 14.14 V，哪一个错了？](../../../curriculum/electronics.json#L271) | 1 / 1 | 未单列 |
-| [2.2 RLC 阻抗与功率平衡](https://xkr66607.github.io/OneRow-SQL/#/semester/electronics~2.2) | 常规 | syllabus（章） | [电感和电容各有压降，为何相加反而可能接近零？](../../../curriculum/electronics.json#L309) | 1 / 2 | 1.2 |
-| [2.3 对称三相的线量与相量](https://xkr66607.github.io/OneRow-SQL/#/semester/electronics~2.3) | 常规 | syllabus（章） | [三相相电压相加为零，负载为什么仍可得到功率？](../../../curriculum/electronics.json#L357) | 1 / 2 | 2.2 |
-| [3.1 安匝、磁阻与气隙](https://xkr66607.github.io/OneRow-SQL/#/semester/electronics~3.1) | 常规 | syllabus（章） | [气隙很短，为什么能影响整个磁路？](../../../curriculum/electronics.json#L412) | 1 / 1 | 2.3 |
-| [3.2 正弦感应电动势与理想变压器](https://xkr66607.github.io/OneRow-SQL/#/semester/electronics~3.2) | 常规 | syllabus（章） | [一次匝数翻倍，为什么同一负载折算过去的阻抗变为四倍？](../../../curriculum/electronics.json#L450) | 1 / 2 | 1.3 |
-| [4.1 旋转磁场、极对和转差](https://xkr66607.github.io/OneRow-SQL/#/semester/electronics~4.1) | 常规 | syllabus（章） | [转子若正好跟磁场同速，为什么通常不能再带负载？](../../../curriculum/electronics.json#L506) | 1 / 1 | 未单列 |
-| [4.2 等效支路与气隙功率](https://xkr66607.github.io/OneRow-SQL/#/semester/electronics~4.2) | 常规 | syllabus（章） | [转子铜耗已经算过，为什么求轴功率时还要再扣一项？](../../../curriculum/electronics.json#L544) | 1 / 1 | 1.4 |
-| [4.3 机械特性、起动与稳定性仿真](https://xkr66607.github.io/OneRow-SQL/#/semester/electronics~4.3) | 常规 | syllabus（章） | [两条转矩曲线相交，就一定能稳定运转吗？](../../../curriculum/electronics.json#L582) | 1 / 2 | 2.4 |
-| [5.1 元件功能与逻辑状态](https://xkr66607.github.io/OneRow-SQL/#/semester/electronics~5.1) | 常规 | syllabus（章） | [灯亮就能证明执行部件已经动作了吗？](../../../curriculum/electronics.json#L638) | 1 / 1 | 2.5 |
-| [5.2 保持逻辑与优先级测试](https://xkr66607.github.io/OneRow-SQL/#/semester/electronics~5.2) | 常规 | syllabus（章） | [开始按钮只按一拍，为什么动画仍在运行？](../../../curriculum/electronics.json#L675) | 1 / 2 | 1.5 |
-| [6.1 载流子与二极管的判区](https://xkr66607.github.io/OneRow-SQL/#/semester/electronics~6.1) | 常规 | syllabus（章） | [是不是只要阳极电位略高，二极管就必有很大的电流？](../../../curriculum/electronics.json#L731) | 1 / 1 | 未单列 |
-| [6.2 稳压支路的电流预算](https://xkr66607.github.io/OneRow-SQL/#/semester/electronics~6.2) | 常规 | syllabus（章） | [稳压值写着 4 V，输出为何仍随负载变化？](../../../curriculum/electronics.json#L768) | 1 / 2 | 3.1 |
-| [6.3 双极型晶体管的三个工作区](https://xkr66607.github.io/OneRow-SQL/#/semester/electronics~6.3) | 常规 | syllabus（章） | [给了电流放大倍数，为什么还不能直接乘基极电流？](../../../curriculum/electronics.json#L816) | 1 / 2 | 4.1 |
-| [7.1 共射偏置与反相](https://xkr66607.github.io/OneRow-SQL/#/semester/electronics~7.1) | 常规 | syllabus（章） | [放大器输出变小也可能代表输入变大吗？](../../../curriculum/electronics.json#L872) | 1 / 1 | 未单列 |
-| [7.2 分压偏置与负反馈](https://xkr66607.github.io/OneRow-SQL/#/semester/electronics~7.2) | 常规 | syllabus（章） | [同样的分压比，为什么换一套更大的电阻后工作点改变？](../../../curriculum/electronics.json#L910) | 1 / 1 | 3.2 |
-| [7.3 射极输出器与负载效应](https://xkr66607.github.io/OneRow-SQL/#/semester/electronics~7.3) | 常规 | syllabus（章） | [电压增益不到 1 的级，为什么还能提高负载端电压？](../../../curriculum/electronics.json#L948) | 1 / 2 | 4.2 |
-| [8.1 反馈极性与虚短条件](https://xkr66607.github.io/OneRow-SQL/#/semester/electronics~8.1) | 常规 | syllabus（章） | [运放两个输入端没连在一起，为什么有时能当成等电位？](../../../curriculum/electronics.json#L1004) | 1 / 1 | 未单列 |
-| [8.2 反相、同相与加权求和](https://xkr66607.github.io/OneRow-SQL/#/semester/electronics~8.2) | 常规 | syllabus（章） | [两个输入同时送到反相节点，能分别控制它们的权重吗？](../../../curriculum/electronics.json#L1042) | 1 / 2 | 3.3 |
-| [8.3 积分、阈值比较与限幅](https://xkr66607.github.io/OneRow-SQL/#/semester/electronics~8.3) | 常规 | syllabus（章） | [恒定输入经过模拟积分器，输出为什么不是恒定？](../../../curriculum/electronics.json#L1090) | 1 / 2 | 4.3 |
-| [9.1 与或非、异或与门等价](https://xkr66607.github.io/OneRow-SQL/#/semester/electronics~9.1) | 常规 | syllabus（章） | [两个输入不同才点亮，为什么用一个或门会多亮一次？](../../../curriculum/electronics.json#L1146) | 1 / 1 | 未单列 |
-| [9.2 TTL 接口与噪声容限](https://xkr66607.github.io/OneRow-SQL/#/semester/electronics~9.2) | 常规 | syllabus（章） | [输出被称作高电平，为什么后级不一定可靠认成 1？](../../../curriculum/electronics.json#L1183) | 1 / 1 | 4.4 |
-| [9.3 从真值表到组合逻辑](https://xkr66607.github.io/OneRow-SQL/#/semester/electronics~9.3) | 常规 | syllabus（章） | [一位加法里“和”和“进位”为什么要分两路？](../../../curriculum/electronics.json#L1221) | 1 / 3 | 3.4 |
-| [10.1 边沿触发与保持](https://xkr66607.github.io/OneRow-SQL/#/semester/electronics~10.1) | 常规 | syllabus（章） | [输入在两个时钟沿之间变了两次，输出也会变两次吗？](../../../curriculum/electronics.json#L1287) | 1 / 1 | 未单列 |
-| [10.2 并行装载和移位寄存器](https://xkr66607.github.io/OneRow-SQL/#/semester/electronics~10.2) | 常规 | syllabus（章） | [先改第一位再读第二位，会不会把刚写的新值一路传到底？](../../../curriculum/electronics.json#L1325) | 1 / 1 | 3.5 |
-| [10.3 模数、分频和非法状态](https://xkr66607.github.io/OneRow-SQL/#/semester/electronics~10.3) | 常规 | syllabus（章） | [用三位二进制计六次，其余两个编码怎么办？](../../../curriculum/electronics.json#L1362) | 1 / 2 | 4.5 |
+| [1.1 参考方向、电位差与功率](https://xkr66607.github.io/Shiwen-AI/#/semester/electronics~1.1) | 常规 | syllabus（章） | [算出电流是负数，就表示电路有错吗？](../../../curriculum/electronics.json#L93) | 1 / 1 | 未单列 |
+| [1.2 串并联、开路与带载](https://xkr66607.github.io/Shiwen-AI/#/semester/electronics~1.2) | 常规 | syllabus（章） | [一个分压模型空载给出 6 V，接入负载后为何下滑？](../../../curriculum/electronics.json#L131) | 1 / 2 | 未单列 |
+| [1.3 节点电流和回路电压](https://xkr66607.github.io/Shiwen-AI/#/semester/electronics~1.3) | 常规 | syllabus（章） | [同一条支路在两个回路中，方程要写两次电流吗？](../../../curriculum/electronics.json#L179) | 1 / 1 | 1.1 |
+| [1.4 叠加、源变换与端口等效](https://xkr66607.github.io/Shiwen-AI/#/semester/electronics~1.4) | 常规 | syllabus（章） | [不同电源分别算出的功率，能像电流一样相加吗？](../../../curriculum/electronics.json#L216) | 1 / 2 | 2.1 |
+| [2.1 峰值、有效值与相位差](https://xkr66607.github.io/Shiwen-AI/#/semester/electronics~2.1) | 常规 | syllabus（章） | [同一正弦波标 10 V 和 14.14 V，哪一个错了？](../../../curriculum/electronics.json#L271) | 1 / 1 | 未单列 |
+| [2.2 RLC 阻抗与功率平衡](https://xkr66607.github.io/Shiwen-AI/#/semester/electronics~2.2) | 常规 | syllabus（章） | [电感和电容各有压降，为何相加反而可能接近零？](../../../curriculum/electronics.json#L309) | 1 / 2 | 1.2 |
+| [2.3 对称三相的线量与相量](https://xkr66607.github.io/Shiwen-AI/#/semester/electronics~2.3) | 常规 | syllabus（章） | [三相相电压相加为零，负载为什么仍可得到功率？](../../../curriculum/electronics.json#L357) | 1 / 2 | 2.2 |
+| [3.1 安匝、磁阻与气隙](https://xkr66607.github.io/Shiwen-AI/#/semester/electronics~3.1) | 常规 | syllabus（章） | [气隙很短，为什么能影响整个磁路？](../../../curriculum/electronics.json#L412) | 1 / 1 | 2.3 |
+| [3.2 正弦感应电动势与理想变压器](https://xkr66607.github.io/Shiwen-AI/#/semester/electronics~3.2) | 常规 | syllabus（章） | [一次匝数翻倍，为什么同一负载折算过去的阻抗变为四倍？](../../../curriculum/electronics.json#L450) | 1 / 2 | 1.3 |
+| [4.1 旋转磁场、极对和转差](https://xkr66607.github.io/Shiwen-AI/#/semester/electronics~4.1) | 常规 | syllabus（章） | [转子若正好跟磁场同速，为什么通常不能再带负载？](../../../curriculum/electronics.json#L506) | 1 / 1 | 未单列 |
+| [4.2 等效支路与气隙功率](https://xkr66607.github.io/Shiwen-AI/#/semester/electronics~4.2) | 常规 | syllabus（章） | [转子铜耗已经算过，为什么求轴功率时还要再扣一项？](../../../curriculum/electronics.json#L544) | 1 / 1 | 1.4 |
+| [4.3 机械特性、起动与稳定性仿真](https://xkr66607.github.io/Shiwen-AI/#/semester/electronics~4.3) | 常规 | syllabus（章） | [两条转矩曲线相交，就一定能稳定运转吗？](../../../curriculum/electronics.json#L582) | 1 / 2 | 2.4 |
+| [5.1 元件功能与逻辑状态](https://xkr66607.github.io/Shiwen-AI/#/semester/electronics~5.1) | 常规 | syllabus（章） | [灯亮就能证明执行部件已经动作了吗？](../../../curriculum/electronics.json#L638) | 1 / 1 | 2.5 |
+| [5.2 保持逻辑与优先级测试](https://xkr66607.github.io/Shiwen-AI/#/semester/electronics~5.2) | 常规 | syllabus（章） | [开始按钮只按一拍，为什么动画仍在运行？](../../../curriculum/electronics.json#L675) | 1 / 2 | 1.5 |
+| [6.1 载流子与二极管的判区](https://xkr66607.github.io/Shiwen-AI/#/semester/electronics~6.1) | 常规 | syllabus（章） | [是不是只要阳极电位略高，二极管就必有很大的电流？](../../../curriculum/electronics.json#L731) | 1 / 1 | 未单列 |
+| [6.2 稳压支路的电流预算](https://xkr66607.github.io/Shiwen-AI/#/semester/electronics~6.2) | 常规 | syllabus（章） | [稳压值写着 4 V，输出为何仍随负载变化？](../../../curriculum/electronics.json#L768) | 1 / 2 | 3.1 |
+| [6.3 双极型晶体管的三个工作区](https://xkr66607.github.io/Shiwen-AI/#/semester/electronics~6.3) | 常规 | syllabus（章） | [给了电流放大倍数，为什么还不能直接乘基极电流？](../../../curriculum/electronics.json#L816) | 1 / 2 | 4.1 |
+| [7.1 共射偏置与反相](https://xkr66607.github.io/Shiwen-AI/#/semester/electronics~7.1) | 常规 | syllabus（章） | [放大器输出变小也可能代表输入变大吗？](../../../curriculum/electronics.json#L872) | 1 / 1 | 未单列 |
+| [7.2 分压偏置与负反馈](https://xkr66607.github.io/Shiwen-AI/#/semester/electronics~7.2) | 常规 | syllabus（章） | [同样的分压比，为什么换一套更大的电阻后工作点改变？](../../../curriculum/electronics.json#L910) | 1 / 1 | 3.2 |
+| [7.3 射极输出器与负载效应](https://xkr66607.github.io/Shiwen-AI/#/semester/electronics~7.3) | 常规 | syllabus（章） | [电压增益不到 1 的级，为什么还能提高负载端电压？](../../../curriculum/electronics.json#L948) | 1 / 2 | 4.2 |
+| [8.1 反馈极性与虚短条件](https://xkr66607.github.io/Shiwen-AI/#/semester/electronics~8.1) | 常规 | syllabus（章） | [运放两个输入端没连在一起，为什么有时能当成等电位？](../../../curriculum/electronics.json#L1004) | 1 / 1 | 未单列 |
+| [8.2 反相、同相与加权求和](https://xkr66607.github.io/Shiwen-AI/#/semester/electronics~8.2) | 常规 | syllabus（章） | [两个输入同时送到反相节点，能分别控制它们的权重吗？](../../../curriculum/electronics.json#L1042) | 1 / 2 | 3.3 |
+| [8.3 积分、阈值比较与限幅](https://xkr66607.github.io/Shiwen-AI/#/semester/electronics~8.3) | 常规 | syllabus（章） | [恒定输入经过模拟积分器，输出为什么不是恒定？](../../../curriculum/electronics.json#L1090) | 1 / 2 | 4.3 |
+| [9.1 与或非、异或与门等价](https://xkr66607.github.io/Shiwen-AI/#/semester/electronics~9.1) | 常规 | syllabus（章） | [两个输入不同才点亮，为什么用一个或门会多亮一次？](../../../curriculum/electronics.json#L1146) | 1 / 1 | 未单列 |
+| [9.2 TTL 接口与噪声容限](https://xkr66607.github.io/Shiwen-AI/#/semester/electronics~9.2) | 常规 | syllabus（章） | [输出被称作高电平，为什么后级不一定可靠认成 1？](../../../curriculum/electronics.json#L1183) | 1 / 1 | 4.4 |
+| [9.3 从真值表到组合逻辑](https://xkr66607.github.io/Shiwen-AI/#/semester/electronics~9.3) | 常规 | syllabus（章） | [一位加法里“和”和“进位”为什么要分两路？](../../../curriculum/electronics.json#L1221) | 1 / 3 | 3.4 |
+| [10.1 边沿触发与保持](https://xkr66607.github.io/Shiwen-AI/#/semester/electronics~10.1) | 常规 | syllabus（章） | [输入在两个时钟沿之间变了两次，输出也会变两次吗？](../../../curriculum/electronics.json#L1287) | 1 / 1 | 未单列 |
+| [10.2 并行装载和移位寄存器](https://xkr66607.github.io/Shiwen-AI/#/semester/electronics~10.2) | 常规 | syllabus（章） | [先改第一位再读第二位，会不会把刚写的新值一路传到底？](../../../curriculum/electronics.json#L1325) | 1 / 1 | 3.5 |
+| [10.3 模数、分频和非法状态](https://xkr66607.github.io/Shiwen-AI/#/semester/electronics~10.3) | 常规 | syllabus（章） | [用三位二进制计六次，其余两个编码怎么办？](../../../curriculum/electronics.json#L1362) | 1 / 2 | 4.5 |
 
 ## 独立考核
 

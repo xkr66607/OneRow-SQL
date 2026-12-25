@@ -1,6 +1,6 @@
 # Beta 3 复测记录
 
-2026-12-18 · [版本入口](../../README.md) · [操作实录](https://github.com/xkr66607/OneRow-SQL/releases/download/shiwen-v1.0.0-beta.3/Shiwen-Demo-1.0.0-beta.3.mp4) · [评审取舍和首屏对照](review.md) · [数据约束](data.md)
+2026-12-18 · [版本入口](../../README.md) · [操作实录](https://github.com/xkr66607/Shiwen-AI/releases/download/shiwen-v1.0.0-beta.3/Shiwen-Demo-1.0.0-beta.3.mp4) · [评审取舍和首屏对照](review.md) · [数据约束](data.md)
 
 ## 执行环境和结果
 
@@ -15,7 +15,7 @@
 | 浏览器 | Windows，Python Playwright 1.66.0，Chrome 159.0.8154.107 和 Edge 131.0.2903.70。下列 9 个浏览器脚本在两套浏览器中分别通过。每套含 125 次课程相关页面宽度检查和 80 次其他页面宽度检查，另有 6 种首页视口。窗口宽度检查不等于手指手感或读屏实测 |
 | 个人资料 | 合成讲义圈选、精调、识字，确认选区外数字 915 未进入结果。多页 PDF、遮挡和实际录音控件。撤销最近误标可保留录音，网页快照仍需点保存 |
 | 跨端与恢复 | 网页生成加密单课文件，安卓实际解密接续未交题，经 Compose 提交后回传网页。历史帮助记录保留，重复导入不新增。模拟器另用系统文件选择器保存、选回、解密和合并。网页整库恢复、删除再导入、同编号分叉、并发改动另测 |
-| 网页覆盖升级 | 用已经发布的 [Beta 2.1 网页压缩包](https://github.com/xkr66607/OneRow-SQL/releases/download/shiwen-v1.0.0-beta.2.1/Shiwen-Web-1.0.0-beta.2.1.zip)建旧站点，下载离线包并保存个人材料，切换版本后离线重开，原件仍可读。另模拟损坏缓存，按需补缺失资源 |
+| 网页覆盖升级 | 用已经发布的 [Beta 2.1 网页压缩包](https://github.com/xkr66607/Shiwen-AI/releases/download/shiwen-v1.0.0-beta.2.1/Shiwen-Web-1.0.0-beta.2.1.zip)建旧站点，下载离线包并保存个人材料，切换版本后离线重开，原件仍可读。另模拟损坏缓存，按需补缺失资源 |
 | 模型 | 网页与安卓均联调本机 `qwen2.5-coder:14b`。网页单问只发 1 个问题和 1 句，未选标志、课程名及口令均未进入回答或回执正文。安卓采用真实模型解释，换题草稿没有区分两个原始基数，由网关规则生成可复算版本并标出来源。DeepSeek 适配只测了模拟请求，没有调用付费接口 |
 
 ## 新同学怎么复现

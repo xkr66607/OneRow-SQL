@@ -1,8 +1,8 @@
 # 拾问 Beta 2.1 · 评审整改与验收
 
-验证日期为 2026 年 12 月 17 日。对应 Android `1.0.0-beta.2.1`（版本号 102）和[网页发布版](https://xkr66607.github.io/OneRow-SQL/)。[队友的第 1 条 PR](https://github.com/xkr66607/OneRow-SQL/pull/1)针对 [Beta 1](https://github.com/xkr66607/OneRow-SQL/tree/c98df1a882336526347d065dba5c1d21e5fb4e50)提出产品评审。评审文档没有修改程序。开发以个人资料优先、能重新找到原文、能独立复测这三件事为主。
+验证日期为 2026 年 12 月 17 日。对应 Android `1.0.0-beta.2.1`（版本号 102）和[网页发布版](https://xkr66607.github.io/Shiwen-AI/)。[队友的第 1 条 PR](https://github.com/xkr66607/Shiwen-AI/pull/1)针对 [Beta 1](https://github.com/xkr66607/Shiwen-AI/tree/c98df1a882336526347d065dba5c1d21e5fb4e50)提出产品评审。评审文档没有修改程序。开发以个人资料优先、能重新找到原文、能独立复测这三件事为主。
 
-Beta 2.1 解决了三处实测问题。Edge 131 读取 PDF 改用兼容构建。网站升级时校验和复用离线资源。安卓的问答历史、搜索、制卡与换题共用权限检查。最初的 [Beta 2](https://github.com/xkr66607/OneRow-SQL/releases/tag/shiwen-v1.0.0-beta.2) APK 在提交前构建，包内的 Git 版本记录指向前一次提交。复查相同版本的公开代码构建时，除签名及该条元数据外，程序和资源内容一致。新版本从提交后的源码构建，可用 APK 中 `META-INF/version-control-info.textproto` 核对 Git 提交。
+Beta 2.1 解决了三处实测问题。Edge 131 读取 PDF 改用兼容构建。网站升级时校验和复用离线资源。安卓的问答历史、搜索、制卡与换题共用权限检查。最初的 [Beta 2](https://github.com/xkr66607/Shiwen-AI/releases/tag/shiwen-v1.0.0-beta.2) APK 在提交前构建，包内的 Git 版本记录指向前一次提交。复查相同版本的公开代码构建时，除签名及该条元数据外，程序和资源内容一致。新版本从提交后的源码构建，可用 APK 中 `META-INF/version-control-info.textproto` 核对 Git 提交。
 
 ## 逐项处理
 
@@ -66,9 +66,9 @@ Beta 2.1 解决了三处实测问题。Edge 131 读取 PDF 改用兼容构建。
 
 | 链接 | 内容与拍摄说明 |
 | --- | --- |
-| [个人讲义，42 秒](https://github.com/xkr66607/OneRow-SQL/releases/download/shiwen-v1.0.0-beta.2.1/Shiwen-web-demo.mp4) | 浏览器实录，自编讲义，真实圈选与识别，手动编换题。浏览器时钟模拟次日，系统日期未改 |
-| [两个 120，42 秒](https://github.com/xkr66607/OneRow-SQL/releases/download/shiwen-v1.0.0-beta.2.1/Shiwen-ratio.mp4) | 明示内置示例，观察基数改变和换题。连续操作模拟复测，不作为跨日留存数据 |
-| [一条勘误，18 秒](https://github.com/xkr66607/OneRow-SQL/releases/download/shiwen-v1.0.0-beta.2.1/Shiwen-correction.mp4) | 三人虚构示例，展示撤销误判、作者确认与不受影响三种结果 |
+| [个人讲义，42 秒](https://github.com/xkr66607/Shiwen-AI/releases/download/shiwen-v1.0.0-beta.2.1/Shiwen-web-demo.mp4) | 浏览器实录，自编讲义，真实圈选与识别，手动编换题。浏览器时钟模拟次日，系统日期未改 |
+| [两个 120，42 秒](https://github.com/xkr66607/Shiwen-AI/releases/download/shiwen-v1.0.0-beta.2.1/Shiwen-ratio.mp4) | 明示内置示例，观察基数改变和换题。连续操作模拟复测，不作为跨日留存数据 |
+| [一条勘误，18 秒](https://github.com/xkr66607/Shiwen-AI/releases/download/shiwen-v1.0.0-beta.2.1/Shiwen-correction.mp4) | 三人虚构示例，展示撤销误判、作者确认与不受影响三种结果 |
 
 ### 必须另行验证的内容
 

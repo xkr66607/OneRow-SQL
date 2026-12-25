@@ -188,7 +188,7 @@ fun OpenSource(vm: StudyModel) {
             Label(selected)
             body.chunked(3500).forEach { Body(it, 13, Sub) }
         }
-        Caption("源码与完整说明   github.com/xkr66607/OneRow-SQL")
+        Caption("源码与完整说明   github.com/xkr66607/Shiwen-AI")
     }
 }
 
