@@ -160,7 +160,7 @@ class AppliedFlows {
 
     @Test
     fun stepBackVerifyReplayAndTraceMyMistake() {
-        hit("我的实验")
+        hit("实验室")
         hit("跑一段循环")
         field("每次跑步公里数", "3,5,6,1.5")
         hit("用这组数据另做一次")
@@ -201,7 +201,7 @@ class AppliedFlows {
 
     @Test
     fun sameHeightBarsRequireCorrectMonthButNotRepeatedExplanations() {
-        hit("我的实验")
+        hit("实验室")
         hit("比两个时段")
         hit("今年 2 月")
         field("我的答案", "10%")
@@ -230,6 +230,7 @@ class AppliedFlows {
 
     @Test
     fun marginDraftConsultAndSubmitOnlyOneChapter() {
+        hit("更多学习工具")
         hit("公共资料")
         reach("函数与定义域")
         hit("函数与定义域")
@@ -262,7 +263,7 @@ class AppliedFlows {
 
     @Test
     fun compareMyReportsRestoreSecondOfThreeAndRespectWithdrawnSource() {
-        hit("我的实验")
+        hit("实验室")
         hit("用原文对读")
         hit("补充研究信息")
         field("想弄清的问题", "全校是否可自由进入实验园")
@@ -468,6 +469,7 @@ class AppliedFlows {
         Assume.assumeTrue(!latest.profile.enabled && latest.real.isEmpty())
         val initial = latest.real.map { it.id }.toSet()
         try {
+            hit("更多学习工具")
             hit("试用示例")
             hit("用例题试试")
             see("分开负半轴和正半轴")
@@ -1335,6 +1337,7 @@ class AppliedFlows {
 
     @Test
     fun changesToOneDeadlineDoNotMoveOtherTasks() {
+        hit("更多学习工具")
         hit("学习日程")
         hit("粘贴通知")
         field("所属课程或项目", "社区口述史")
@@ -1386,6 +1389,7 @@ class AppliedFlows {
         hit("暂停专注")
         until { latest.term.focus?.started == 0L }
         field("实际完成了什么", "不应保留")
+        until { latest.term.focus?.note == "不应保留" }
         hit("结束临时专注")
         until { latest.term.focus == null }
         assertTrue(db().term.sessions.isEmpty())
@@ -1393,6 +1397,7 @@ class AppliedFlows {
         field("这次要做什么", "非预设目标")
         hit("开始专注")
         field("实际完成了什么", "已经核对两句")
+        until { latest.term.focus?.note == "已经核对两句" }
         hit("结束并记下")
         see("已经核对两句")
         hit("不计入有效投入")
@@ -1409,6 +1414,7 @@ class AppliedFlows {
         val myFile = Entry(question = "角度记录只供本人", source = "同一灯光下改变拍摄角度。")
         created += myFile.id
         runBlocking { store.insert(myFile) }
+        hit("更多学习工具")
         hit("学习路线")
         hit("从目标开始")
         field("我想做到", "一个月手机人像摄影")
@@ -2366,7 +2372,7 @@ class AppliedFlows {
 
     @Test
     fun paperRowsRetest() {
-        hit("拍照提问")
+        hit("学习眼")
         hit("多页推导草稿")
         field("草稿名称", "行间纠正·独立复核")
         hit("打开空白纸")
@@ -2480,7 +2486,7 @@ class AppliedFlows {
 
     @Test
     fun inkDraft() {
-        hit("拍照提问")
+        hit("学习眼")
         hit("多页推导草稿")
         field("草稿名称", "二项式·个人草稿")
         hit("打开空白纸")

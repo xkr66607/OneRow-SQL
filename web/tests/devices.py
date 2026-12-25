@@ -110,6 +110,7 @@ with scenario("devices") as app:
         "simulated microphone, pause/resume, markers, encrypted-backup eligible audio blob and playback"
     )
     app.goto()
+    app.page.locator(".sw1-more > summary").click()
     app.field("随手记下疑问").fill("能否解释屏蔽效应？")
     app.see("已存本机草稿")
     app.page.reload(wait_until="networkidle")
@@ -132,7 +133,7 @@ with scenario("devices") as app:
     app.page = app.newtab(mobile)
     app.goto()
     app.shot("phone")
-    app.hit("用我的资料提问")
+    app.hit("拍题或导入")
     app.inputfile(
         {
             "name": "演示.txt",

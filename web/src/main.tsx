@@ -4,12 +4,12 @@ import { createRoot } from 'react-dom/client'
 import './comfort.tsx'
 import {
   CalendarCheck2,
-  CalendarDays,
+  FlaskConical,
   LayoutGrid,
   ChevronRight,
   House,
   BookOpen,
-  Waypoints,
+  Network,
   LibraryBig,
   Mic,
   Plus,
@@ -20,7 +20,7 @@ import {
   GraduationCap,
   X,
   PlayCircle,
-  Activity,
+  ScanLine,
 } from 'lucide-react'
 import { allCourses, day, fresh, dueOn, trackText, type Entry, type Library } from './model.ts'
 import { load, commit, Conflict, type Uploads } from './storage.ts'
@@ -34,6 +34,7 @@ import { follow } from './workbook.ts'
 import { SearchCourses, AutoFinish } from './campus.tsx'
 import { recalls } from './study.ts'
 import { bookBy } from './catalog.ts'
+import { ReturnToTask, StarPage } from './desk-navigation.tsx'
 import './style.css'
 import './academy.css'
 import './workshop.css'
@@ -43,6 +44,8 @@ import Toolbox, { FindTool } from './toolbox.tsx'
 import './guided.css'
 import { ResourceSearch } from './bookmarks.tsx'
 import { ReturnPoint } from './method-links.tsx'
+import './learning-desk.css'
+const TaskPage=lazy(()=>import('./task-page.tsx'))
 const Semester = lazy(()=>import('./semester.tsx'))
 const InkPage = lazy(() => import('./ink-page.tsx'))
 const SourceHub = lazy(() => import('./source-hub.tsx'))
@@ -67,6 +70,8 @@ const Samples = lazy(() => import('./samples.tsx'))
 const Settings = lazy(() => import('./settings.tsx'))
 const Lecture = lazy(() => import('./lecture.tsx'))
 const titles: Record<string, string> = {
+  task: '学习任务',
+  stars: '星图',
   sources: '跨库找资料',
   locker: '本机保密夹',
   recall: '找回原句',
@@ -85,9 +90,9 @@ const titles: Record<string, string> = {
   films: '网课与作品',
   film: '精听与练习',
   tools: '全部工具',
-  today: '今日学习',
+  today: '学习',
   changes: '我的勘误',
-  labs: '我的实验',
+  labs: '实验室',
   lab: '实验记录',
   guide: '分步辅导',
   resources: '公共资料',
@@ -113,10 +118,10 @@ const titles: Record<string, string> = {
   history: '答卷与错题',
   library: '资料库',
   review: '复习计划',
-  capture: '用我的资料提问',
+  capture: '学习眼',
   item: '疑问详情',
   test: '独立作答',
-  settings: '设置',
+  settings: '我的',
   examples: '示例体验',
   record: '课堂录音',
   activity: '学习足迹',
@@ -178,20 +183,15 @@ function Rail() {
   const { lib, route, today, go, save, library, activeCourse, openFile, notice } = useApp()
   const [adding, set] = useState(false),
     [name, setName] = useState('')
-  const items = [
-    { icon: House, id: 'today' },
-    { icon: BookOpen, id: 'courses' },
-    { icon: LibraryBig, id: 'library' },
-    { icon: BookOpen, id: 'resources' },
-    { icon: Waypoints, id: 'projects' },
-    { icon: CalendarCheck2, id: 'review' },
-    { icon: CalendarDays, id: 'agenda' },
-    { icon: Mic, id: 'record' },
-    { icon: PlayCircle, id: 'films' },
-    { icon: Activity, id: 'activity' },
+  const tabs=[
+    {icon:House,id:'today'},{icon:Network,id:'stars'},
+    {icon:ScanLine,id:'capture'},{icon:FlaskConical,id:'labs'},{icon:Settings2,id:'settings'}
   ]
+  const items=[...tabs,{icon:BookOpen,id:'courses'},{icon:LibraryBig,id:'library'},{icon:CalendarCheck2,id:'review'}]
   const tasks = dueOn(lib.entries, today).length + recalls(lib.study, today).length+follow(lib.workbook).filter(f=>!f.paused&&f.due<=today).length
   const active =
+    route==='task'||route==='guide'||route==='item'||route==='test'?'today':
+    route==='lab'?'labs':
     route === 'film'
       ? 'films'
       : route === 'project' || route === 'manuscript'
@@ -278,7 +278,7 @@ function Rail() {
             </button>
           )}
         </div>
-        <nav className="railfoot">
+        <nav className="railfoot" aria-label="更多入口">
           <button
             aria-current={route === 'examples' ? 'page' : undefined}
             onClick={() => go('examples')}
@@ -286,13 +286,7 @@ function Rail() {
             <PlayCircle />
             示例体验
           </button>
-          <button
-            aria-current={route === 'settings' ? 'page' : undefined}
-            onClick={() => go('settings')}
-          >
-            <Settings2 />
-            设置与隐私
-          </button>
+          <button onClick={() => go('agenda')}><CalendarCheck2/>学习日程</button>
         </nav>
         <button className="personal" onClick={() => go('settings')}>
           <span className="avatar">
@@ -307,24 +301,12 @@ function Rail() {
           </span>
         </button>
       </aside>
-      <nav className="bottom">
-        {[
-          { id: 'today', icon: House, text: '今日' },
-          { id: 'courses', icon: BookOpen, text: '找课' },
-          { id: 'library', icon: LibraryBig, text: '资料' },
-          { id: 'review', icon: CalendarCheck2, text: '复习' },
-          { id: 'settings', icon: Settings2, text: '我的' },
-        ].map(({ id, icon: Icon, text }) => (
-          <button
-            key={id}
-            className={id === 'library' ? 'stack-tab' : ''}
-            aria-current={active === id ? 'page' : undefined}
-            onClick={() => (id === 'library' ? library() : id === 'capture' ? openFile() : go(id))}
-          >
-            <Icon />
-            {text}
-          </button>
-        ))}
+      <nav className="bottom sw1-dock" aria-label="主要导航">
+        {tabs.map(({id,icon:Icon})=><button key={id} className={id==='capture'?'sw1-eye':''}
+          aria-current={(route==='review'?'stars':active)===id?'page':undefined}
+          onClick={()=>id==='capture'?openFile():go(id)}>
+          <Icon/>{titles[id]}
+        </button>)}
       </nav>
       {adding && (
         <Modal title="添加课程" onClose={() => set(false)}>
@@ -385,6 +367,10 @@ function Workspace() {
   const { route, id, lib, go } = useApp()
   const e = lib.entries.find((x) => x.id === id)
   switch (route) {
+    case 'task':
+      return <TaskPage/>
+    case 'stars':
+      return <StarPage/>
     case 'sources':
       return <SourceHub />
     case 'locker':
@@ -695,9 +681,9 @@ function App({ epoch }: { epoch: number }) {
               <button className="icon" aria-label="搜索" onClick={() => searching(true)}>
                 <Search />
               </button>
-              <button className="icon" aria-label="录课堂" onClick={() => go('record')}>
+              {route !== 'today' && <button className="icon" aria-label="录课堂" onClick={() => go('record')}>
                 <Mic />
-              </button>
+              </button>}
             </div>
           </div>
           {!online && (
@@ -720,6 +706,7 @@ function App({ epoch }: { epoch: number }) {
               }
             >
               <ReturnPoint />
+              <ReturnToTask/>
               <Workspace />
             </Suspense>
           </PageRecovery>

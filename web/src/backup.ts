@@ -55,6 +55,7 @@ export async function pack(library: Library, password: string, get = media) {
       metadata.parse({
         library: {
           ...library,
+          desk: undefined, // Private working notes stay with this account on this device.
           sourceIndex: undefined,
           benches: {...library.benches, list:library.benches.list.filter(x=>x.work.kind!=='experiment'||!x.work.parent)},
           entries: library.entries.map((e) => ({

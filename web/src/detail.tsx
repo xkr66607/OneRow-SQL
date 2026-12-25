@@ -1,3 +1,4 @@
+import { TaskEntry } from './desk-navigation.tsx'
 import { Timeline } from './timeline.tsx'
 import { AnswerRecord } from './answer-record.tsx'
 import { useState, useEffect, useRef } from 'react'
@@ -237,6 +238,7 @@ export default function Detail({ entry: e }: { entry: Entry }) {
           管理
         </button>
       </Title>
+      {note===e.note&&text===e.text&&<TaskEntry e={e}/>}
       <div className="workgrid">
         <div className="stack">
           <section className="sheet stack">

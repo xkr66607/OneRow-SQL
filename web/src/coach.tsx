@@ -267,7 +267,7 @@ export function ChatReview({
 import { MemoryChoice, useChoices } from './companion-panel.tsx'
 import { withStyle, type Reminder } from './companion.ts'
 import { deviceMemory } from './storage.ts'
-type CoachProps = { entry: Entry; close: () => void; step?: Session }
+type CoachProps = { entry: Entry; close: () => void; step?: Session; initialSegment?: number; openGuide?: () => void }
 
 export function Coach(props: CoachProps) {
   const { entry, step } = props
@@ -276,13 +276,13 @@ export function Coach(props: CoachProps) {
   return <CoachForm key={scope} {...props} />
 }
 
-function CoachForm({ entry: e, close, step }: CoachProps) {
+function CoachForm({ entry: e, close, step, initialSegment, openGuide }: CoachProps) {
   const { server, go, edit, save } = useApp()
   const source = sentences(e.text)
   const [picked, set] = useState<string[]>(() =>
       step?.checked && source[step.segment]
         ? [source[step.segment].id]
-        : source.slice(0, step ? 2 : 1).map((s) => s.id),
+        : initialSegment!==undefined ? (source[initialSegment]?[source[initialSegment].id]:[]) : source.slice(0, step ? 2 : 1).map((s) => s.id),
     ),
     [mode, select] = useState<Mode>(step ? 'diagnose' : 'hint')
   const [attempt, tryStep] = useState(step?.tried ?? '')
@@ -475,7 +475,8 @@ function CoachForm({ entry: e, close, step }: CoachProps) {
           className="primary"
           onClick={() => {
             cancel()
-            go('guide/' + e.id)
+            if (openGuide) openGuide()
+            else go('guide/' + e.id)
           }}
         >
           本机分步辅导 · 不用配置

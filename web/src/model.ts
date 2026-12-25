@@ -6,6 +6,7 @@ import { growth, blankGrowth } from './trail.ts'
 import { termSchema, emptyTerm } from './term.ts'
 import { guideSchema } from './guide.ts'
 import { z } from 'zod'
+import { deskSchema } from './learning-desk.ts'
 import { handSchema, emptyHand } from './hand.ts'
 import { benches, noBenches } from './traces.ts'
 import { studySchema, emptyStudy } from './study.ts'
@@ -230,6 +231,7 @@ import { workbookSchema, emptyWorkbook } from './workbook.ts'
 export const stateSchema = z
   .object({
     format: z.literal(1),
+    desk: deskSchema.optional(),
     workbook: workbookSchema.default(emptyWorkbook),
     projects: projectsSchema.default(emptyProjects),
     films: filmSchema.default(emptyFilms),

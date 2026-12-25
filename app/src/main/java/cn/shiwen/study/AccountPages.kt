@@ -47,6 +47,7 @@ fun AccountPage(vm: StudyModel, s: Shelf) {
     ) {
         Head("我的拾问", 28)
         LightAction("学习账号 · AI 辅导与加密同步") { vm.go(Place.STUDIO) }
+        Caption("学法草稿、练习自述和星图关系只保存在当前设备的学习库里，不随账号同步。")
         Link("共读与接力") { vm.go(Place.STUDIO) }
         Panel(bg = Night, pad = 19, gap = 15) {
             Row(
@@ -292,7 +293,7 @@ fun Privacy(vm: StudyModel, s: Shelf) {
         Panel(bg = Sand) {
             Label("导出个人文字记录", 16, Ochre)
             Body(
-                "导出 $count 条可用记录，包括问题、原文、笔记、作答、修订与计划。保密、归档、待核查或上游受限的记录不导出。无示例、公共课进度、学习项目、照片、整份 PDF、录音原件、聊天、草稿、伙伴记忆或密钥。",
+                "导出 $count 条可用记录，包括问题、原文、笔记、作答、修订与计划。学法草稿、练习自述、星图关系以及保密、归档、待核查或上游受限的记录不导出。无示例、公共课进度、学习项目、照片、整份 PDF、录音原件、聊天、草稿、伙伴记忆或密钥。",
             )
             Caption("导出为可读的明文 JSON，仅供个人留档。本版不支持导回。")
             Action(

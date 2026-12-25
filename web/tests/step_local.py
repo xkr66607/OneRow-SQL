@@ -16,6 +16,8 @@ with scenario("step_local") as app:
     app.wait_offline_ready()
     ctx.set_offline(True)
     p.reload(wait_until="networkidle")
+    see("今天，想学会什么？")
+    hit("用示例体验 · 可单独存档")
     see("哪一步没听懂")
     assert not p.locator(".switchbook,.catalog-panel").count()
     app.shot("first")

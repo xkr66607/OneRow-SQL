@@ -607,10 +607,10 @@ fun Confirm(
 fun Dock(vm: StudyModel, selected: Place, total: Int) {
     val tabs =
         listOf(
-            Triple(Place.TODAY, "今日", Icons.Outlined.Home),
-            Triple(Place.COURSES, "找课", Icons.Outlined.AutoStories),
-            Triple(Place.LIBRARY, "资料", Icons.Outlined.Bookmarks),
-            Triple(Place.REVIEW, "复习", Icons.Outlined.Layers),
+            Triple(Place.TODAY, "学习", Icons.Outlined.Home),
+            Triple(Place.STARS, "星图", Icons.Outlined.Hub),
+            Triple(Place.CAPTURE, "学习眼", Icons.Outlined.CenterFocusStrong),
+            Triple(Place.LABS, "实验室", Icons.Outlined.Science),
             Triple(Place.ME, "我的", Icons.Outlined.PersonOutline),
         )
     Surface(color = PaperWhite, shadowElevation = 6.dp) {
@@ -632,7 +632,7 @@ fun Dock(vm: StudyModel, selected: Place, total: Int) {
                 ) {
                     Box {
                         Icon(icon, null, Modifier.size(25.dp), if (here) Pine else Fine)
-                        if (place == Place.REVIEW && total > 0)
+                        if (place == Place.TODAY && total > 0)
                             Box(
                                 Modifier.align(Alignment.TopEnd)
                                     .size(8.dp)

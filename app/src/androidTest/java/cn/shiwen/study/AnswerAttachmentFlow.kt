@@ -67,7 +67,7 @@ class AnswerAttachmentFlow {
 
     @Test
     fun initialBeforeHintReasonObjectionAndPhotoRemoval() {
-        hit("拍照提问")
+        hit("学习眼")
         hit("文字挖空")
         see("想遮住的原词")
         fill(0, "图书馆统计")

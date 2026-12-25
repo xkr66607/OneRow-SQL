@@ -1,0 +1,230 @@
+{
+  "stage": 1,
+  "date": "2026-12-25",
+  "base": "57ec309",
+  "requirements": "26a965e218f7ae888a8653185536733eda1f5d26",
+  "isolatedSyntheticData": true,
+  "externalModelRun": false,
+  "readyForFullAcceptance": false,
+  "webOfflineVersion": "2c2426da2e8e1c",
+  "policySha256": "b5911287969410d6e269a881c6dd14b7f304af69bec5534e75773d8757132e1b",
+  "apkSha256": "cd272935c50fd69173c6d1576288d4f59a98faba2441c89b71e5e66d356aabe9",
+  "R1": {
+    "web": {
+      "tests": 320,
+      "pass": 320,
+      "fail": 0,
+      "cancelled": 0,
+      "skipped": 0,
+      "todo": 0
+    },
+    "kotlin": {
+      "tests": 278,
+      "skipped": 0,
+      "failures": 0,
+      "errors": 0
+    },
+    "sharedCases": [
+      "无材料先解释",
+      "原文复现",
+      "三分钟先讲解",
+      "一次技能初试",
+      "短时技能训练",
+      "研究先看出处",
+      "已有出处换条件",
+      "较长重练有差异",
+      "没有第二次尝试不声称已练",
+      "曾用帮助",
+      "真实作答出错",
+      "已解释有较长时间",
+      "两次尝试后回溯",
+      "标有疑问",
+      "研究卡住有先修",
+      "已跳过今天",
+      "次日恢复",
+      "关闭推荐",
+      "手选优先于推荐",
+      "旧版先核对",
+      "旧句记录不应用到新句",
+      "旧目标与新目标分开"
+    ]
+  },
+  "W1": [
+    {
+      "browser": "159.0.8154.110",
+      "channel": "chrome",
+      "checks": [
+        "upgrade: beta record resumes after reload",
+        "home reflow 320,360,390,768,1024,1280",
+        "Tab and Enter to open, Escape protects pending input and restores focus after explicit discard",
+        "five entrances, empty graph, course and capture routes",
+        "task reflow 320,360,390,768,1024,1280",
+        "keyboard switching, cancel preserves working draft and restores focus",
+        "choices reflow 320,360,390,768,1024,1280",
+        "source and goal isolation, time, manual change, reload",
+        "skip, opt-out, opt-in preserve the draft",
+        "stars reflow 320,360,390,768,1024,1280",
+        "two chapters, directed prerequisite, undo, cycle blocked, owner unchanged",
+        "five entrances resume the active task without duplicating the entry",
+        "switching from the AI dialog to local help keeps S2",
+        "offline AI consent boundary and S2 in local tutor",
+        "same source and experiment after two open/return cycles",
+        "对照原句 same owner and existing project reused",
+        "对比两次尝试 same owner and existing project reused",
+        "continue reflow 320,360,390,768,1024,1280",
+        "remaining question changes next step, no independent credit",
+        "study a prerequisite, reload and return to same task, source and draft",
+        "service worker cold reload offline, edit and reopen",
+        "humanities and skill tasks use distinct records and actions",
+        "configured AI preview contains only S2, no desk text, cancelled without sending",
+        "no network submissions or uncaught page errors"
+      ],
+      "requests": [],
+      "errors": []
+    },
+    {
+      "browser": "131.0.2903.70",
+      "channel": "msedge",
+      "checks": [
+        "upgrade: beta record resumes after reload",
+        "home reflow 320,360,390,768,1024,1280",
+        "Tab and Enter to open, Escape protects pending input and restores focus after explicit discard",
+        "five entrances, empty graph, course and capture routes",
+        "task reflow 320,360,390,768,1024,1280",
+        "keyboard switching, cancel preserves working draft and restores focus",
+        "choices reflow 320,360,390,768,1024,1280",
+        "source and goal isolation, time, manual change, reload",
+        "skip, opt-out, opt-in preserve the draft",
+        "stars reflow 320,360,390,768,1024,1280",
+        "two chapters, directed prerequisite, undo, cycle blocked, owner unchanged",
+        "five entrances resume the active task without duplicating the entry",
+        "switching from the AI dialog to local help keeps S2",
+        "offline AI consent boundary and S2 in local tutor",
+        "same source and experiment after two open/return cycles",
+        "对照原句 same owner and existing project reused",
+        "对比两次尝试 same owner and existing project reused",
+        "continue reflow 320,360,390,768,1024,1280",
+        "remaining question changes next step, no independent credit",
+        "study a prerequisite, reload and return to same task, source and draft",
+        "service worker cold reload offline, edit and reopen",
+        "humanities and skill tasks use distinct records and actions",
+        "configured AI preview contains only S2, no desk text, cancelled without sending",
+        "no network submissions or uncaught page errors"
+      ],
+      "requests": [],
+      "errors": []
+    }
+  ],
+  "W3": {
+    "academy": [
+      "offline first lesson, three linear-system states, saved note, hint survives reload, double submit only one attempt",
+      "calendar simulation, new hidden transfer, challenged item suppressed and judgement restored",
+      "leave preserves annotations, reference excludes private note, custom B paper, timer auto-finish, wrong-only retry",
+      "no course or AI POST, thread example, class scope refusal and open response self-check offline",
+      "pointer press then slide off cancels, task-first saved and course-first path both reach exam",
+      "130 responsive checks including all 15 experiments at 320 to 1440px",
+      "no page exceptions"
+    ],
+    "browser": [
+      "unseen leaf handout, selected OCR, local reopen with mark",
+      "hint, draft, original, new scenario, blind re-test and comparison",
+      "two-page PDF with extracted text, saved page, mark and return",
+      "no-provider and local-only modes keep the record",
+      "one correction cancels only a mistaken reminder and retains favorite and personal schedule",
+      "encrypted export, rejected wrong password, clean browser restore and original attachment",
+      "statistics, history and three-person correction examples kept apart from personal records",
+      "no page exceptions"
+    ],
+    "devices": [
+      "offline reload, 4 rotations, OCR, two covered regions, PDF second page",
+      "microphone denied and fallback",
+      "simulated microphone, pause/resume, markers, encrypted-backup eligible audio blob and playback",
+      "autosave, pin and global search",
+      "mobile import to answer",
+      "80 responsive route/viewport checks",
+      "no page exceptions"
+    ],
+    "experiment": [
+      "one hint to formula from source, only upper bound changes, replay and return offline",
+      "unsupported formula refused, reversed limits, noncommuting matrices and special vector",
+      "sampling alias refused, independent voltage spectrum, new local question, no POST",
+      "no page exceptions"
+    ],
+    "step_local": [
+      "Landing, two excerpts, interrupted guide, local exercise, no model",
+      "local draft separate from archive, clear and resume, stale tab blocked, submitted draft purged",
+      "Simulated new day with help explicitly recorded and no POST",
+      "no page exceptions"
+    ],
+    "consent": [
+      "cancel and cross-tab restriction before confirmation sent zero requests and left no false receipt",
+      "single explicit send produced one content-free receipt, cleared independently without retry",
+      "no page exceptions"
+    ],
+    "join_service": [
+      "Six narrow screens, one home search, inline touch targets and an unclipped quick note",
+      "Guest can find a course. Extra paths and parameters do not become trusted endpoints",
+      "Controlled delay, explicit cancel, no late login, password and consent cleared on server change",
+      "no page exceptions"
+    ],
+    "first_results": [
+      "no page exceptions"
+    ],
+    "layout": [
+      "current primary controls [[1, 1, 1, 1, 1, 1], [1, 1, 1, 1, 1, 1], [1, 1, 1, 1, 1, 1], [1, 1, 1, 1, 1, 1], [1, 1, 1, 1, 1, 1], [1, 1, 1, 1, 1, 1]]",
+      "current primary controls [[1, 1, 1, 1, 1, 1], [1, 1, 1, 1, 1, 1], [1, 1, 1, 1, 1, 1], [1, 1, 1, 1, 1, 1], [1, 1, 1, 1, 1, 1], [1, 1, 1, 1, 1, 1]]"
+    ]
+  },
+  "A1": {
+    "device": "API 35 · isolated x86_64 emulator",
+    "appId": "cn.shiwen.study.first",
+    "pass": 38,
+    "skipped": 0,
+    "cases": [
+      "cn.shiwen.study.FirstLearningFlow#homeToPowerSeriesByTouch",
+      "cn.shiwen.study.WorkspaceStageTest#originalSentenceThroughExperimentGuideAndProjects",
+      "cn.shiwen.study.WorkspaceStageTest#relationsAndWithdrawal",
+      "cn.shiwen.study.WorkspaceStageTest#adjustPauseAndRestoreSchedule",
+      "cn.shiwen.study.WorkspaceStageTest#fiveDoorsAndExistingToolsAreAccessible",
+      "cn.shiwen.study.WorkspaceStageTest#independentDraftPerGoalAndSourcePersists",
+      "cn.shiwen.study.StudentFlows#multipleCoveredRegionsRemainHiddenUntilReveal",
+      "cn.shiwen.study.StudentFlows#contradictoryReasonAndNumericCollision",
+      "cn.shiwen.study.StudentFlows#linkedClozeDoesNotRevealItsAnswerBeforeAttempt",
+      "cn.shiwen.study.StudentFlows#voluntarilyAnswerTheProbe",
+      "cn.shiwen.study.StudentFlows#correctionUpdatesOnlyTheSelectedOccurrenceAndProtectsPlans",
+      "cn.shiwen.study.StudentFlows#historyReviewAndCardRespectDisconnection",
+      "cn.shiwen.study.StudentFlows#erratumWalksAllThreeAndNeedsAuthorConsent",
+      "cn.shiwen.study.StudentFlows#localTutorAndNoUnconsentedModel",
+      "cn.shiwen.study.StudentFlows#ambiguousAnswerCanBeSkippedWithoutAddedTasks",
+      "cn.shiwen.study.StudentFlows#clozeRewriteDoesNotCreditAnIndependentAnswer",
+      "cn.shiwen.study.StudentFlows#historyDistinguishesReprintsAndInterview",
+      "cn.shiwen.study.StudentFlows#offlineClozeCreationRetryAndCorrection",
+      "cn.shiwen.study.StudentFlows#personalHandoutReturnsToSourceAndUsesASingleHelpRecord",
+      "cn.shiwen.study.StudentFlows#handwrittenWorkSurvivesDraftSubmissionAndDeletesWithItsOwner",
+      "cn.shiwen.study.StudentFlows#disputedAnswerAndPermissionChangesBlockOldSuggestions",
+      "cn.shiwen.study.StudentFlows#transferIsReviewedThenTestedWithoutRevealingTheKey",
+      "cn.shiwen.study.StudentFlows#explicitReasonGoesStraightThrough",
+      "cn.shiwen.study.SubstitutionFlow#confirmBothRowsReturnToXAndCorrectOnlyTheLimits",
+      "cn.shiwen.study.AnswerAttachmentFlow#initialBeforeHintReasonObjectionAndPhotoRemoval",
+      "cn.shiwen.study.AppliedFlows#ownFormulaOneHintIntervalsMatricesAndSampledVoltage",
+      "cn.shiwen.study.AppliedFlows#marginDraftConsultAndSubmitOnlyOneChapter",
+      "cn.shiwen.study.AppliedFlows#myPortraitAndSecondTermRecalculateCredits",
+      "cn.shiwen.study.AppliedFlows#sharedExampleCanResumeAndCheckBothNumbersOffline",
+      "cn.shiwen.study.AppliedFlows#paperRowsRetest",
+      "cn.shiwen.study.AppliedFlows#toolFinder",
+      "cn.shiwen.study.AppliedFlows#changedCodeHasDifferentHintAndIndependentlyVerifiedTransfer",
+      "cn.shiwen.study.AppliedFlows#sameHeightBarsRequireCorrectMonthButNotRepeatedExplanations",
+      "cn.shiwen.study.AppliedFlows#inkDraft",
+      "cn.shiwen.study.AppliedFlows#noGatewayGuideOnMyOwnNewSourceChecksEvidenceAndTemporaryMode",
+      "cn.shiwen.study.AppliedFlows#stepBackVerifyReplayAndTraceMyMistake",
+      "cn.shiwen.study.AppliedFlows#changesToOneDeadlineDoNotMoveOtherTasks",
+      "cn.shiwen.study.AppliedFlows#compareMyReportsRestoreSecondOfThreeAndRespectWithdrawnSource"
+    ]
+  },
+  "limitations": [
+    "工程样本不代表真人效果",
+    "安卓设备为模拟器",
+    "跨设备任务同步尚未交付",
+    "未进行整机逐页评分和正式验收"
+  ]
+}

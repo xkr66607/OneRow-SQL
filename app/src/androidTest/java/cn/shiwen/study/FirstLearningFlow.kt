@@ -102,8 +102,8 @@ class FirstLearningFlow {
                 store.shelf.value.items.all { it.sample },
         )
         assertEquals(Place.TODAY, vm.route.place)
-        visible(hasText("今天学什么？"))
-        val start = button("找课程学")
+        visible(hasText("今天，想学会什么？"))
+        val start = button("直接找课")
         val lesson = hasText("我已经算出收敛半径 R=1，为什么作业还标出两个没有核对的端点？")
         val question = hasText("收敛半径是多少？", substring = true)
         val example = hasText("例题推演") and isSelected()
@@ -112,7 +112,7 @@ class FirstLearningFlow {
         var draftId: String? = null
         try {
             val begin = SystemClock.elapsedRealtime()
-            tap("找课程学", start)
+            tap("直接找课", start)
             val field =
                 visible(
                     hasSetTextAction() and (hasText(search) or hasAnyDescendant(hasText(search))),

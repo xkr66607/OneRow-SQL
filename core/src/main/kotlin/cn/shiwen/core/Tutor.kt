@@ -179,14 +179,15 @@ object Tutor {
         mode: Teaching,
         attempt: String = "",
         selected: Int? = null,
+        restrictToSelected: Boolean = false,
     ): Request {
         require(
             e.accessible && !e.protected && !e.reviewSource && q.isNotBlank() && q.length <= 600,
         )
         val step = mode == Teaching.STEP
         if (step) require(attempt.isNotBlank() && attempt.length <= 900 && !e.waitingForCheck)
-        val pinned = selected?.takeIf { step }?.let { lines(e).getOrNull(it) }
-        val ranked = find(e, q).ifEmpty { lines(e).take(3) }
+        val pinned = selected?.takeIf { step || restrictToSelected }?.let { lines(e).getOrNull(it) }
+        val ranked = if (restrictToSelected) emptyList() else find(e, q).ifEmpty { lines(e).take(3) }
         val refs = (listOfNotNull(pinned) + ranked).distinctBy { it.id }.take(4)
         require(refs.isNotEmpty()) { "请先补充可引用的文字" }
         return Request(q, mode.code, refs, if (step) attempt.trim() else null)

@@ -12,7 +12,8 @@ with scenario("join_service") as app:
     app.page = p = app.newtab(ctx)
     hit, see, field = app.hit, app.see, app.field
     app.goto("today")
-    see("哪一步没听懂")
+    see("今天，想学会什么？")
+    p.locator(".sw1-more > summary").click()
     for height, width in [(700, 320), (750, 360), (790, 412), (820, 375), (770, 460), (960, 560)]:
         p.set_viewport_size({"width": width, "height": height})
         p.evaluate("document.fonts.ready")
@@ -25,7 +26,7 @@ with scenario("join_service") as app:
                area && area.scrollHeight <= area.clientHeight+2 && inline &&
                visible.every(el => el.scrollWidth <= el.clientWidth+1 && el.clientHeight>=42)
         }"""), (width,height)
-        assert p.locator('.mobilebrand [aria-label="搜索"]:visible, .home-title .searchbtn:visible').count() == 1
+        assert p.locator('.mobilebrand [aria-label="搜索"]:visible, .sw1-search:visible').count() == 1
     checkpoint("Six narrow screens, one home search, inline touch targets and an unclipped quick note")
     p.set_viewport_size({"width": 360, "height": 800})
     app.goto("studio")

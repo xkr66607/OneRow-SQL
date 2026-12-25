@@ -1,3 +1,6 @@
+import { FlaskConical } from 'lucide-react'
+import { currentTask } from './learning-desk.ts'
+import { CreateTask, HomePlan, RecentTasks, StarStrip, Welcome } from './desk-navigation.tsx'
 import { currentGuide } from './guide.ts'
 import { FocusLine, nextTasks } from './focus-line.tsx'
 import { directory } from './syllabus-index.ts'
@@ -448,18 +451,19 @@ export function GetStarted({ drag }: { drag: boolean }) {
 
 import {useLatestVideo,RecentVideo} from './today-video.tsx'
 export function Home() {
-  const { lib, go, find, today, openFile, library, save } = useApp()
-  const ready = dueOn(lib.entries, today)
-  const [drag, setDrag] = useState(false)
+  const {lib,go,find,today,openFile,library,save}=useApp()
+  const [drag,setDrag]=useState(false)
+  const [making,create]=useState(false)
   const video=useLatestVideo()
   const cards=nextTasks(lib,today,video)
   const current=cards[0]
-  const n=lib.entries.filter(needsReview).length
-  const topReview=current?.kind==='personalReview'?ready.find(e=>current.dest==='test/'+e.id):undefined
-  const restReviews=ready.filter(e=>current?.dest.split('/')[1]!==e.id)
+  const task=currentTask(lib)
+  const topReview=current?.kind==='personalReview'?lib.entries.find(e=>current.dest==='test/'+e.id):undefined
+  const pinned=current?.dest===lib.workbook.focus.pinned||current?.dest==='item/'+lib.pinned
+  const first=!task&&!current&&!lib.workbook.joins.some(j=>j.active)&&!lib.entries.length&&!lib.workbook.focus.skip
+  const foreground=task&&current?.kind!=='due'&&((!pinned&&task.page.at>=(current?.at??0))||current?.dest==='item/'+task.entry.id||!current)
+  const total=dueOn(lib.entries,today).length
   const tasks=lib.study.layout==='tasks'
-  const first=!current&&!lib.workbook.visits.length&&!lib.workbook.sheets.length&&!lib.entries.length&&!lib.workbook.focus.skip
-  const offerShortCourse=first||(current?.kind==='video'&&cards.length===1&&!lib.entries.length&&!lib.workbook.visits.length&&!lib.workbook.sheets.length&&!lib.workbook.focus.skip)
   const focus=<FocusLine picks={cards}>
     {topReview?<section className="duepanel sheet"><Row entry={topReview} onClick={()=>go('test/'+topReview.id)} detail={topReview.draft?'继续作答':'今天到期 · 先独立试一次'}/></section>:
     current?.kind==='video'&&video?<RecentVideo video={video}/>:
@@ -469,181 +473,63 @@ export function Home() {
     current?.kind==='review'?<CourseReview full/>:
     current?.kind==='project'?<ProjectLink/>:null}
   </FocusLine>
-  const personal = (
-    <>
-      {(restReviews.length > 0 || n > 0) && (
-        <section className="duepanel sheet">
-          <div className="sectionhead">
-            <h2>个人复习</h2>
-            <button className="link" onClick={() => go('review')}>
-              全部 <ChevronRight />
-            </button>
-          </div>
-          {restReviews.slice(0, 2).map((e) => (
-            <Row
-              key={e.id}
-              entry={e}
-              compact
-              onClick={() => go('test/' + e.id)}
-              detail="今天到期 · 独立自测"
-            />
-          ))}
-          {n > 0 && (
-            <button className="soft block" onClick={() => go('review/check')}>
-              {n} 条资料待核实
-              <ChevronRight />
-            </button>
-          )}
-        </section>
-      )}
-    </>
-  )
-  const actions = (
-    <div
-      className={'study-actions' + (drag ? ' isdrag' : '')}
-      onDragOver={(e) => {
-        e.preventDefault()
-        setDrag(true)
-      }}
-      onDragLeave={(e) => {
-        if (!e.currentTarget.contains(e.relatedTarget as Node)) setDrag(false)
-      }}
-      onDrop={(e) => {
-        e.preventDefault()
-        setDrag(false)
-        const f = e.dataTransfer.files[0]
-        if (f) openFile(f)
-      }}
-    >
-      {first && <GetStarted drag={drag} />}
-      <div className="paths">
-        <button aria-label="找课程学" onClick={() => go('courses')}>
-          <span>
-            <BookOpenCheck />
-          </span>
-          <b>找课程学</b>
-          <small>{directory.length} 门 · 按章学</small>
-        </button>
-        {first ? (
-          <button aria-label="录课堂并标记疑问" onClick={() => go('record')}>
-            <span>
-              <Mic />
-            </span>
-            <b>录课堂</b>
-            <small>录像 · 录音 · 标疑</small>
-          </button>
-        ) : (
-          <button aria-label="用我的资料提问" onClick={() => openFile()}>
-            <span>
-              <ScanLine />
-            </span>
-            <b>{drag ? '松开导入' : '拍照提问'}</b>
-            <small>也可导入讲义</small>
-          </button>
-        )}
-        <button aria-label="考前练习" onClick={() => go('courses/exams')}>
-          <span>
-            <ClipboardCheck />
-          </span>
-          <b>考前练习</b>
-          <small>章节 · 期中 · 期末</small>
-        </button>
+  return <div className="sw1-main">
+    <header className="sw1-head">
+      <div><button className="sw1-date" aria-label="打开学习日程" onClick={()=>go('agenda')}><CalendarDays/>{localeDay(today)}</button>
+        <h1>{lib.nickname?lib.nickname+'，':''}{first?'开始学习':'今天接着学'}</h1>
       </div>
-    </div>
-  )
-  return (
-    <>
-      <header className="heading welcome home-title">
-        <div className="row titleline">
-          <h1>
-            {lib.nickname ? lib.nickname + '，' : ''}
-            {first ? '今天学什么？' : '今天接着学'}
-          </h1>
-          <button
-            className="date day-access"
-            aria-label="打开学习日程"
-            onClick={() => go('agenda')}
-          >
-            <CalendarDays />
-            {localeDay(today)}
-          </button>
-        </div>
-        <button className="searchbtn" aria-label="搜索课程和资料" onClick={find}>
-          <Search />
-          搜课程、工具或资料<kbd>Ctrl K</kbd>
-        </button>
-      </header>
-      <div className="homegrid dashboard">
-        <div className="maincol">
-          {focus}
+      <button className="sw1-search" aria-label="搜索课程和资料" onClick={find}><Search/>搜索课程、工具和资料<kbd>Ctrl K</kbd></button>
+    </header>
+    <div className="sw1-grid">
+      <div>
+        <div className={drag?'sw1-drag':''} onDragOver={ev=>{ev.preventDefault();setDrag(true)}} onDragLeave={ev=>{if(!ev.currentTarget.contains(ev.relatedTarget as Node))setDrag(false)}} onDrop={ev=>{
+          ev.preventDefault();setDrag(false)
+          const file=ev.dataTransfer.files[0]
+          if(file)openFile(file)
+        }}>
+          {foreground&&task?<HomePlan task={task}/>:current?focus:<><Welcome drag={drag}/>{focus}</>}
+          {/* Submitting removes a due card. Keep its result dialog available for reading. */}
           <StepDue show={current?.kind==='due'}/>
-          {actions}
-          {lib.workbook.joins.some(j=>j.active)&&<button className="sw-return-line" onClick={()=>go('courses/joined')}><BookOpenCheck size={18}/>我在学 · {lib.workbook.joins.filter(j=>j.active).length} 门<ChevronRight size={16}/></button>}
-          {video&&current?.kind!=='video'&&lib.workbook.focus.skip!=='video/'+video.id&&<button className="sw-return-line" onClick={()=>go('record/mark-'+video.marks[0].id)}><Mic size={18}/>本机录像 · 标了 {video.marks.length} 处<ChevronRight size={16}/></button>}
-          {first&&!tasks&&<Feature/>}
-          <QuickNote />
-          {offerShortCourse && (first ? tasks : !tasks) && <Feature/>}
-          <MyTools />
-          <FirstLinks />
-          {!first&&offerShortCourse&&tasks&&<Feature/>}
-          <TermRibbon/>
-          {personal}
         </div>
-        <div className="sidecol">
-          {current?.kind!=='project'&&<ProjectLink/>}
-          {current?.kind!=='review'&&<CourseReview/>}
-          <section className="sheet shortcuts">
-            <div className="sectionhead">
-              <h2>我的学习</h2>
-              <button className="link" onClick={() => go('activity')}>
-                足迹 <ChevronRight />
-              </button>
-            </div>
-            <div className="utilgrid">
-              <button onClick={() => go('agenda')}>
-                <CalendarDays />
-                学习日程
-              </button>
-              <button onClick={() => go('paths')}>
-                <PathIcon />
-                学习路线
-              </button>
-              <button onClick={() => go('portfolio')}>
-                <Award />
-                成长档案
-              </button>
-              <button onClick={() => library()}>
-                <BookMarked />
-                资料库
-              </button>
-              <button onClick={() => go('record')}>
-                <Mic />
-                录课堂
-              </button>
-              <button onClick={() => go(lib.workbook.sheets.length?'workbook':'history/wrong')}>
-                <FilePenLine />
-                错题本
-              </button>
-              <button onClick={() => go('review')}>
-                <CalendarCheck2 />
-                复习计划
-              </button>
-            </div>
-          </section>
-          <button
-            className="viewmode"
-            onClick={() =>
-              save((d) => ({ ...d, study: { ...d.study, layout: tasks ? 'subjects' : 'tasks' } }))
-            }
-          >
-            <PanelsTopLeft />
-            首页布局 · {tasks ? '任务优先' : '课程优先'}
-            <span>切换为{tasks ? '课程' : '任务'}优先</span>
-          </button>
-        </div>
+        <nav className="sw1-quick" aria-label="学习快捷操作">
+          <button onClick={()=>create(true)}><Plus/>新建任务</button>
+          <button onClick={()=>go('record')}><Mic/>录课堂</button>
+          <button onClick={()=>go('labs')}><FlaskConical/>做实验</button>
+        </nav>
+        {task&&<StarStrip e={task.entry}/>}
+        <RecentTasks lib={lib} active={foreground?task?.entry.id:undefined}/>
+        {foreground&&current&&current.dest!=='item/'+task?.entry.id&&<section className="sw1-section"><h2>其他待办</h2>{focus}</section>}
+        {video&&current?.kind!=='video'&&lib.workbook.focus.skip!=='video/'+video.id&&<button className="sw1-row" onClick={()=>go('record/mark-'+video.marks[0].id)}><Mic/><span>本机录像 · 标了 {video.marks.length} 处</span><ChevronRight/></button>}
+        <TermRibbon/>
       </div>
-    </>
-  )
+      <aside className="sw1-side">
+        <section className="sw1-section"><div className="sectionhead"><h2>我的学习</h2><button className="link" onClick={()=>go('activity')}>足迹<ChevronRight/></button></div>
+          <button className="sw1-row" onClick={()=>go('courses')}><BookOpenCheck/><span>课程中心<small>{directory.length} 门公共课 · 选课与续学</small></span><ChevronRight/></button>
+          <button className="sw1-row" onClick={()=>library()}><BookMarked/><span>资料库<small>讲义、笔记、照片和录音</small></span><ChevronRight/></button>
+          <button className="sw1-row" onClick={()=>go('review')}><CalendarCheck2/><span>复习计划{total?' · '+total+' 条个人复习到期':''}<small>到期复习、独立验证与改期</small></span><ChevronRight/></button>
+          {lib.workbook.joins.some(x=>x.active)&&<button className="sw1-row" onClick={()=>go('courses/joined')}><BookOpen/><span>我在学的课程</span><ChevronRight/></button>}
+          {first&&<button className="link" onClick={()=>go('examples')}>用示例体验 · 可单独存档<ArrowUpRight/></button>}
+        </section>
+        <details className="sw1-more" open={!!(lib.quick||lib.quickCourse)||undefined}><summary>更多学习工具</summary>
+          <div className="utilgrid">
+            <button onClick={()=>go('agenda')}><CalendarDays/>学习日程</button>
+            <button onClick={()=>go('paths')}><PathIcon/>学习路线</button>
+            <button onClick={()=>go('portfolio')}><Award/>成长档案</button>
+            <button onClick={()=>go('courses/exams')}><ClipboardCheck/>考前练习</button>
+            <button onClick={()=>go(lib.workbook.sheets.length?'workbook':'history/wrong')}><FilePenLine/>错题本</button>
+            <button onClick={()=>go('tools')}><PanelsTopLeft/>全部工具</button>
+          </div>
+          <QuickNote/>
+          <MyTools/><FirstLinks/>
+          {!first&&current?.kind!=='project'&&<ProjectLink/>}
+          {current?.kind!=='review'&&<CourseReview/>}
+          {current?.kind!=='course'&&<Feature/>}
+          <button className="link" onClick={()=>save(d=>({...d,study:{...d.study,layout:tasks?'subjects':'tasks'}}))}>其他待办 · 切换为{tasks?'课程':'任务'}优先</button>
+        </details>
+      </aside>
+    </div>
+    {making&&<CreateTask close={()=>create(false)}/>}
+  </div>
 }
 
 export function LibraryPage() {

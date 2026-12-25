@@ -12,6 +12,7 @@ with scenario("experiment") as app:
     app.goto()
     app.wait_offline_ready()
     ctx.set_offline(True)
+    hit("用示例体验 · 可单独存档")
     hit("用例题试试")
     hit("从这一步开始")
     field("我试到哪一步").fill("正负两块都当作正的相加。")

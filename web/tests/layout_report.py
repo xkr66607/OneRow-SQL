@@ -48,6 +48,7 @@ def test(browser, layout, sources):
         route.fulfill(status=200 if data else 404, body=data or b"", content_type=mime)
 
     results = []
+    current_actions = []
     for w, h in sizes:
         context = browser.new_context(
             viewport={"width": w, "height": h}, has_touch=True, service_workers="block"
@@ -63,10 +64,13 @@ def test(browser, layout, sources):
         quick = page.get_by_label("随手记下疑问", exact=True)
         expect(quick).to_be_attached()
         if layout == "tasks":
-            page.locator(".viewmode").click()
-            expect(page.locator(".viewmode")).to_contain_text("任务优先")
+            page.locator(".sw1-more > summary").click()
+            button("其他待办 · 切换为任务优先").click()
+            expect(button("其他待办 · 切换为课程优先")).to_be_visible()
             page.reload()
-            expect(page.locator(".viewmode")).to_contain_text("任务优先")
+            page.locator(".sw1-more > summary").click()
+            expect(button("其他待办 · 切换为课程优先")).to_be_visible()
+            page.locator(".sw1-more > summary").click()
         page.evaluate("document.fonts.ready")
         page.evaluate("window.scrollTo({top:0,behavior:'instant'})")
         page.evaluate("""() => new Promise((resolve, reject) => {
@@ -91,17 +95,27 @@ def test(browser, layout, sources):
         start = button("开始这一课")
         row = [
             int(visible(x))
-            for x in (button("找课程学"), button("用我的资料提问"), button("录课堂并标记疑问"),
+            for x in (button("找课程学" if layout == "previous" else "直接找课"),
+                      button("用我的资料提问" if layout == "previous" else "拍题或导入"),
+                      button("录课堂并标记疑问" if layout == "previous" else "录课堂"),
                       button("考前练习"), quick, start)
         ]
         results.append(row)
         if layout != "previous":
+            current_actions.append([int(visible(button(label))) for label in
+                ("直接找课", "拍题或导入", "录课堂", "新建任务", "做实验", "星图")])
+        if layout != "previous":
             assert page.evaluate("document.documentElement.scrollWidth<=innerWidth+1")
         if layout != "previous":
+            page.locator(".sw1-more > summary").click()
+            for target in (button("考前练习"), quick, start):
+                target.scroll_into_view_if_needed()
+                expect(target).to_be_visible()
             start.tap()
             expect(page.get_by_text("相交 · 唯一解", exact=False).first).to_be_visible()
             assert page.url.endswith("#/learn/lin1")
             page.goto(base + "#/today")
+            page.locator(".sw1-more > summary").click()
         quick.fill("线程为什么还要独立的栈？")
         button("保存疑问").tap()
         button("提示一步").tap()
@@ -111,7 +125,10 @@ def test(browser, layout, sources):
         context.close()
     print(layout, json.dumps(results), list(map(sum, zip(*results))), flush=True)
     if layout != "previous":
-        assert all(all(r) for r in results), results
+        # The updated brief puts assessment, free-form notes and full courses on level two.
+        # Report the original six controls above as a separate series, never as equivalent scores.
+        print("current primary controls", json.dumps(current_actions), flush=True)
+        assert all(all(r) for r in current_actions), current_actions
 
 
 with sync_playwright() as pw:
