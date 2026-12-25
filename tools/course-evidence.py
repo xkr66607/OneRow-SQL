@@ -10,7 +10,7 @@ import unicodedata
 BASE = Path(__file__).resolve().parents[1]
 DATA = BASE / 'curriculum'
 DOCS = BASE / 'docs/beta5'
-WEB = 'https://xkr66607.github.io/OneRow-SQL/#/semester/'
+WEB = 'https://xkr66607.github.io/Shiwen-AI/#/semester/'
 
 # Manually transcribed reference counts. Do not infer a syllabus from the
 # number of lessons currently authored. Secondary books have no such claim.

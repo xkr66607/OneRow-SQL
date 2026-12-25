@@ -1,6 +1,6 @@
 # 大学英语 · 逐节对照
 
-[开始学习](https://xkr66607.github.io/OneRow-SQL/#/semester/english) · [课程清单](../curriculum.md) · [范围与复算记录](../english.md) · [全部原始字段](../../../curriculum/english.json)
+[开始学习](https://xkr66607.github.io/Shiwen-AI/#/semester/english) · [课程清单](../curriculum.md) · [范围与复算记录](../english.md) · [全部原始字段](../../../curriculum/english.json)
 
 sandau-i-20261222-r3 · 课程 9/9 环节。杉达大学英语综合英语第一学期，A 班 7/7，B 班 6/6，另含导论和复习。共 9 组、23 节、57 项课内任务。20 节有考核直接定位，另 3 节可练但未单列考核。本人教学班待导入通知或大纲后另核。
 
@@ -12,29 +12,29 @@ sandau-i-20261222-r3 · 课程 9/9 环节。杉达大学英语综合英语第一
 
 | 节及入口 | 范围 | 依据编号 | 核心问题与内容行 | 课内选 / 评 | 卷题 |
 | --- | --- | --- | --- | ---: | --- |
-| [0.1 听、记、复述与自查](https://xkr66607.github.io/OneRow-SQL/#/semester/english~0.1) | 常规 | schedule（章） | [一听见第一个时间就确定答案，会漏掉什么？](../../../curriculum/english.json#L79) | 1 / 2 | 未单列 |
-| [1.1 听辨人数与社团报名](https://xkr66607.github.io/OneRow-SQL/#/semester/english~1.1) | 常规 | schedule（章） | [fifteen 和 fifty 都听见了，哪个才是剩余名额？](../../../curriculum/english.json#L132) | 1 / 2 | 1.1、2.2、2.7 |
-| [1.2 略读、构词和漏掉的线索](https://xkr66607.github.io/OneRow-SQL/#/semester/english~1.2) | 常规 | schedule（章） | [Many errors went unnoticed. 谁漏看了错误？](../../../curriculum/english.json#L179) | 1 / 1 | 1.3、2.5 |
-| [1.3 写清主题句与支持例子](https://xkr66607.github.io/OneRow-SQL/#/semester/english~1.3) | 常规 | schedule（章） | [同一段里列出食堂、闹钟和图书馆，读者能猜到主题吗？](../../../curriculum/english.json#L215) | 1 / 2 | 1.8 |
-| [2.1 听辨次序和家庭活动](https://xkr66607.github.io/OneRow-SQL/#/semester/english~2.1) | 常规 | schedule（章） | [the third 和 three 在安排表里有什么差别？](../../../curriculum/english.json#L268) | 1 / 1 | 1.2、1.7 |
-| [2.2 抓主题与让步表达](https://xkr66607.github.io/OneRow-SQL/#/semester/english~2.2) | 常规 | schedule（章） | [Whatever the topic, she listens. 到底是谁在听？](../../../curriculum/english.json#L304) | 1 / 1 | 1.4、2.3 |
-| [2.3 用连接词呈现真正的关系](https://xkr66607.github.io/OneRow-SQL/#/semester/english~2.3) | 常规 | schedule（章） | [想说明家庭群聊天既方便又会误解，应该选 therefore 吗？](../../../curriculum/english.json#L340) | 1 / 2 | 1.6、4.8 |
-| [3.1 听清百分比和比较对象](https://xkr66607.github.io/OneRow-SQL/#/semester/english~3.1) | 常规 | schedule（章） | [听到 twenty percent 后，还需记哪一个名词？](../../../curriculum/english.json#L394) | 1 / 2 | 2.1 |
-| [3.2 找出关键细节与起始时刻](https://xkr66607.github.io/OneRow-SQL/#/semester/english~3.2) | 常规 | schedule（章） | [She did not sing until the lights went out. 她到底唱了没有？](../../../curriculum/english.json#L441) | 1 / 1 | 1.5、2.4、4.6 |
-| [3.3 用细节写人物特长](https://xkr66607.github.io/OneRow-SQL/#/semester/english~3.3) | 常规 | schedule（章） | [“He is talented”能让读者看出特殊之处吗？](../../../curriculum/english.json#L477) | 1 / 2 | 2.6、2.8 |
-| [4.1 分数听辨与继续教育](https://xkr66607.github.io/OneRow-SQL/#/semester/english~4.1) | 常规 | schedule（章） | [one third 和 one in three 都是什么意思？](../../../curriculum/english.json#L531) | 1 / 1 | 3.1 |
-| [4.2 猜词、否定倒装和过去反事实](https://xkr66607.github.io/OneRow-SQL/#/semester/english~4.2) | 常规 | schedule（章） | [If she had stayed at home, she would have missed the class. 她真的缺课了吗？](../../../curriculum/english.json#L567) | 1 / 1 | 3.3、3.6 |
-| [4.3 人物外貌怎样进入叙事](https://xkr66607.github.io/OneRow-SQL/#/semester/english~4.3) | 常规 | schedule（章） | [人物描写写到哪一步容易变成刻板判断？](../../../curriculum/english.json#L603) | 1 / 2 | 3.8 |
-| [5.1 听小数与描述进步](https://xkr66607.github.io/OneRow-SQL/#/semester/english~5.1) | 常规 | schedule（章） | [two point zero five 和 two point five 差在哪里？](../../../curriculum/english.json#L656) | 1 / 1 | 4.1 |
-| [5.2 意群、感叹与表语从句](https://xkr66607.github.io/OneRow-SQL/#/semester/english~5.2) | 常规 | schedule（章） | [“The challenge is that ...” 后面为什么还要一个完整句子？](../../../curriculum/english.json#L692) | 1 / 1 | 3.7、4.3 |
-| [5.3 写一封可执行的协商邮件](https://xkr66607.github.io/OneRow-SQL/#/semester/english~5.3) | 常规 | schedule（章） | [只写 I disagree，收件人下一步能做什么？](../../../curriculum/english.json#L728) | 1 / 2 | 3.9 |
-| [6.1 约定钟点与家庭沟通](https://xkr66607.github.io/OneRow-SQL/#/semester/english~6.1) | 常规 | schedule（章） | [a quarter to seven 和 a quarter past seven 相差多少分钟？](../../../curriculum/english.json#L782) | 1 / 1 | 3.2、4.2 |
-| [6.2 用段落功能辨别论点](https://xkr66607.github.io/OneRow-SQL/#/semester/english~6.2) | 常规 | schedule（章） | [“Not more useful than”是在说更有用吗？](../../../curriculum/english.json#L818) | 1 / 1 | 4.4、4.7 |
-| [6.3 概述时保留谁的观点](https://xkr66607.github.io/OneRow-SQL/#/semester/english~6.3) | 常规 | schedule（章） | [概述比原话短就合格了吗？](../../../curriculum/english.json#L854) | 1 / 2 | 3.4、4.9 |
-| [7.1 交叉核对数字、主张和语气](https://xkr66607.github.io/OneRow-SQL/#/semester/english~7.1) | 常规 | schedule（章） | [读懂原文却误传了通知，应该重练哪一步？](../../../curriculum/english.json#L906) | 1 / 1 | 未单列 |
-| [7.2 区分本人所见、转述与动机](https://xkr66607.github.io/OneRow-SQL/#/semester/english~7.2) | 常规 | schedule（章） | [小组里有人被排除在讨论之外。只看了一张截图，能说谁是故意的吗？](../../../curriculum/english.json#L942) | 1 / 1 | 3.5 |
-| [7.3 把替人指责改成给当事人的支持](https://xkr66607.github.io/OneRow-SQL/#/semester/english~7.3) | 常规 | schedule（章） | [听到同学说自己被笑话，怎样写一句既能帮忙又不替他决定的英语？](../../../curriculum/english.json#L979) | 1 / 2 | 4.5 |
-| [8.1 从录音、通知和回信中找出一处矛盾](https://xkr66607.github.io/OneRow-SQL/#/semester/english~8.1) | 常规 | schedule（章） | [公告、录音和同伴的回信给出三个时间，应该把哪个写进最终通知？](../../../curriculum/english.json#L1034) | 1 / 2 | 未单列 |
+| [0.1 听、记、复述与自查](https://xkr66607.github.io/Shiwen-AI/#/semester/english~0.1) | 常规 | schedule（章） | [一听见第一个时间就确定答案，会漏掉什么？](../../../curriculum/english.json#L79) | 1 / 2 | 未单列 |
+| [1.1 听辨人数与社团报名](https://xkr66607.github.io/Shiwen-AI/#/semester/english~1.1) | 常规 | schedule（章） | [fifteen 和 fifty 都听见了，哪个才是剩余名额？](../../../curriculum/english.json#L132) | 1 / 2 | 1.1、2.2、2.7 |
+| [1.2 略读、构词和漏掉的线索](https://xkr66607.github.io/Shiwen-AI/#/semester/english~1.2) | 常规 | schedule（章） | [Many errors went unnoticed. 谁漏看了错误？](../../../curriculum/english.json#L179) | 1 / 1 | 1.3、2.5 |
+| [1.3 写清主题句与支持例子](https://xkr66607.github.io/Shiwen-AI/#/semester/english~1.3) | 常规 | schedule（章） | [同一段里列出食堂、闹钟和图书馆，读者能猜到主题吗？](../../../curriculum/english.json#L215) | 1 / 2 | 1.8 |
+| [2.1 听辨次序和家庭活动](https://xkr66607.github.io/Shiwen-AI/#/semester/english~2.1) | 常规 | schedule（章） | [the third 和 three 在安排表里有什么差别？](../../../curriculum/english.json#L268) | 1 / 1 | 1.2、1.7 |
+| [2.2 抓主题与让步表达](https://xkr66607.github.io/Shiwen-AI/#/semester/english~2.2) | 常规 | schedule（章） | [Whatever the topic, she listens. 到底是谁在听？](../../../curriculum/english.json#L304) | 1 / 1 | 1.4、2.3 |
+| [2.3 用连接词呈现真正的关系](https://xkr66607.github.io/Shiwen-AI/#/semester/english~2.3) | 常规 | schedule（章） | [想说明家庭群聊天既方便又会误解，应该选 therefore 吗？](../../../curriculum/english.json#L340) | 1 / 2 | 1.6、4.8 |
+| [3.1 听清百分比和比较对象](https://xkr66607.github.io/Shiwen-AI/#/semester/english~3.1) | 常规 | schedule（章） | [听到 twenty percent 后，还需记哪一个名词？](../../../curriculum/english.json#L394) | 1 / 2 | 2.1 |
+| [3.2 找出关键细节与起始时刻](https://xkr66607.github.io/Shiwen-AI/#/semester/english~3.2) | 常规 | schedule（章） | [She did not sing until the lights went out. 她到底唱了没有？](../../../curriculum/english.json#L441) | 1 / 1 | 1.5、2.4、4.6 |
+| [3.3 用细节写人物特长](https://xkr66607.github.io/Shiwen-AI/#/semester/english~3.3) | 常规 | schedule（章） | [“He is talented”能让读者看出特殊之处吗？](../../../curriculum/english.json#L477) | 1 / 2 | 2.6、2.8 |
+| [4.1 分数听辨与继续教育](https://xkr66607.github.io/Shiwen-AI/#/semester/english~4.1) | 常规 | schedule（章） | [one third 和 one in three 都是什么意思？](../../../curriculum/english.json#L531) | 1 / 1 | 3.1 |
+| [4.2 猜词、否定倒装和过去反事实](https://xkr66607.github.io/Shiwen-AI/#/semester/english~4.2) | 常规 | schedule（章） | [If she had stayed at home, she would have missed the class. 她真的缺课了吗？](../../../curriculum/english.json#L567) | 1 / 1 | 3.3、3.6 |
+| [4.3 人物外貌怎样进入叙事](https://xkr66607.github.io/Shiwen-AI/#/semester/english~4.3) | 常规 | schedule（章） | [人物描写写到哪一步容易变成刻板判断？](../../../curriculum/english.json#L603) | 1 / 2 | 3.8 |
+| [5.1 听小数与描述进步](https://xkr66607.github.io/Shiwen-AI/#/semester/english~5.1) | 常规 | schedule（章） | [two point zero five 和 two point five 差在哪里？](../../../curriculum/english.json#L656) | 1 / 1 | 4.1 |
+| [5.2 意群、感叹与表语从句](https://xkr66607.github.io/Shiwen-AI/#/semester/english~5.2) | 常规 | schedule（章） | [“The challenge is that ...” 后面为什么还要一个完整句子？](../../../curriculum/english.json#L692) | 1 / 1 | 3.7、4.3 |
+| [5.3 写一封可执行的协商邮件](https://xkr66607.github.io/Shiwen-AI/#/semester/english~5.3) | 常规 | schedule（章） | [只写 I disagree，收件人下一步能做什么？](../../../curriculum/english.json#L728) | 1 / 2 | 3.9 |
+| [6.1 约定钟点与家庭沟通](https://xkr66607.github.io/Shiwen-AI/#/semester/english~6.1) | 常规 | schedule（章） | [a quarter to seven 和 a quarter past seven 相差多少分钟？](../../../curriculum/english.json#L782) | 1 / 1 | 3.2、4.2 |
+| [6.2 用段落功能辨别论点](https://xkr66607.github.io/Shiwen-AI/#/semester/english~6.2) | 常规 | schedule（章） | [“Not more useful than”是在说更有用吗？](../../../curriculum/english.json#L818) | 1 / 1 | 4.4、4.7 |
+| [6.3 概述时保留谁的观点](https://xkr66607.github.io/Shiwen-AI/#/semester/english~6.3) | 常规 | schedule（章） | [概述比原话短就合格了吗？](../../../curriculum/english.json#L854) | 1 / 2 | 3.4、4.9 |
+| [7.1 交叉核对数字、主张和语气](https://xkr66607.github.io/Shiwen-AI/#/semester/english~7.1) | 常规 | schedule（章） | [读懂原文却误传了通知，应该重练哪一步？](../../../curriculum/english.json#L906) | 1 / 1 | 未单列 |
+| [7.2 区分本人所见、转述与动机](https://xkr66607.github.io/Shiwen-AI/#/semester/english~7.2) | 常规 | schedule（章） | [小组里有人被排除在讨论之外。只看了一张截图，能说谁是故意的吗？](../../../curriculum/english.json#L942) | 1 / 1 | 3.5 |
+| [7.3 把替人指责改成给当事人的支持](https://xkr66607.github.io/Shiwen-AI/#/semester/english~7.3) | 常规 | schedule（章） | [听到同学说自己被笑话，怎样写一句既能帮忙又不替他决定的英语？](../../../curriculum/english.json#L979) | 1 / 2 | 4.5 |
+| [8.1 从录音、通知和回信中找出一处矛盾](https://xkr66607.github.io/Shiwen-AI/#/semester/english~8.1) | 常规 | schedule（章） | [公告、录音和同伴的回信给出三个时间，应该把哪个写进最终通知？](../../../curriculum/english.json#L1034) | 1 / 2 | 未单列 |
 
 ## 独立考核
 

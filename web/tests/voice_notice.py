@@ -42,7 +42,7 @@ with tempfile.TemporaryDirectory(prefix="test-speech-", dir=fixtures) as work:
         )
         ctx.set_offline(True)
         ctx.grant_permissions(
-            ["microphone"], origin=app.base.rstrip("/").split("/OneRow-SQL")[0]
+            ["microphone"], origin=app.base.rstrip("/").split("/Shiwen-AI")[0]
         )
         slot = p.locator(".day-slot")
 

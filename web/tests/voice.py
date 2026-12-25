@@ -44,7 +44,7 @@ with tempfile.TemporaryDirectory(prefix="test-speech-", dir=fixtures) as work:
         )
         ctx.set_offline(True)
         ctx.grant_permissions(
-            ["microphone"], origin=app.base.rstrip("/").split("/OneRow-SQL")[0]
+            ["microphone"], origin=app.base.rstrip("/").split("/Shiwen-AI")[0]
         )
         goto("record")
         p.get_by_label("我已取得本次录音许可").check()

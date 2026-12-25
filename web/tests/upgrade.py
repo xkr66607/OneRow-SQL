@@ -47,7 +47,7 @@ else:
     assert prior["sw.js"] != current["sw.js"]
 
 active = prior
-base = "/OneRow-SQL/"
+base = "/Shiwen-AI/"
 requests = []
 types = {
     ".js": "text/javascript",

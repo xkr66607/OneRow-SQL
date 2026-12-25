@@ -1,10 +1,10 @@
 # 拾问 Beta 5.1 · 12 月 23 日复验
 
-[网页版](https://xkr66607.github.io/OneRow-SQL/)　·　[安卓和静态包](https://github.com/xkr66607/OneRow-SQL/releases/tag/shiwen-v1.0.0-beta.5.1)　·　[第六次反馈](https://github.com/xkr66607/OneRow-SQL/pull/6)
+[网页版](https://xkr66607.github.io/Shiwen-AI/)　·　[安卓和静态包](https://github.com/xkr66607/Shiwen-AI/releases/tag/shiwen-v1.0.0-beta.5.1)　·　[第六次反馈](https://github.com/xkr66607/Shiwen-AI/pull/6)
 
-**先试这一条**　打开[高数 12.3](https://xkr66607.github.io/OneRow-SQL/#/semester/calculus~12.3)，做分步推演。第二步故意选“两端都收敛”，往下做完，再把分母为 n² 的换题答对。最后一页应该既肯定这次答对，又告诉你端点那一步还要练。点同节待巩固提示，先不读解析，重答第二步。选“左收敛，右发散”后，查看复习安排和原来的两张答卷。新旧作答应当都在。
+**先试这一条**　打开[高数 12.3](https://xkr66607.github.io/Shiwen-AI/#/semester/calculus~12.3)，做分步推演。第二步故意选“两端都收敛”，往下做完，再把分母为 n² 的换题答对。最后一页应该既肯定这次答对，又告诉你端点那一步还要练。点同节待巩固提示，先不读解析，重答第二步。选“左收敛，右发散”后，查看复习安排和原来的两张答卷。新旧作答应当都在。
 
-这轮以 [Beta 5 源码](https://github.com/xkr66607/OneRow-SQL/tree/e43e58cb527697787c78259b3b3b2c1e4e57a665)为对照。**可以分项复查，整体验收仍未完成。** 本次网页、安卓与配套服务版本均为 `1.0.0-beta.5.1`，安卓版本号为 108。公开站和 Android 访客可以直接学课和练习。生成式辅导需要[本机网关](../model-service.md)或[团队账号服务](account.md)，公开站不提供共享密钥或付费额度。首次就断网且未缓存的浏览器无法打开。移动端新用户请先安装 APK。
+这轮以 [Beta 5 源码](https://github.com/xkr66607/Shiwen-AI/tree/e43e58cb527697787c78259b3b3b2c1e4e57a665)为对照。**可以分项复查，整体验收仍未完成。** 本次网页、安卓与配套服务版本均为 `1.0.0-beta.5.1`，安卓版本号为 108。公开站和 Android 访客可以直接学课和练习。生成式辅导需要[本机网关](../model-service.md)或[团队账号服务](account.md)，公开站不提供共享密钥或付费额度。首次就断网且未缓存的浏览器无法打开。移动端新用户请先安装 APK。
 
 <p>
   <img src="../screens/beta51-reading.png" width="31%" alt="先答题，再逐题说明是否参考本节讲义">
@@ -32,7 +32,7 @@
 
 ## 课程复算和换材料
 
-从旧提交独立读取 30 门源文件，逐门核对[课程复审表](https://github.com/xkr66607/OneRow-SQL/blob/e30f1586e148c7c5612effbf95c2eb42854eb9a4/docs/beta5-course-audit.md)的 9 项数值，全数相符。两版均为 279 个章节组、1,113 节、124 份考核、650 个卷面任务。按主节号能反查到考题的有 604 节，余下 509 节不能据此认定已被卷题直接考核。详见[逐节清单](curriculum.md)。
+从旧提交独立读取 30 门源文件，逐门核对[课程复审表](https://github.com/xkr66607/Shiwen-AI/blob/e30f1586e148c7c5612effbf95c2eb42854eb9a4/docs/beta5-course-audit.md)的 9 项数值，全数相符。两版均为 279 个章节组、1,113 节、124 份考核、650 个卷面任务。按主节号能反查到考题的有 604 节，余下 509 节不能据此认定已被卷题直接考核。详见[逐节清单](curriculum.md)。
 
 | 复算范围 | Beta 5 | Beta 5.1 |
 | --- | ---: | ---: |
@@ -133,13 +133,13 @@
 | Beta 5.1 第二轮 | 122 | 2 | 12 | 录像改字后确认、恢复换元核对 |
 | Beta 5.1 第三轮 | 122 | 2 | 12 | 相邻试算、删除后重选档案 |
 
-三次 Beta 5.1 使用同一增量调试应用，后两次更新了测试程序。独立重建使用另一台空白模拟器，结果在[发布记录](https://github.com/xkr66607/OneRow-SQL/releases/tag/shiwen-v1.0.0-beta.5.1)及附件 JSON 的 `android.batches.accept23Source` 中单列。各批次按真实结果保留，专项通过不回填原批次。12 条有外部前置条件的用例不算作通过。是否另外跑过、在哪个版本跑过，可查 `android.conditional` 和 `android.integration`。
+三次 Beta 5.1 使用同一增量调试应用，后两次更新了测试程序。独立重建使用另一台空白模拟器，结果在[发布记录](https://github.com/xkr66607/Shiwen-AI/releases/tag/shiwen-v1.0.0-beta.5.1)及附件 JSON 的 `android.batches.accept23Source` 中单列。各批次按真实结果保留，专项通过不回填原批次。12 条有外部前置条件的用例不算作通过。是否另外跑过、在哪个版本跑过，可查 `android.conditional` 和 `android.integration`。
 
 应用静态检查在原工作目录执行。Debug 和 Release 均为 0 错误，分别有 26、25 条警告。模拟器触控、虚拟相机和受控服务只验证操作过程，不能代替实体手机和真实课堂。
 
 ### 怎样再跑
 
-在仓库根目录完成[网页安装和生产构建](../web.md)，按[原有说明](validation.md)准备 Python 环境、浏览器和模拟器素材。以下只运行网页关键路径。旧版升级另需从 [Beta 5 发布页](https://github.com/xkr66607/OneRow-SQL/releases/tag/shiwen-v1.0.0-beta.5)下载原静态包到本机 `outputs` 目录。升级脚本会在临时环境中建立旧记录，不会读取日常浏览器资料。
+在仓库根目录完成[网页安装和生产构建](../web.md)，按[原有说明](validation.md)准备 Python 环境、浏览器和模拟器素材。以下只运行网页关键路径。旧版升级另需从 [Beta 5 发布页](https://github.com/xkr66607/Shiwen-AI/releases/tag/shiwen-v1.0.0-beta.5)下载原静态包到本机 `outputs` 目录。升级脚本会在临时环境中建立旧记录，不会读取日常浏览器资料。
 
 ```powershell
 node --test tools/test-course-revisions.mjs
@@ -157,7 +157,7 @@ Android 在另一目录关闭 Gradle 构建缓存后执行 `:core:test :app:asse
 
 ### 规则、浏览器与账号服务
 
-[下载按场景列出的 JSON 结果](https://github.com/xkr66607/OneRow-SQL/releases/download/shiwen-v1.0.0-beta.5.1/Shiwen-1.0.0-beta.5.1-checks.json)。此文件只列开发侧检查、批次、版本与校验值，不含资料原件、账号、令牌或设备日志。浏览器用一份生产构建分批运行，按场景与浏览器去重。安卓保留不同轮次的结果，不拼接成一次。
+[下载按场景列出的 JSON 结果](https://github.com/xkr66607/Shiwen-AI/releases/download/shiwen-v1.0.0-beta.5.1/Shiwen-1.0.0-beta.5.1-checks.json)。此文件只列开发侧检查、批次、版本与校验值，不含资料原件、账号、令牌或设备日志。浏览器用一份生产构建分批运行，按场景与浏览器去重。安卓保留不同轮次的结果，不拼接成一次。
 
 | 本轮测试 | 实际结果 | 复核范围 |
 | --- | --- | --- |

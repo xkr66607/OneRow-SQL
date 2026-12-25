@@ -1,6 +1,6 @@
 # 学术写作 · 逐节对照
 
-[开始学习](https://xkr66607.github.io/OneRow-SQL/#/semester/writing) · [课程清单](../curriculum.md) · [范围与复算记录](../writing.md) · [全部原始字段](../../../curriculum/writing.json)
+[开始学习](https://xkr66607.github.io/Shiwen-AI/#/semester/writing) · [课程清单](../curriculum.md) · [范围与复算记录](../writing.md) · [全部原始字段](../../../curriculum/writing.json)
 
 yznu-2024-r2 · 课程 15/15 模块。长江师范学院，3 个模块一组。共 5 组、15 节、36 项课内任务。8 节有考核直接定位，另 7 节可练但未单列考核。本人教学班待导入通知或大纲后另核。
 
@@ -12,21 +12,21 @@ yznu-2024-r2 · 课程 15/15 模块。长江师范学院，3 个模块一组。�
 
 | 节及入口 | 范围 | 依据编号 | 核心问题与内容行 | 课内选 / 评 | 卷题 |
 | --- | --- | --- | --- | ---: | --- |
-| [1.1 学术研究与学术表达](https://xkr66607.github.io/OneRow-SQL/#/semester/writing~1.1) | 常规 | s1（章） | [一篇经验感想怎样改成别人能检查的论证？](../../../curriculum/writing.json#L69) | 1 / 1 | 未单列 |
-| [1.2 研究对象、设计与发现](https://xkr66607.github.io/OneRow-SQL/#/semester/writing~1.2) | 常规 | s1（章） | [写“研究了图书馆”为什么还不足以说明研究问题？](../../../curriculum/writing.json#L104) | 1 / 1 | 1.1 |
-| [1.3 背景和意义](https://xkr66607.github.io/OneRow-SQL/#/semester/writing~1.3) | 常规 | s1（章） | [“填补空白、意义重大”为什么让读者不知道我做了什么？](../../../curriculum/writing.json#L141) | 1 / 2 | 未单列 |
-| [2.1 选择能回答问题的方法](https://xkr66607.github.io/OneRow-SQL/#/semester/writing~2.1) | 常规 | s1（章） | [访谈十个人，能算全校同意率吗？](../../../curriculum/writing.json#L195) | 1 / 1 | 1.4 |
-| [2.2 综述里的述与评](https://xkr66607.github.io/OneRow-SQL/#/semester/writing~2.2) | 常规 | s1（章） | [怎样把一串“甲认为、乙指出”改成一段综述？](../../../curriculum/writing.json#L230) | 1 / 1 | 未单列 |
-| [2.3 搭出让读者复查的框架](https://xkr66607.github.io/OneRow-SQL/#/semester/writing~2.3) | 常规 | s1（章） | [摘要和引言都讲研究，怎样避免重复？](../../../curriculum/writing.json#L267) | 1 / 2 | 2.1 |
-| [3.1 用三个问题读论文](https://xkr66607.github.io/OneRow-SQL/#/semester/writing~3.1) | 常规 | s1（章） | [论文太长，怎样快速抓住最重要的证据？](../../../curriculum/writing.json#L321) | 1 / 1 | 1.2 |
-| [3.2 从选题建立文献清单](https://xkr66607.github.io/OneRow-SQL/#/semester/writing~3.2) | 常规 | s1（章） | [检索结果太多，怎样选出真正相关的材料？](../../../curriculum/writing.json#L356) | 1 / 1 | 未单列 |
-| [3.3 用分歧组织综述段落](https://xkr66607.github.io/OneRow-SQL/#/semester/writing~3.3) | 常规 | s1（章） | [看完材料后第一句话该写什么？](../../../curriculum/writing.json#L393) | 1 / 2 | 1.3 |
-| [4.1 标题、编号和正文样式](https://xkr66607.github.io/OneRow-SQL/#/semester/writing~4.1) | 常规 | s1（章） | [把字调大就已经有了二级标题吗？](../../../curriculum/writing.json#L447) | 1 / 1 | 未单列 |
-| [4.2 注释、脚注与尾注](https://xkr66607.github.io/OneRow-SQL/#/semester/writing~4.2) | 常规 | s1（章） | [读者读完注才能知道百分比的分母，会有什么问题？](../../../curriculum/writing.json#L481) | 1 / 1 | 2.3 |
-| [4.3 从同一题录生成不同格式](https://xkr66607.github.io/OneRow-SQL/#/semester/writing~4.3) | 常规 | s1（章） | [为什么不能把英文参考条目按中文标点直接替换？](../../../curriculum/writing.json#L517) | 1 / 3 | 未单列 |
-| [5.1 为什么引、引到哪里](https://xkr66607.github.io/OneRow-SQL/#/semester/writing~5.1) | 常规 | s1（章） | [换了措辞就可以省掉出处吗？](../../../curriculum/writing.json#L580) | 1 / 1 | 未单列 |
-| [5.2 起草一篇课程论文](https://xkr66607.github.io/OneRow-SQL/#/semester/writing~5.2) | 常规 | s1（章） | [已经有数据表，先写哪里更容易发现漏洞？](../../../curriculum/writing.json#L614) | 1 / 1 | 2.2 |
-| [5.3 利用反馈做第二稿](https://xkr66607.github.io/OneRow-SQL/#/semester/writing~5.3) | 常规 | s1（章） | [已经润色三遍，怎样知道论证变好了？](../../../curriculum/writing.json#L650) | 1 / 2 | 2.4 |
+| [1.1 学术研究与学术表达](https://xkr66607.github.io/Shiwen-AI/#/semester/writing~1.1) | 常规 | s1（章） | [一篇经验感想怎样改成别人能检查的论证？](../../../curriculum/writing.json#L69) | 1 / 1 | 未单列 |
+| [1.2 研究对象、设计与发现](https://xkr66607.github.io/Shiwen-AI/#/semester/writing~1.2) | 常规 | s1（章） | [写“研究了图书馆”为什么还不足以说明研究问题？](../../../curriculum/writing.json#L104) | 1 / 1 | 1.1 |
+| [1.3 背景和意义](https://xkr66607.github.io/Shiwen-AI/#/semester/writing~1.3) | 常规 | s1（章） | [“填补空白、意义重大”为什么让读者不知道我做了什么？](../../../curriculum/writing.json#L141) | 1 / 2 | 未单列 |
+| [2.1 选择能回答问题的方法](https://xkr66607.github.io/Shiwen-AI/#/semester/writing~2.1) | 常规 | s1（章） | [访谈十个人，能算全校同意率吗？](../../../curriculum/writing.json#L195) | 1 / 1 | 1.4 |
+| [2.2 综述里的述与评](https://xkr66607.github.io/Shiwen-AI/#/semester/writing~2.2) | 常规 | s1（章） | [怎样把一串“甲认为、乙指出”改成一段综述？](../../../curriculum/writing.json#L230) | 1 / 1 | 未单列 |
+| [2.3 搭出让读者复查的框架](https://xkr66607.github.io/Shiwen-AI/#/semester/writing~2.3) | 常规 | s1（章） | [摘要和引言都讲研究，怎样避免重复？](../../../curriculum/writing.json#L267) | 1 / 2 | 2.1 |
+| [3.1 用三个问题读论文](https://xkr66607.github.io/Shiwen-AI/#/semester/writing~3.1) | 常规 | s1（章） | [论文太长，怎样快速抓住最重要的证据？](../../../curriculum/writing.json#L321) | 1 / 1 | 1.2 |
+| [3.2 从选题建立文献清单](https://xkr66607.github.io/Shiwen-AI/#/semester/writing~3.2) | 常规 | s1（章） | [检索结果太多，怎样选出真正相关的材料？](../../../curriculum/writing.json#L356) | 1 / 1 | 未单列 |
+| [3.3 用分歧组织综述段落](https://xkr66607.github.io/Shiwen-AI/#/semester/writing~3.3) | 常规 | s1（章） | [看完材料后第一句话该写什么？](../../../curriculum/writing.json#L393) | 1 / 2 | 1.3 |
+| [4.1 标题、编号和正文样式](https://xkr66607.github.io/Shiwen-AI/#/semester/writing~4.1) | 常规 | s1（章） | [把字调大就已经有了二级标题吗？](../../../curriculum/writing.json#L447) | 1 / 1 | 未单列 |
+| [4.2 注释、脚注与尾注](https://xkr66607.github.io/Shiwen-AI/#/semester/writing~4.2) | 常规 | s1（章） | [读者读完注才能知道百分比的分母，会有什么问题？](../../../curriculum/writing.json#L481) | 1 / 1 | 2.3 |
+| [4.3 从同一题录生成不同格式](https://xkr66607.github.io/Shiwen-AI/#/semester/writing~4.3) | 常规 | s1（章） | [为什么不能把英文参考条目按中文标点直接替换？](../../../curriculum/writing.json#L517) | 1 / 3 | 未单列 |
+| [5.1 为什么引、引到哪里](https://xkr66607.github.io/Shiwen-AI/#/semester/writing~5.1) | 常规 | s1（章） | [换了措辞就可以省掉出处吗？](../../../curriculum/writing.json#L580) | 1 / 1 | 未单列 |
+| [5.2 起草一篇课程论文](https://xkr66607.github.io/Shiwen-AI/#/semester/writing~5.2) | 常规 | s1（章） | [已经有数据表，先写哪里更容易发现漏洞？](../../../curriculum/writing.json#L614) | 1 / 1 | 2.2 |
+| [5.3 利用反馈做第二稿](https://xkr66607.github.io/Shiwen-AI/#/semester/writing~5.3) | 常规 | s1（章） | [已经润色三遍，怎样知道论证变好了？](../../../curriculum/writing.json#L650) | 1 / 2 | 2.4 |
 
 ## 独立考核
 

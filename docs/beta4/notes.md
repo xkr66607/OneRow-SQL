@@ -1,8 +1,8 @@
 # 两台设备改了同一节笔记，怎么接着学
 
-[网页课程](https://xkr66607.github.io/OneRow-SQL/#/course/linear) · [Android 安装包](https://github.com/xkr66607/OneRow-SQL/releases/download/shiwen-v1.0.0-beta.4.1/Shiwen-1.0.0-beta.4.1.apk) · [返回交接书对照](coverage.md) · [验证范围](validation.md)
+[网页课程](https://xkr66607.github.io/Shiwen-AI/#/course/linear) · [Android 安装包](https://github.com/xkr66607/Shiwen-AI/releases/download/shiwen-v1.0.0-beta.4.1/Shiwen-1.0.0-beta.4.1.apk) · [返回交接书对照](coverage.md) · [验证范围](validation.md)
 
-[看双窗口实录](https://github.com/xkr66607/OneRow-SQL/releases/download/shiwen-v1.0.0-beta.4.1/Shiwen-Notes-1.0.0-beta.4.1.mp4)。画面是两个独立网页站点，不涉及后台账号。页面初次加载后断网，脚本传递实际导出的课程文件，只演示笔记核对。答卷与提醒另用下方测试复核。
+[看双窗口实录](https://github.com/xkr66607/Shiwen-AI/releases/download/shiwen-v1.0.0-beta.4.1/Shiwen-Notes-1.0.0-beta.4.1.mp4)。画面是两个独立网页站点，不涉及后台账号。页面初次加载后断网，脚本传递实际导出的课程文件，只演示笔记核对。答卷与提醒另用下方测试复核。
 
 ## 试一次单课接续
 

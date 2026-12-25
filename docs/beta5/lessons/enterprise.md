@@ -1,6 +1,6 @@
 # 创新创业基础 · 逐节对照
 
-[开始学习](https://xkr66607.github.io/OneRow-SQL/#/semester/enterprise) · [课程清单](../curriculum.md) · [范围与复算记录](../enterprise.md) · [全部原始字段](../../../curriculum/enterprise.json)
+[开始学习](https://xkr66607.github.io/Shiwen-AI/#/semester/enterprise) · [课程清单](../curriculum.md) · [范围与复算记录](../enterprise.md) · [全部原始字段](../../../curriculum/enterprise.json)
 
 hpu-1-2026-r1 · 课程 28/28 节。河南理工大学 10 章。共 10 组、28 节、66 项课内任务。20 节有考核直接定位，另 8 节可练但未单列考核。本人教学班待导入通知或大纲后另核。
 
@@ -12,34 +12,34 @@ hpu-1-2026-r1 · 课程 28/28 节。河南理工大学 10 章。共 10 组、28 
 
 | 节及入口 | 范围 | 依据编号 | 核心问题与内容行 | 课内选 / 评 | 卷题 |
 | --- | --- | --- | --- | ---: | --- |
-| [1.1 从新点子到价值交付](https://xkr66607.github.io/OneRow-SQL/#/semester/enterprise~1.1) | 常规 | s1、s2 | [做出一个以前没有的按钮，就能说它有创新价值吗？](../../../curriculum/enterprise.json#L144) | 1 / 1 | 未单列 |
-| [1.2 创新创业教育怎样检验学习](https://xkr66607.github.io/OneRow-SQL/#/semester/enterprise~1.2) | 常规 | s1、s2 | [一次试验失败，能否成为课程成果？](../../../curriculum/enterprise.json#L182) | 1 / 1 | 未单列 |
-| [1.3 从素养培养到可交付动作](https://xkr66607.github.io/OneRow-SQL/#/semester/enterprise~1.3) | 常规 | s1、s2 | [怎样证明“我们执行力强、愿意听反例”？](../../../curriculum/enterprise.json#L222) | 1 / 2 | 未单列 |
-| [2.1 先发散再按约束收敛](https://xkr66607.github.io/OneRow-SQL/#/semester/enterprise~2.1) | 常规 | s1、s2 | [一组人想了十种提醒铃声，算充分发散了吗？](../../../curriculum/enterprise.json#L279) | 1 / 1 | 未单列 |
-| [2.2 用 AI 生成假设并查错](https://xkr66607.github.io/OneRow-SQL/#/semester/enterprise~2.2) | 常规 | s1、s2 | [模型列出五个用户痛点，可以写进调研结果吗？](../../../curriculum/enterprise.json#L317) | 1 / 1 | 1.1 |
-| [2.3 替代、移除与重排](https://xkr66607.github.io/OneRow-SQL/#/semester/enterprise~2.3) | 常规 | s1、s2 | [流程需要七步，怎样发现可以少做的那一步？](../../../curriculum/enterprise.json#L357) | 1 / 1 | 2.4 |
-| [2.4 TRIZ 的矛盾与分离](https://xkr66607.github.io/OneRow-SQL/#/semester/enterprise~2.4) | 常规 | s1、s7 | [要同一块架板既长又短，该直接取平均吗？](../../../curriculum/enterprise.json#L397) | 1 / 2 | 1.4 |
-| [3.1 从最近一次经历识别机会](https://xkr66607.github.io/OneRow-SQL/#/semester/enterprise~3.1) | 常规 | s1、s2 | [“你会不会用我的应用”为什么难发现真正的阻力？](../../../curriculum/enterprise.json#L454) | 1 / 1 | 1.2 |
-| [3.2 评价机会并控制风险](https://xkr66607.github.io/OneRow-SQL/#/semester/enterprise~3.2) | 常规 | s1、s2 | [意向很高，为什么仍可能暂缓开发？](../../../curriculum/enterprise.json#L492) | 1 / 1 | 2.2 |
-| [3.3 比较备选与权重敏感性](https://xkr66607.github.io/OneRow-SQL/#/semester/enterprise~3.3) | 常规 | s1、s2 | [两项方案总分只差一点，还该看什么？](../../../curriculum/enterprise.json#L532) | 1 / 2 | 2.3 |
-| [4.1 角色互补与任务依赖](https://xkr66607.github.io/OneRow-SQL/#/semester/enterprise~4.1) | 常规 | s1、s2 | [团队有四位会编程的人，还缺哪些工作？](../../../curriculum/enterprise.json#L589) | 1 / 1 | 1.5 |
-| [4.2 组队、决策与退出安排](https://xkr66607.github.io/OneRow-SQL/#/semester/enterprise~4.2) | 常规 | s1、s2 | [大家都能修改最终版本，怎样避免答辩前覆盖对方的工作？](../../../curriculum/enterprise.json#L627) | 1 / 2 | 2.5 |
-| [5.1 盘点资源和许可范围](https://xkr66607.github.io/OneRow-SQL/#/semester/enterprise~5.1) | 常规 | s1、s2 | [导师能借设备两小时，是否等于项目随时有设备？](../../../curriculum/enterprise.json#L684) | 1 / 1 | 未单列 |
-| [5.2 资金性质与现金时点](https://xkr66607.github.io/OneRow-SQL/#/semester/enterprise~5.2) | 常规 | s1、s2 | [项目账面预计有结余，为什么周三还是无法下单？](../../../curriculum/enterprise.json#L722) | 1 / 1 | 1.3 |
-| [5.3 如何核对创业扶持政策](https://xkr66607.github.io/OneRow-SQL/#/semester/enterprise~5.3) | 常规 | s1、s4、s6 | [去年学长拿到资助，为什么今年预算不能照填？](../../../curriculum/enterprise.json#L762) | 1 / 2 | 2.1 |
-| [6.1 谁使用、谁支付、谁交付](https://xkr66607.github.io/OneRow-SQL/#/semester/enterprise~6.1) | 常规 | s1、s2 | [学生免费使用的服务，一定没有商业模式吗？](../../../curriculum/enterprise.json#L820) | 1 / 1 | 4.1 |
-| [6.2 用单位边际贡献评价模式](https://xkr66607.github.io/OneRow-SQL/#/semester/enterprise~6.2) | 常规 | s1、s8 | [每卖一件都有收入，为什么销量越大仍可能亏损？](../../../curriculum/enterprise.json#L858) | 1 / 2 | 3.3 |
-| [7.1 STEM 与创客原型](https://xkr66607.github.io/OneRow-SQL/#/semester/enterprise~7.1) | 常规 | s1、s2 | [手工做出模型以后，怎样看它有没有回答工程问题？](../../../curriculum/enterprise.json#L915) | 1 / 1 | 未单列 |
-| [7.2 区分三类国创计划项目](https://xkr66607.github.io/OneRow-SQL/#/semester/enterprise~7.2) | 常规 | s1、s4、s5、s6 | [做商业计划书的模拟团队，与把研究成果投入创业实践的团队相同吗？](../../../curriculum/enterprise.json#L953) | 1 / 1 | 3.1 |
-| [7.3 里程碑、经费与变更](https://xkr66607.github.io/OneRow-SQL/#/semester/enterprise~7.3) | 常规 | s1、s4、s5 | [研究因场地变化无法继续，能否先换题再补手续？](../../../curriculum/enterprise.json#L995) | 1 / 1 | 3.4 |
-| [7.4 从研究成果到可复用方案](https://xkr66607.github.io/OneRow-SQL/#/semester/enterprise~7.4) | 常规 | s1、s2 | [一篇结题报告如何让下一组学生用得上？](../../../curriculum/enterprise.json#L1036) | 1 / 2 | 4.5 |
-| [8.1 创办前的主体与职责核对](https://xkr66607.github.io/OneRow-SQL/#/semester/enterprise~8.1) | 常规 | s1、s9 | [有了项目名称和网页，能否直接写“本公司已经成立”？](../../../curriculum/enterprise.json#L1093) | 1 / 1 | 4.2 |
-| [8.2 初创运营中的漏斗与留存](https://xkr66607.github.io/OneRow-SQL/#/semester/enterprise~8.2) | 常规 | s1、s2 | [一周多了很多注册用户，为什么还要看旧用户是否回来？](../../../curriculum/enterprise.json#L1131) | 1 / 2 | 4.3 |
-| [9.1 计划书里的假设和证据](https://xkr66607.github.io/OneRow-SQL/#/semester/enterprise~9.1) | 常规 | s1、s2 | [怎样让计划书中的每一条预测都能被质疑和修正？](../../../curriculum/enterprise.json#L1188) | 1 / 1 | 未单列 |
-| [9.2 现场演示、追问与答辩](https://xkr66607.github.io/OneRow-SQL/#/semester/enterprise~9.2) | 常规 | s1、s2 | [评委问“这个效果能持续一个月吗”，但只做了一次测试，怎么回答？](../../../curriculum/enterprise.json#L1226) | 1 / 2 | 3.5 |
-| [10.1 中国国际大学生创新大赛与价值验证](https://xkr66607.github.io/OneRow-SQL/#/semester/enterprise~10.1) | 常规 | s1、s10 | [一项换热系统获得金奖，能否仅据获奖消息估算市场份额？](../../../curriculum/enterprise.json#L1283) | 1 / 1 | 未单列 |
-| [10.2 挑战杯调查研究与外推限制](https://xkr66607.github.io/OneRow-SQL/#/semester/enterprise~10.2) | 常规 | s1、s11 | [调研了 35 个示范电站，就能代表全国所有电站吗？](../../../curriculum/enterprise.json#L1321) | 1 / 1 | 3.2 |
-| [10.3 工程实践与创新能力大赛的可复现性](https://xkr66607.github.io/OneRow-SQL/#/semester/enterprise~10.3) | 常规 | s1、s12 | [一辆搬运小车跑通一次，距离可重复交付还有多远？](../../../curriculum/enterprise.json#L1361) | 1 / 2 | 4.4 |
+| [1.1 从新点子到价值交付](https://xkr66607.github.io/Shiwen-AI/#/semester/enterprise~1.1) | 常规 | s1、s2 | [做出一个以前没有的按钮，就能说它有创新价值吗？](../../../curriculum/enterprise.json#L144) | 1 / 1 | 未单列 |
+| [1.2 创新创业教育怎样检验学习](https://xkr66607.github.io/Shiwen-AI/#/semester/enterprise~1.2) | 常规 | s1、s2 | [一次试验失败，能否成为课程成果？](../../../curriculum/enterprise.json#L182) | 1 / 1 | 未单列 |
+| [1.3 从素养培养到可交付动作](https://xkr66607.github.io/Shiwen-AI/#/semester/enterprise~1.3) | 常规 | s1、s2 | [怎样证明“我们执行力强、愿意听反例”？](../../../curriculum/enterprise.json#L222) | 1 / 2 | 未单列 |
+| [2.1 先发散再按约束收敛](https://xkr66607.github.io/Shiwen-AI/#/semester/enterprise~2.1) | 常规 | s1、s2 | [一组人想了十种提醒铃声，算充分发散了吗？](../../../curriculum/enterprise.json#L279) | 1 / 1 | 未单列 |
+| [2.2 用 AI 生成假设并查错](https://xkr66607.github.io/Shiwen-AI/#/semester/enterprise~2.2) | 常规 | s1、s2 | [模型列出五个用户痛点，可以写进调研结果吗？](../../../curriculum/enterprise.json#L317) | 1 / 1 | 1.1 |
+| [2.3 替代、移除与重排](https://xkr66607.github.io/Shiwen-AI/#/semester/enterprise~2.3) | 常规 | s1、s2 | [流程需要七步，怎样发现可以少做的那一步？](../../../curriculum/enterprise.json#L357) | 1 / 1 | 2.4 |
+| [2.4 TRIZ 的矛盾与分离](https://xkr66607.github.io/Shiwen-AI/#/semester/enterprise~2.4) | 常规 | s1、s7 | [要同一块架板既长又短，该直接取平均吗？](../../../curriculum/enterprise.json#L397) | 1 / 2 | 1.4 |
+| [3.1 从最近一次经历识别机会](https://xkr66607.github.io/Shiwen-AI/#/semester/enterprise~3.1) | 常规 | s1、s2 | [“你会不会用我的应用”为什么难发现真正的阻力？](../../../curriculum/enterprise.json#L454) | 1 / 1 | 1.2 |
+| [3.2 评价机会并控制风险](https://xkr66607.github.io/Shiwen-AI/#/semester/enterprise~3.2) | 常规 | s1、s2 | [意向很高，为什么仍可能暂缓开发？](../../../curriculum/enterprise.json#L492) | 1 / 1 | 2.2 |
+| [3.3 比较备选与权重敏感性](https://xkr66607.github.io/Shiwen-AI/#/semester/enterprise~3.3) | 常规 | s1、s2 | [两项方案总分只差一点，还该看什么？](../../../curriculum/enterprise.json#L532) | 1 / 2 | 2.3 |
+| [4.1 角色互补与任务依赖](https://xkr66607.github.io/Shiwen-AI/#/semester/enterprise~4.1) | 常规 | s1、s2 | [团队有四位会编程的人，还缺哪些工作？](../../../curriculum/enterprise.json#L589) | 1 / 1 | 1.5 |
+| [4.2 组队、决策与退出安排](https://xkr66607.github.io/Shiwen-AI/#/semester/enterprise~4.2) | 常规 | s1、s2 | [大家都能修改最终版本，怎样避免答辩前覆盖对方的工作？](../../../curriculum/enterprise.json#L627) | 1 / 2 | 2.5 |
+| [5.1 盘点资源和许可范围](https://xkr66607.github.io/Shiwen-AI/#/semester/enterprise~5.1) | 常规 | s1、s2 | [导师能借设备两小时，是否等于项目随时有设备？](../../../curriculum/enterprise.json#L684) | 1 / 1 | 未单列 |
+| [5.2 资金性质与现金时点](https://xkr66607.github.io/Shiwen-AI/#/semester/enterprise~5.2) | 常规 | s1、s2 | [项目账面预计有结余，为什么周三还是无法下单？](../../../curriculum/enterprise.json#L722) | 1 / 1 | 1.3 |
+| [5.3 如何核对创业扶持政策](https://xkr66607.github.io/Shiwen-AI/#/semester/enterprise~5.3) | 常规 | s1、s4、s6 | [去年学长拿到资助，为什么今年预算不能照填？](../../../curriculum/enterprise.json#L762) | 1 / 2 | 2.1 |
+| [6.1 谁使用、谁支付、谁交付](https://xkr66607.github.io/Shiwen-AI/#/semester/enterprise~6.1) | 常规 | s1、s2 | [学生免费使用的服务，一定没有商业模式吗？](../../../curriculum/enterprise.json#L820) | 1 / 1 | 4.1 |
+| [6.2 用单位边际贡献评价模式](https://xkr66607.github.io/Shiwen-AI/#/semester/enterprise~6.2) | 常规 | s1、s8 | [每卖一件都有收入，为什么销量越大仍可能亏损？](../../../curriculum/enterprise.json#L858) | 1 / 2 | 3.3 |
+| [7.1 STEM 与创客原型](https://xkr66607.github.io/Shiwen-AI/#/semester/enterprise~7.1) | 常规 | s1、s2 | [手工做出模型以后，怎样看它有没有回答工程问题？](../../../curriculum/enterprise.json#L915) | 1 / 1 | 未单列 |
+| [7.2 区分三类国创计划项目](https://xkr66607.github.io/Shiwen-AI/#/semester/enterprise~7.2) | 常规 | s1、s4、s5、s6 | [做商业计划书的模拟团队，与把研究成果投入创业实践的团队相同吗？](../../../curriculum/enterprise.json#L953) | 1 / 1 | 3.1 |
+| [7.3 里程碑、经费与变更](https://xkr66607.github.io/Shiwen-AI/#/semester/enterprise~7.3) | 常规 | s1、s4、s5 | [研究因场地变化无法继续，能否先换题再补手续？](../../../curriculum/enterprise.json#L995) | 1 / 1 | 3.4 |
+| [7.4 从研究成果到可复用方案](https://xkr66607.github.io/Shiwen-AI/#/semester/enterprise~7.4) | 常规 | s1、s2 | [一篇结题报告如何让下一组学生用得上？](../../../curriculum/enterprise.json#L1036) | 1 / 2 | 4.5 |
+| [8.1 创办前的主体与职责核对](https://xkr66607.github.io/Shiwen-AI/#/semester/enterprise~8.1) | 常规 | s1、s9 | [有了项目名称和网页，能否直接写“本公司已经成立”？](../../../curriculum/enterprise.json#L1093) | 1 / 1 | 4.2 |
+| [8.2 初创运营中的漏斗与留存](https://xkr66607.github.io/Shiwen-AI/#/semester/enterprise~8.2) | 常规 | s1、s2 | [一周多了很多注册用户，为什么还要看旧用户是否回来？](../../../curriculum/enterprise.json#L1131) | 1 / 2 | 4.3 |
+| [9.1 计划书里的假设和证据](https://xkr66607.github.io/Shiwen-AI/#/semester/enterprise~9.1) | 常规 | s1、s2 | [怎样让计划书中的每一条预测都能被质疑和修正？](../../../curriculum/enterprise.json#L1188) | 1 / 1 | 未单列 |
+| [9.2 现场演示、追问与答辩](https://xkr66607.github.io/Shiwen-AI/#/semester/enterprise~9.2) | 常规 | s1、s2 | [评委问“这个效果能持续一个月吗”，但只做了一次测试，怎么回答？](../../../curriculum/enterprise.json#L1226) | 1 / 2 | 3.5 |
+| [10.1 中国国际大学生创新大赛与价值验证](https://xkr66607.github.io/Shiwen-AI/#/semester/enterprise~10.1) | 常规 | s1、s10 | [一项换热系统获得金奖，能否仅据获奖消息估算市场份额？](../../../curriculum/enterprise.json#L1283) | 1 / 1 | 未单列 |
+| [10.2 挑战杯调查研究与外推限制](https://xkr66607.github.io/Shiwen-AI/#/semester/enterprise~10.2) | 常规 | s1、s11 | [调研了 35 个示范电站，就能代表全国所有电站吗？](../../../curriculum/enterprise.json#L1321) | 1 / 1 | 3.2 |
+| [10.3 工程实践与创新能力大赛的可复现性](https://xkr66607.github.io/Shiwen-AI/#/semester/enterprise~10.3) | 常规 | s1、s12 | [一辆搬运小车跑通一次，距离可重复交付还有多远？](../../../curriculum/enterprise.json#L1361) | 1 / 2 | 4.4 |
 
 ## 独立考核
 

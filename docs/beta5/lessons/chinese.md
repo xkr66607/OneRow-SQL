@@ -1,6 +1,6 @@
 # 大学语文 · 逐节对照
 
-[开始学习](https://xkr66607.github.io/OneRow-SQL/#/semester/chinese) · [课程清单](../curriculum.md) · [范围与复算记录](../chinese.md) · [全部原始字段](../../../curriculum/chinese.json)
+[开始学习](https://xkr66607.github.io/Shiwen-AI/#/semester/chinese) · [课程清单](../curriculum.md) · [范围与复算记录](../chinese.md) · [全部原始字段](../../../curriculum/chinese.json)
 
 htu-core-2010-r3 · 课程 12/12 必讲单元。河南师大必讲篇目，另选与电影课未收。共 12 组、17 节、48 项课内任务。17 节有考核直接定位，另 0 节可练但未单列考核。本人教学班待导入通知或大纲后另核。
 
@@ -12,23 +12,23 @@ htu-core-2010-r3 · 课程 12/12 必讲单元。河南师大必讲篇目，另�
 
 | 节及入口 | 范围 | 依据编号 | 核心问题与内容行 | 课内选 / 评 | 卷题 |
 | --- | --- | --- | --- | ---: | --- |
-| [1.1 经验怎样长出见解](https://xkr66607.github.io/OneRow-SQL/#/semester/chinese~1.1) | 常规 | s1（章） | [学习回忆写得很有趣，怎样判断作者究竟想说什么？](../../../curriculum/chinese.json#L61) | 1 / 2 | 1.1、2.3 |
-| [2.1 冷静语气怎样写出反讽](https://xkr66607.github.io/OneRow-SQL/#/semester/chinese~2.1) | 常规 | s1（章） | [王小波写一只不肯按安排生活的猪，笑意为什么会落到人身上？](../../../curriculum/chinese.json#L111) | 1 / 2 | 1.2、2.5 |
-| [3.1 从物象到象征要走几步](https://xkr66607.github.io/OneRow-SQL/#/semester/chinese~3.1) | 常规 | s1（章） | [为什么不能仅按花语解释一篇散文里的水仙？](../../../curriculum/chinese.json#L161) | 1 / 2 | 1.4、2.4 |
-| [4.1 自叙为什么保留难堪时刻](https://xkr66607.github.io/OneRow-SQL/#/semester/chinese~4.1) | 常规 | s1（章） | [一个人既讲自己早慧，又写日常小事做不好，是否自相矛盾？](../../../curriculum/chinese.json#L211) | 1 / 2 | 2.1 |
-| [5.1 从担忧到可操作的办法](https://xkr66607.github.io/OneRow-SQL/#/semester/chinese~5.1) | 常规 | s1（章） | [给毕业生的忠告为什么先谈困境？](../../../curriculum/chinese.json#L261) | 1 / 2 | 1.5 |
-| [6.1 沿着河伯的行程读寓言](https://xkr66607.github.io/OneRow-SQL/#/semester/chinese~6.1) | 常规 | s1（章） | [河水确实很大，河伯的判断到底错在哪里？](../../../curriculum/chinese.json#L311) | 1 / 1 | 2.2 |
-| [6.2 文言判断与比较语序](https://xkr66607.github.io/OneRow-SQL/#/semester/chinese~6.2) | 常规 | s1（章） | [“莫己若”里是自己不如别人，还是别人不如自己？](../../../curriculum/chinese.json#L345) | 1 / 2 | 1.3 |
-| [7.1 回忆并不等于顺叙](https://xkr66607.github.io/OneRow-SQL/#/semester/chinese~7.1) | 常规 | s1（章） | [为什么已经讲到死讯，祭文又回到童年和分别？](../../../curriculum/chinese.json#L398) | 1 / 1 | 4.5 |
-| [7.2 疑问、回环与直告](https://xkr66607.github.io/OneRow-SQL/#/semester/chinese~7.2) | 常规 | s1（章） | [连着追问同一件事，会不会只是重复？](../../../curriculum/chinese.json#L432) | 1 / 2 | 3.2 |
-| [8.1 旁人的反应怎样写主角](https://xkr66607.github.io/OneRow-SQL/#/semester/chinese~8.1) | 常规 | s1（章） | [易水送别写众人的神情，为什么还能突出荆轲？](../../../curriculum/chinese.json#L485) | 1 / 1 | 3.3 |
-| [8.2 失败能否替人物下结论](https://xkr66607.github.io/OneRow-SQL/#/semester/chinese~8.2) | 常规 | s1（章） | [荆轲的行动没有达成目标，人物评价就只剩失败吗？](../../../curriculum/chinese.json#L519) | 1 / 2 | 4.2 |
-| [9.1 抢答、谦辞与迟疑](https://xkr66607.github.io/OneRow-SQL/#/semester/chinese~9.1) | 常规 | s1（章） | [子路和冉有都谈治理，叙述为什么先写一个人急于回答？](../../../curriculum/chinese.json#L571) | 1 / 1 | 4.3 |
-| [9.2 一幅暮春图为什么能答志](https://xkr66607.github.io/OneRow-SQL/#/semester/chinese~9.2) | 常规 | s1（章） | [曾皙没有列出治理方案，为什么仍可看作回答了问题？](../../../curriculum/chinese.json#L605) | 1 / 2 | 3.1 |
-| [10.1 物象怎样组织一首长诗](https://xkr66607.github.io/OneRow-SQL/#/semester/chinese~10.1) | 常规 | s1（章） | [只说“借景抒情”，还没有解释月亮做了什么？](../../../curriculum/chinese.json#L658) | 2 / 3 | 3.4 |
-| [11.1 从繁华到离散的速度](https://xkr66607.github.io/OneRow-SQL/#/semester/chinese~11.1) | 常规 | s1（章） | [诗歌为什么能几句跨过多年，又花很多笔墨写一个夜晚？](../../../curriculum/chinese.json#L734) | 1 / 1 | 4.1 |
-| [11.2 真实历史和诗意想象的边界](https://xkr66607.github.io/OneRow-SQL/#/semester/chinese~11.2) | 常规 | s1（章） | [诗里出现仙境寻人，能把它当作历史实录吗？](../../../curriculum/chinese.json#L768) | 1 / 2 | 4.4 |
-| [12.1 反复怎样推动公共诉求](https://xkr66607.github.io/OneRow-SQL/#/semester/chinese~12.1) | 常规 | s1（章） | [同样的句式连续出现，为什么能带听众往前走？](../../../curriculum/chinese.json#L820) | 1 / 2 | 3.5 |
+| [1.1 经验怎样长出见解](https://xkr66607.github.io/Shiwen-AI/#/semester/chinese~1.1) | 常规 | s1（章） | [学习回忆写得很有趣，怎样判断作者究竟想说什么？](../../../curriculum/chinese.json#L61) | 1 / 2 | 1.1、2.3 |
+| [2.1 冷静语气怎样写出反讽](https://xkr66607.github.io/Shiwen-AI/#/semester/chinese~2.1) | 常规 | s1（章） | [王小波写一只不肯按安排生活的猪，笑意为什么会落到人身上？](../../../curriculum/chinese.json#L111) | 1 / 2 | 1.2、2.5 |
+| [3.1 从物象到象征要走几步](https://xkr66607.github.io/Shiwen-AI/#/semester/chinese~3.1) | 常规 | s1（章） | [为什么不能仅按花语解释一篇散文里的水仙？](../../../curriculum/chinese.json#L161) | 1 / 2 | 1.4、2.4 |
+| [4.1 自叙为什么保留难堪时刻](https://xkr66607.github.io/Shiwen-AI/#/semester/chinese~4.1) | 常规 | s1（章） | [一个人既讲自己早慧，又写日常小事做不好，是否自相矛盾？](../../../curriculum/chinese.json#L211) | 1 / 2 | 2.1 |
+| [5.1 从担忧到可操作的办法](https://xkr66607.github.io/Shiwen-AI/#/semester/chinese~5.1) | 常规 | s1（章） | [给毕业生的忠告为什么先谈困境？](../../../curriculum/chinese.json#L261) | 1 / 2 | 1.5 |
+| [6.1 沿着河伯的行程读寓言](https://xkr66607.github.io/Shiwen-AI/#/semester/chinese~6.1) | 常规 | s1（章） | [河水确实很大，河伯的判断到底错在哪里？](../../../curriculum/chinese.json#L311) | 1 / 1 | 2.2 |
+| [6.2 文言判断与比较语序](https://xkr66607.github.io/Shiwen-AI/#/semester/chinese~6.2) | 常规 | s1（章） | [“莫己若”里是自己不如别人，还是别人不如自己？](../../../curriculum/chinese.json#L345) | 1 / 2 | 1.3 |
+| [7.1 回忆并不等于顺叙](https://xkr66607.github.io/Shiwen-AI/#/semester/chinese~7.1) | 常规 | s1（章） | [为什么已经讲到死讯，祭文又回到童年和分别？](../../../curriculum/chinese.json#L398) | 1 / 1 | 4.5 |
+| [7.2 疑问、回环与直告](https://xkr66607.github.io/Shiwen-AI/#/semester/chinese~7.2) | 常规 | s1（章） | [连着追问同一件事，会不会只是重复？](../../../curriculum/chinese.json#L432) | 1 / 2 | 3.2 |
+| [8.1 旁人的反应怎样写主角](https://xkr66607.github.io/Shiwen-AI/#/semester/chinese~8.1) | 常规 | s1（章） | [易水送别写众人的神情，为什么还能突出荆轲？](../../../curriculum/chinese.json#L485) | 1 / 1 | 3.3 |
+| [8.2 失败能否替人物下结论](https://xkr66607.github.io/Shiwen-AI/#/semester/chinese~8.2) | 常规 | s1（章） | [荆轲的行动没有达成目标，人物评价就只剩失败吗？](../../../curriculum/chinese.json#L519) | 1 / 2 | 4.2 |
+| [9.1 抢答、谦辞与迟疑](https://xkr66607.github.io/Shiwen-AI/#/semester/chinese~9.1) | 常规 | s1（章） | [子路和冉有都谈治理，叙述为什么先写一个人急于回答？](../../../curriculum/chinese.json#L571) | 1 / 1 | 4.3 |
+| [9.2 一幅暮春图为什么能答志](https://xkr66607.github.io/Shiwen-AI/#/semester/chinese~9.2) | 常规 | s1（章） | [曾皙没有列出治理方案，为什么仍可看作回答了问题？](../../../curriculum/chinese.json#L605) | 1 / 2 | 3.1 |
+| [10.1 物象怎样组织一首长诗](https://xkr66607.github.io/Shiwen-AI/#/semester/chinese~10.1) | 常规 | s1（章） | [只说“借景抒情”，还没有解释月亮做了什么？](../../../curriculum/chinese.json#L658) | 2 / 3 | 3.4 |
+| [11.1 从繁华到离散的速度](https://xkr66607.github.io/Shiwen-AI/#/semester/chinese~11.1) | 常规 | s1（章） | [诗歌为什么能几句跨过多年，又花很多笔墨写一个夜晚？](../../../curriculum/chinese.json#L734) | 1 / 1 | 4.1 |
+| [11.2 真实历史和诗意想象的边界](https://xkr66607.github.io/Shiwen-AI/#/semester/chinese~11.2) | 常规 | s1（章） | [诗里出现仙境寻人，能把它当作历史实录吗？](../../../curriculum/chinese.json#L768) | 1 / 2 | 4.4 |
+| [12.1 反复怎样推动公共诉求](https://xkr66607.github.io/Shiwen-AI/#/semester/chinese~12.1) | 常规 | s1（章） | [同样的句式连续出现，为什么能带听众往前走？](../../../curriculum/chinese.json#L820) | 1 / 2 | 3.5 |
 
 ## 独立考核
 

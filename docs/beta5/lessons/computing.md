@@ -1,6 +1,6 @@
 # 大学计算机基础 · 逐节对照
 
-[开始学习](https://xkr66607.github.io/OneRow-SQL/#/semester/computing) · [课程清单](../curriculum.md) · [范围与复算记录](../computing.md) · [全部原始字段](../../../curriculum/computing.json)
+[开始学习](https://xkr66607.github.io/Shiwen-AI/#/semester/computing) · [课程清单](../curriculum.md) · [范围与复算记录](../computing.md) · [全部原始字段](../../../curriculum/computing.json)
 
 2026.12.1 · 课程 10/10 编排组。九讲及数据库专题重组，3 项 WPS 实验另组一章。共 10 组、25 节、63 项课内任务。20 节有考核直接定位，另 5 节可练但未单列考核。本人教学班待导入通知或大纲后另核。
 
@@ -12,31 +12,31 @@
 
 | 节及入口 | 范围 | 依据编号 | 核心问题与内容行 | 课内选 / 评 | 卷题 |
 | --- | --- | --- | --- | ---: | --- |
-| [1.1 机械计算、电子计算与存储程序](https://xkr66607.github.io/OneRow-SQL/#/semester/computing~1.1) | 常规 | syllabus（章） | [用齿轮能做加法，为什么人们还强调存储程序？](../../../curriculum/computing.json#L95) | 1 / 1 | 2.1 |
-| [1.2 图灵机、状态与算法边界](https://xkr66607.github.io/OneRow-SQL/#/semester/computing~1.2) | 常规 | syllabus（章） | [看似简单的“找出最后一个打卡者”，为什么还要说明名单何时截止？](../../../curriculum/computing.json#L132) | 1 / 3 | 1.1 |
-| [2.1 二进制、十六进制与位权](https://xkr66607.github.io/OneRow-SQL/#/semester/computing~2.1) | 常规 | syllabus（章） | [为什么地址末两位写成 2F，F 怎么能算数字？](../../../curriculum/computing.json#L198) | 1 / 1 | 2.2 |
-| [2.2 补码的范围与溢出](https://xkr66607.github.io/OneRow-SQL/#/semester/computing~2.2) | 常规 | syllabus（章） | [两个正整数相加，屏幕为什么会显示成负数？](../../../curriculum/computing.json#L236) | 1 / 1 | 1.2 |
-| [2.3 文本编码、字节与换行](https://xkr66607.github.io/OneRow-SQL/#/semester/computing~2.3) | 常规 | syllabus（章） | [三个汉字加两个数字为什么超过了“八字节”限制？](../../../curriculum/computing.json#L273) | 1 / 1 | 1.3 |
-| [2.4 小数、浮点与舍入](https://xkr66607.github.io/OneRow-SQL/#/semester/computing~2.4) | 常规 | syllabus（章） | [同样是十进制一位小数，为什么 0.5 容易精确表示，0.1 却不行？](../../../curriculum/computing.json#L311) | 1 / 2 | 2.3 |
-| [3.1 处理器、内存与存储层次](https://xkr66607.github.io/OneRow-SQL/#/semester/computing~3.1) | 常规 | syllabus（章） | [磁盘还空着一百多 GB，为什么同时开很多程序仍会卡？](../../../curriculum/computing.json#L366) | 1 / 1 | 未单列 |
-| [3.2 接口、外设与吞吐量](https://xkr66607.github.io/OneRow-SQL/#/semester/computing~3.2) | 常规 | syllabus（章） | [一台读卡器标注 480 Mb/s，复制 600 MB 视频只用一秒吗？](../../../curriculum/computing.json#L404) | 1 / 2 | 1.4 |
-| [4.1 系统软件与应用分工](https://xkr66607.github.io/OneRow-SQL/#/semester/computing~4.1) | 常规 | syllabus（章） | [打印按钮就在编辑器里，为什么还会提示驱动或队列问题？](../../../curriculum/computing.json#L459) | 1 / 1 | 未单列 |
-| [4.2 源程序、翻译与运行环境](https://xkr66607.github.io/OneRow-SQL/#/semester/computing~4.2) | 常规 | syllabus（章） | [电脑上运行正常的一段程序，为什么复制到手机就不一定能跑？](../../../curriculum/computing.json#L497) | 1 / 1 | 2.4 |
-| [4.3 移动应用的文件边界](https://xkr66607.github.io/OneRow-SQL/#/semester/computing~4.3) | 常规 | syllabus（章） | [手机上看见刚拍的照片，为什么学习应用里仍提示“无法读取”？](../../../curriculum/computing.json#L535) | 1 / 2 | 未单列 |
-| [5.1 路径、扩展名与文件组织](https://xkr66607.github.io/OneRow-SQL/#/semester/computing~5.1) | 常规 | syllabus（章） | [桌面两个同名图标，为什么改了一个另一个没跟着变？](../../../curriculum/computing.json#L591) | 1 / 1 | 1.5 |
-| [5.2 窗口、任务与系统设置](https://xkr66607.github.io/OneRow-SQL/#/semester/computing~5.2) | 常规 | syllabus（章） | [关闭一个窗口，为什么任务管理器里还看得到程序？](../../../curriculum/computing.json#L629) | 1 / 2 | 2.5 |
-| [6.1 拓扑、交换与路由](https://xkr66607.github.io/OneRow-SQL/#/semester/computing~6.1) | 常规 | syllabus（章） | [教室内多台电脑围着一台交换机连接，任意一根线断开会全班掉线吗？](../../../curriculum/computing.json#L685) | 1 / 1 | 3.1 |
-| [6.2 协议层次、带宽和延迟](https://xkr66607.github.io/OneRow-SQL/#/semester/computing~6.2) | 常规 | syllabus（章） | [网速变成原来的十倍，打开很多小页面怎么仍然慢？](../../../curriculum/computing.json#L723) | 1 / 2 | 4.2 |
-| [7.1 IP 地址、域名解析与基本服务](https://xkr66607.github.io/OneRow-SQL/#/semester/computing~7.1) | 常规 | syllabus（章） | [明明连着同一个网站，为什么有时会得到不同的 IP 地址？](../../../curriculum/computing.json#L779) | 1 / 1 | 未单列 |
-| [7.2 可疑消息、恶意软件与恢复](https://xkr66607.github.io/OneRow-SQL/#/semester/computing~7.2) | 常规 | syllabus（章） | [群里有人发“更新后才能查看成绩”的附件，怎样判断下一步？](../../../curriculum/computing.json#L817) | 1 / 2 | 4.3 |
-| [8.1 像素、色深与图像压缩](https://xkr66607.github.io/OneRow-SQL/#/semester/computing~8.1) | 常规 | syllabus（章） | [两张图片都显示为 800×600，为什么文件大小差很多？](../../../curriculum/computing.json#L873) | 1 / 1 | 3.2 |
-| [8.2 音频采样与视频码率](https://xkr66607.github.io/OneRow-SQL/#/semester/computing~8.2) | 常规 | syllabus（章） | [只录一分钟声音，为什么立体声原始文件比单声道大一倍？](../../../curriculum/computing.json#L911) | 1 / 3 | 4.1 |
-| [9.1 实体、属性与多对多关系](https://xkr66607.github.io/OneRow-SQL/#/semester/computing~9.1) | 常规 | syllabus（章） | [同一门课有多位学生，一个学生又可选多门课，为什么要用第三张表？](../../../curriculum/computing.json#L976) | 1 / 1 | 3.3 |
-| [9.2 主键、外键与完整性](https://xkr66607.github.io/OneRow-SQL/#/semester/computing~9.2) | 常规 | syllabus（章） | [删掉一门课以后，选课表里剩下的编号还能指向哪里？](../../../curriculum/computing.json#L1014) | 1 / 1 | 未单列 |
-| [9.3 筛选、连接与汇总](https://xkr66607.github.io/OneRow-SQL/#/semester/computing~9.3) | 常规 | syllabus（章） | [三名同学的成绩表统计只得到两份成绩，另一人是零分吗？](../../../curriculum/computing.json#L1051) | 1 / 2 | 4.4 |
-| [10.1 文字样式、分页与目录](https://xkr66607.github.io/OneRow-SQL/#/semester/computing~10.1) | 常规 | syllabus（章） | [报告从五页改成七页，能不用一条一条地重打目录页码吗？](../../../curriculum/computing.json#L1107) | 1 / 1 | 4.5 |
-| [10.2 表格、相对引用与图表](https://xkr66607.github.io/OneRow-SQL/#/semester/computing~10.2) | 常规 | syllabus（章） | [向下填充同一条公式，为什么有些单元格地址应该跟着变，有些不能变？](../../../curriculum/computing.json#L1144) | 1 / 2 | 3.4 |
-| [10.3 演示结构、图表与放映](https://xkr66607.github.io/OneRow-SQL/#/semester/computing~10.3) | 常规 | syllabus（章） | [投影上所有数字都放得下，听众为什么还是看不出变化？](../../../curriculum/computing.json#L1192) | 1 / 2 | 3.5 |
+| [1.1 机械计算、电子计算与存储程序](https://xkr66607.github.io/Shiwen-AI/#/semester/computing~1.1) | 常规 | syllabus（章） | [用齿轮能做加法，为什么人们还强调存储程序？](../../../curriculum/computing.json#L95) | 1 / 1 | 2.1 |
+| [1.2 图灵机、状态与算法边界](https://xkr66607.github.io/Shiwen-AI/#/semester/computing~1.2) | 常规 | syllabus（章） | [看似简单的“找出最后一个打卡者”，为什么还要说明名单何时截止？](../../../curriculum/computing.json#L132) | 1 / 3 | 1.1 |
+| [2.1 二进制、十六进制与位权](https://xkr66607.github.io/Shiwen-AI/#/semester/computing~2.1) | 常规 | syllabus（章） | [为什么地址末两位写成 2F，F 怎么能算数字？](../../../curriculum/computing.json#L198) | 1 / 1 | 2.2 |
+| [2.2 补码的范围与溢出](https://xkr66607.github.io/Shiwen-AI/#/semester/computing~2.2) | 常规 | syllabus（章） | [两个正整数相加，屏幕为什么会显示成负数？](../../../curriculum/computing.json#L236) | 1 / 1 | 1.2 |
+| [2.3 文本编码、字节与换行](https://xkr66607.github.io/Shiwen-AI/#/semester/computing~2.3) | 常规 | syllabus（章） | [三个汉字加两个数字为什么超过了“八字节”限制？](../../../curriculum/computing.json#L273) | 1 / 1 | 1.3 |
+| [2.4 小数、浮点与舍入](https://xkr66607.github.io/Shiwen-AI/#/semester/computing~2.4) | 常规 | syllabus（章） | [同样是十进制一位小数，为什么 0.5 容易精确表示，0.1 却不行？](../../../curriculum/computing.json#L311) | 1 / 2 | 2.3 |
+| [3.1 处理器、内存与存储层次](https://xkr66607.github.io/Shiwen-AI/#/semester/computing~3.1) | 常规 | syllabus（章） | [磁盘还空着一百多 GB，为什么同时开很多程序仍会卡？](../../../curriculum/computing.json#L366) | 1 / 1 | 未单列 |
+| [3.2 接口、外设与吞吐量](https://xkr66607.github.io/Shiwen-AI/#/semester/computing~3.2) | 常规 | syllabus（章） | [一台读卡器标注 480 Mb/s，复制 600 MB 视频只用一秒吗？](../../../curriculum/computing.json#L404) | 1 / 2 | 1.4 |
+| [4.1 系统软件与应用分工](https://xkr66607.github.io/Shiwen-AI/#/semester/computing~4.1) | 常规 | syllabus（章） | [打印按钮就在编辑器里，为什么还会提示驱动或队列问题？](../../../curriculum/computing.json#L459) | 1 / 1 | 未单列 |
+| [4.2 源程序、翻译与运行环境](https://xkr66607.github.io/Shiwen-AI/#/semester/computing~4.2) | 常规 | syllabus（章） | [电脑上运行正常的一段程序，为什么复制到手机就不一定能跑？](../../../curriculum/computing.json#L497) | 1 / 1 | 2.4 |
+| [4.3 移动应用的文件边界](https://xkr66607.github.io/Shiwen-AI/#/semester/computing~4.3) | 常规 | syllabus（章） | [手机上看见刚拍的照片，为什么学习应用里仍提示“无法读取”？](../../../curriculum/computing.json#L535) | 1 / 2 | 未单列 |
+| [5.1 路径、扩展名与文件组织](https://xkr66607.github.io/Shiwen-AI/#/semester/computing~5.1) | 常规 | syllabus（章） | [桌面两个同名图标，为什么改了一个另一个没跟着变？](../../../curriculum/computing.json#L591) | 1 / 1 | 1.5 |
+| [5.2 窗口、任务与系统设置](https://xkr66607.github.io/Shiwen-AI/#/semester/computing~5.2) | 常规 | syllabus（章） | [关闭一个窗口，为什么任务管理器里还看得到程序？](../../../curriculum/computing.json#L629) | 1 / 2 | 2.5 |
+| [6.1 拓扑、交换与路由](https://xkr66607.github.io/Shiwen-AI/#/semester/computing~6.1) | 常规 | syllabus（章） | [教室内多台电脑围着一台交换机连接，任意一根线断开会全班掉线吗？](../../../curriculum/computing.json#L685) | 1 / 1 | 3.1 |
+| [6.2 协议层次、带宽和延迟](https://xkr66607.github.io/Shiwen-AI/#/semester/computing~6.2) | 常规 | syllabus（章） | [网速变成原来的十倍，打开很多小页面怎么仍然慢？](../../../curriculum/computing.json#L723) | 1 / 2 | 4.2 |
+| [7.1 IP 地址、域名解析与基本服务](https://xkr66607.github.io/Shiwen-AI/#/semester/computing~7.1) | 常规 | syllabus（章） | [明明连着同一个网站，为什么有时会得到不同的 IP 地址？](../../../curriculum/computing.json#L779) | 1 / 1 | 未单列 |
+| [7.2 可疑消息、恶意软件与恢复](https://xkr66607.github.io/Shiwen-AI/#/semester/computing~7.2) | 常规 | syllabus（章） | [群里有人发“更新后才能查看成绩”的附件，怎样判断下一步？](../../../curriculum/computing.json#L817) | 1 / 2 | 4.3 |
+| [8.1 像素、色深与图像压缩](https://xkr66607.github.io/Shiwen-AI/#/semester/computing~8.1) | 常规 | syllabus（章） | [两张图片都显示为 800×600，为什么文件大小差很多？](../../../curriculum/computing.json#L873) | 1 / 1 | 3.2 |
+| [8.2 音频采样与视频码率](https://xkr66607.github.io/Shiwen-AI/#/semester/computing~8.2) | 常规 | syllabus（章） | [只录一分钟声音，为什么立体声原始文件比单声道大一倍？](../../../curriculum/computing.json#L911) | 1 / 3 | 4.1 |
+| [9.1 实体、属性与多对多关系](https://xkr66607.github.io/Shiwen-AI/#/semester/computing~9.1) | 常规 | syllabus（章） | [同一门课有多位学生，一个学生又可选多门课，为什么要用第三张表？](../../../curriculum/computing.json#L976) | 1 / 1 | 3.3 |
+| [9.2 主键、外键与完整性](https://xkr66607.github.io/Shiwen-AI/#/semester/computing~9.2) | 常规 | syllabus（章） | [删掉一门课以后，选课表里剩下的编号还能指向哪里？](../../../curriculum/computing.json#L1014) | 1 / 1 | 未单列 |
+| [9.3 筛选、连接与汇总](https://xkr66607.github.io/Shiwen-AI/#/semester/computing~9.3) | 常规 | syllabus（章） | [三名同学的成绩表统计只得到两份成绩，另一人是零分吗？](../../../curriculum/computing.json#L1051) | 1 / 2 | 4.4 |
+| [10.1 文字样式、分页与目录](https://xkr66607.github.io/Shiwen-AI/#/semester/computing~10.1) | 常规 | syllabus（章） | [报告从五页改成七页，能不用一条一条地重打目录页码吗？](../../../curriculum/computing.json#L1107) | 1 / 1 | 4.5 |
+| [10.2 表格、相对引用与图表](https://xkr66607.github.io/Shiwen-AI/#/semester/computing~10.2) | 常规 | syllabus（章） | [向下填充同一条公式，为什么有些单元格地址应该跟着变，有些不能变？](../../../curriculum/computing.json#L1144) | 1 / 2 | 3.4 |
+| [10.3 演示结构、图表与放映](https://xkr66607.github.io/Shiwen-AI/#/semester/computing~10.3) | 常规 | syllabus（章） | [投影上所有数字都放得下，听众为什么还是看不出变化？](../../../curriculum/computing.json#L1192) | 1 / 2 | 3.5 |
 
 ## 独立考核
 

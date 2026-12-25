@@ -1,6 +1,6 @@
 # 拾问路线图
 
-当前公开试用基线为 [1.0.0-beta.5](https://github.com/xkr66607/OneRow-SQL/releases/tag/shiwen-v1.0.0-beta.5)。主线从一个真实卡点开始，留住依据，改变条件后再独立作答。学生能通过一门课、一次课堂打点或一份作品进入这条路径。
+当前公开试用基线为 [1.0.0-beta.5](https://github.com/xkr66607/Shiwen-AI/releases/tag/shiwen-v1.0.0-beta.5)。主线从一个真实卡点开始，留住依据，改变条件后再独立作答。学生能通过一门课、一次课堂打点或一份作品进入这条路径。
 
 ## 下一轮优先核对
 

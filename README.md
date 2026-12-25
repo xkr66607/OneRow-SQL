@@ -2,13 +2,13 @@
 
 **把没听懂的那一步留在原处。今天看一句提示，明天换个条件自己做。**
 
-[打开网页版](https://xkr66607.github.io/OneRow-SQL/)　·　[安装 Android Beta 5.1](https://github.com/xkr66607/OneRow-SQL/releases/download/shiwen-v1.0.0-beta.5.1/Shiwen-1.0.0-beta.5.1.apk)　·　[下载 Beta 5 试用材料](https://github.com/xkr66607/OneRow-SQL/releases/download/shiwen-v1.0.0-beta.5/Shiwen-Pilot-1.0.0-beta.5.zip)　·　[看 Beta 5 的六段录屏](https://github.com/xkr66607/OneRow-SQL/releases/download/shiwen-v1.0.0-beta.5/Shiwen-Walkthrough-1.0.0-beta.5.zip)　·　[静态网页包](https://github.com/xkr66607/OneRow-SQL/releases/download/shiwen-v1.0.0-beta.5.1/Shiwen-Web-1.0.0-beta.5.1.zip)　·　[发布说明与校验值](https://github.com/xkr66607/OneRow-SQL/releases/tag/shiwen-v1.0.0-beta.5.1)
+[打开网页版](https://xkr66607.github.io/Shiwen-AI/)　·　[安装 Android Beta 5.1](https://github.com/xkr66607/Shiwen-AI/releases/download/shiwen-v1.0.0-beta.5.1/Shiwen-1.0.0-beta.5.1.apk)　·　[下载 Beta 5 试用材料](https://github.com/xkr66607/Shiwen-AI/releases/download/shiwen-v1.0.0-beta.5/Shiwen-Pilot-1.0.0-beta.5.zip)　·　[看 Beta 5 的六段录屏](https://github.com/xkr66607/Shiwen-AI/releases/download/shiwen-v1.0.0-beta.5/Shiwen-Walkthrough-1.0.0-beta.5.zip)　·　[静态网页包](https://github.com/xkr66607/Shiwen-AI/releases/download/shiwen-v1.0.0-beta.5.1/Shiwen-Web-1.0.0-beta.5.1.zip)　·　[发布说明与校验值](https://github.com/xkr66607/Shiwen-AI/releases/tag/shiwen-v1.0.0-beta.5.1)
 
-**Beta 5.1**　[修订对照与复验步骤](docs/beta5/review-6.md)　·　[下载分批验收结果 JSON](https://github.com/xkr66607/OneRow-SQL/releases/download/shiwen-v1.0.0-beta.5.1/Shiwen-1.0.0-beta.5.1-checks.json)
+**Beta 5.1**　[修订对照与复验步骤](docs/beta5/review-6.md)　·　[下载分批验收结果 JSON](https://github.com/xkr66607/Shiwen-AI/releases/download/shiwen-v1.0.0-beta.5.1/Shiwen-1.0.0-beta.5.1-checks.json)
 
 高数旧题有歧义时暂停扣分，重答另存一份。打开讲义不再自动给同节所有草稿标记求助。先答错端点、再答对半径，仍能找到原来错的那一步。
 
-这是一款给大学生用的学习应用。无需账号就能读课、答题、对照原文和做实验。接入自己的模型网关或团队服务后，才能使用生成式辅导。公开网页没有内置付费额度。仓库沿用旧项目的网址。
+这是一款给大学生用的学习应用。无需账号就能读课、答题、对照原文和做实验。接入自己的模型网关或团队服务后，才能使用生成式辅导。公开网页没有内置付费额度。
 
 <p>
   <img src="docs/screens/beta5-today.png" width="31%" alt="网页版首页，可找课、拍照或录课堂">
@@ -18,11 +18,11 @@
 
 ## 第一次用，试哪一题
 
-1. 在[找课](https://xkr66607.github.io/OneRow-SQL/#/courses)输入「高数幂级数」，点第 12.3 节。不必从第一章开始。看例题推演，自己判断区间的两个端点。
+1. 在[找课](https://xkr66607.github.io/Shiwen-AI/#/courses)输入「高数幂级数」，点第 12.3 节。不必从第一章开始。看例题推演，自己判断区间的两个端点。
 2. 如果认为两个端点都能收敛，先代入右端点。观察这一次的分母是 `n` 还是 `n²`。回到讲义核对，再用「换情境」自己做一次。原答案、看过帮助的记录和新作答分别保留。
 3. 有自己的板书时，从「录课堂」打点，或拍照圈出一行，校正符号再提问。记不住一个词就先遮住它。答错后当场改对，与隔天重新答对分开显示。
 
-想直接看条件如何改变答案，可以打开[我的实验](https://xkr66607.github.io/OneRow-SQL/#/labs)。在区间 [0, 2] 上，把 `y=2x−1` 改成 `y=2x−3`。定积分从 2 变成 −2，几何面积仍为 2.5。核对图形，留一道明天练的题。详见[板书、换元与循环](docs/beta5/experiment.md)。
+想直接看条件如何改变答案，可以打开[我的实验](https://xkr66607.github.io/Shiwen-AI/#/labs)。在区间 [0, 2] 上，把 `y=2x−1` 改成 `y=2x−3`。定积分从 2 变成 −2，几何面积仍为 2.5。核对图形，留一道明天练的题。详见[板书、换元与循环](docs/beta5/experiment.md)。
 
 ## 带什么来，能带走什么
 
@@ -54,8 +54,8 @@
 克隆完整仓库。网页也会读取共享课程、模型、字体和计算模块。只复制 `web/src` 无法构建。
 
 ```powershell
-git clone https://github.com/xkr66607/OneRow-SQL.git
-cd OneRow-SQL
+git clone https://github.com/xkr66607/Shiwen-AI.git
+cd Shiwen-AI
 npm --prefix web ci --ignore-scripts
 npm --prefix web run dev
 ```
@@ -89,7 +89,7 @@ npm --prefix server test
 
 ## 交付核对
 
-[第六次反馈与复验](docs/beta5/review-6.md)　·　[下载逐项结果 JSON](https://github.com/xkr66607/OneRow-SQL/releases/download/shiwen-v1.0.0-beta.5.1/Shiwen-1.0.0-beta.5.1-checks.json)　·　[六条任务与缺口](docs/beta5/acceptance.md)　·　[16 个模块与 20 项扩展](docs/beta5/module-checks.md)　·　[网络与离线](docs/beta5/network-checks.md)　·　[操作对照](docs/beta5/comparison.md)　·　[复测记录](docs/beta5/validation.md)　·　[路线图](docs/roadmap.md)
+[第六次反馈与复验](docs/beta5/review-6.md)　·　[下载逐项结果 JSON](https://github.com/xkr66607/Shiwen-AI/releases/download/shiwen-v1.0.0-beta.5.1/Shiwen-1.0.0-beta.5.1-checks.json)　·　[六条任务与缺口](docs/beta5/acceptance.md)　·　[16 个模块与 20 项扩展](docs/beta5/module-checks.md)　·　[网络与离线](docs/beta5/network-checks.md)　·　[操作对照](docs/beta5/comparison.md)　·　[复测记录](docs/beta5/validation.md)　·　[路线图](docs/roadmap.md)
 
 本版用于试用。浏览器自动化、安卓模拟器、合成音视频和代码验算各有适用范围。真实学生的长期效果、实体手机录课表现、校方系统对接和正式服务运维尚未验证。
 

@@ -1,6 +1,6 @@
 # 思想道德与法治 · 逐节对照
 
-[开始学习](https://xkr66607.github.io/OneRow-SQL/#/semester/ethics) · [课程清单](../curriculum.md) · [范围与复算记录](../ethics.md) · [全部原始字段](../../../curriculum/ethics.json)
+[开始学习](https://xkr66607.github.io/Shiwen-AI/#/semester/ethics) · [课程清单](../curriculum.md) · [范围与复算记录](../ethics.md) · [全部原始字段](../../../curriculum/ethics.json)
 
 hep-2023-ethics-r1 · 教材 20/20 节及绪论。2023 年版，6 章 19 节与绪论。共 7 组、20 节、47 项课内任务。16 节有考核直接定位，另 4 节可练但未单列考核。本人教学班待导入通知或大纲后另核。
 
@@ -12,26 +12,26 @@ hep-2023-ethics-r1 · 教材 20/20 节及绪论。2023 年版，6 章 19 节与�
 
 | 节及入口 | 范围 | 依据编号 | 核心问题与内容行 | 课内选 / 评 | 卷题 |
 | --- | --- | --- | --- | ---: | --- |
-| [0.1 把担当落实在一次选择里](https://xkr66607.github.io/OneRow-SQL/#/semester/ethics~0.1) | 常规 | s1（章） | [遇到同学求助，出于善意就能替他作全部决定吗？](../../../curriculum/ethics.json#L75) | 1 / 2 | 2.3 |
-| [1.1 人生观回答哪些问题](https://xkr66607.github.io/OneRow-SQL/#/semester/ethics~1.1) | 常规 | s1（章） | [同样报名支教，两个人对人生的看法会相同吗？](../../../curriculum/ethics.json#L125) | 1 / 1 | 1.1 |
-| [1.2 个人发展与服务社会](https://xkr66607.github.io/OneRow-SQL/#/semester/ethics~1.2) | 常规 | s1（章） | [服务集体一定要放弃个人成长吗？](../../../curriculum/ethics.json#L159) | 1 / 1 | 未单列 |
-| [1.3 在顺境和逆境中创造意义](https://xkr66607.github.io/OneRow-SQL/#/semester/ethics~1.3) | 常规 | s1（章） | [同学获得高薪实习，是否意味着其他选择都失败了？](../../../curriculum/ethics.json#L195) | 1 / 2 | 1.3 |
-| [2.1 理想与愿望有什么差别](https://xkr66607.github.io/OneRow-SQL/#/semester/ethics~2.1) | 常规 | s1（章） | [“我明天一定成功”为什么还算不上清楚的理想？](../../../curriculum/ethics.json#L247) | 1 / 1 | 1.2 |
-| [2.2 在学习和实践中建立信心](https://xkr66607.github.io/OneRow-SQL/#/semester/ethics~2.2) | 常规 | s1（章） | [有了信念，遇到与预期不符的材料该怎么办？](../../../curriculum/ethics.json#L281) | 1 / 1 | 2.1 |
-| [2.3 个人理想怎样融入共同理想](https://xkr66607.github.io/OneRow-SQL/#/semester/ethics~2.3) | 常规 | s1（章） | [同一社会需要能否由不同专业共同回应？](../../../curriculum/ethics.json#L317) | 1 / 2 | 2.4 |
-| [3.1 民族精神与时代精神如何相连](https://xkr66607.github.io/OneRow-SQL/#/semester/ethics~3.1) | 常规 | s1（章） | [一个坚持多年的科研团队怎样兼有传承和创新？](../../../curriculum/ethics.json#L369) | 1 / 1 | 2.2 |
-| [3.2 爱国情感如何转成有根据的表达](https://xkr66607.github.io/OneRow-SQL/#/semester/ethics~3.2) | 常规 | s1（章） | [发现转发的本地历史故事有误，澄清是否会损害认同？](../../../curriculum/ethics.json#L403) | 1 / 1 | 1.4 |
-| [3.3 改革创新从问题开始](https://xkr66607.github.io/OneRow-SQL/#/semester/ethics~3.3) | 常规 | s1（章） | [把纸表换成网页，为什么大家还在抱怨？](../../../curriculum/ethics.json#L439) | 1 / 2 | 未单列 |
-| [4.1 把二十四字读成三个问题](https://xkr66607.github.io/OneRow-SQL/#/semester/ethics~4.1) | 常规 | s1（章） | [自由和平等与诚信友善在同一层面吗？](../../../curriculum/ethics.json#L492) | 1 / 1 | 3.1 |
-| [4.2 怎样判断价值主张有现实支撑](https://xkr66607.github.io/OneRow-SQL/#/semester/ethics~4.2) | 常规 | s1（章） | [一份服务守则写着“以使用者为中心”，怎样看它是否可信？](../../../curriculum/ethics.json#L526) | 1 / 1 | 4.3 |
-| [4.3 把价值选择变成习惯](https://xkr66607.github.io/OneRow-SQL/#/semester/ethics~4.3) | 常规 | s1（章） | [明知引用要标出处，临近截止又忘了，怎么办？](../../../curriculum/ethics.json#L562) | 1 / 2 | 未单列 |
-| [5.1 道德的核心与原则](https://xkr66607.github.io/OneRow-SQL/#/semester/ethics~5.1) | 常规 | s1（章） | [为了团队得分，可以把所有成果写成负责人的功劳吗？](../../../curriculum/ethics.json#L615) | 1 / 1 | 3.3 |
-| [5.2 继承和借鉴中的判断](https://xkr66607.github.io/OneRow-SQL/#/semester/ethics~5.2) | 常规 | s1（章） | [传统美德、革命道德和其他文明成果可以怎样进入今天的生活？](../../../curriculum/ethics.json#L649) | 1 / 1 | 4.2 |
-| [5.3 同一个人面对多种角色](https://xkr66607.github.io/OneRow-SQL/#/semester/ethics~5.3) | 常规 | s1（章） | [家庭关心、同事信任和公共秩序发生冲突时先看什么？](../../../curriculum/ethics.json#L685) | 1 / 2 | 4.4 |
-| [6.1 法律怎样进入实际生活](https://xkr66607.github.io/OneRow-SQL/#/semester/ethics~6.1) | 常规 | s1（章） | [为什么校园倡议不能直接当作国家法律？](../../../curriculum/ethics.json#L738) | 1 / 1 | 未单列 |
-| [6.2 全面依法治国的不同环节](https://xkr66607.github.io/OneRow-SQL/#/semester/ethics~6.2) | 常规 | s1（章） | [有了法律文本，为什么仍要谈执行和监督？](../../../curriculum/ethics.json#L772) | 1 / 1 | 4.1 |
-| [6.3 宪法权威与规范层级](https://xkr66607.github.io/OneRow-SQL/#/semester/ethics~6.3) | 常规 | s1（章） | [为什么不能用一条内部通知改变宪法原则？](../../../curriculum/ethics.json#L808) | 1 / 1 | 3.2 |
-| [6.4 权利与义务如何一起理解](https://xkr66607.github.io/OneRow-SQL/#/semester/ethics~6.4) | 常规 | s1（章） | [受教育为什么既是权利又是义务？](../../../curriculum/ethics.json#L844) | 1 / 2 | 3.4 |
+| [0.1 把担当落实在一次选择里](https://xkr66607.github.io/Shiwen-AI/#/semester/ethics~0.1) | 常规 | s1（章） | [遇到同学求助，出于善意就能替他作全部决定吗？](../../../curriculum/ethics.json#L75) | 1 / 2 | 2.3 |
+| [1.1 人生观回答哪些问题](https://xkr66607.github.io/Shiwen-AI/#/semester/ethics~1.1) | 常规 | s1（章） | [同样报名支教，两个人对人生的看法会相同吗？](../../../curriculum/ethics.json#L125) | 1 / 1 | 1.1 |
+| [1.2 个人发展与服务社会](https://xkr66607.github.io/Shiwen-AI/#/semester/ethics~1.2) | 常规 | s1（章） | [服务集体一定要放弃个人成长吗？](../../../curriculum/ethics.json#L159) | 1 / 1 | 未单列 |
+| [1.3 在顺境和逆境中创造意义](https://xkr66607.github.io/Shiwen-AI/#/semester/ethics~1.3) | 常规 | s1（章） | [同学获得高薪实习，是否意味着其他选择都失败了？](../../../curriculum/ethics.json#L195) | 1 / 2 | 1.3 |
+| [2.1 理想与愿望有什么差别](https://xkr66607.github.io/Shiwen-AI/#/semester/ethics~2.1) | 常规 | s1（章） | [“我明天一定成功”为什么还算不上清楚的理想？](../../../curriculum/ethics.json#L247) | 1 / 1 | 1.2 |
+| [2.2 在学习和实践中建立信心](https://xkr66607.github.io/Shiwen-AI/#/semester/ethics~2.2) | 常规 | s1（章） | [有了信念，遇到与预期不符的材料该怎么办？](../../../curriculum/ethics.json#L281) | 1 / 1 | 2.1 |
+| [2.3 个人理想怎样融入共同理想](https://xkr66607.github.io/Shiwen-AI/#/semester/ethics~2.3) | 常规 | s1（章） | [同一社会需要能否由不同专业共同回应？](../../../curriculum/ethics.json#L317) | 1 / 2 | 2.4 |
+| [3.1 民族精神与时代精神如何相连](https://xkr66607.github.io/Shiwen-AI/#/semester/ethics~3.1) | 常规 | s1（章） | [一个坚持多年的科研团队怎样兼有传承和创新？](../../../curriculum/ethics.json#L369) | 1 / 1 | 2.2 |
+| [3.2 爱国情感如何转成有根据的表达](https://xkr66607.github.io/Shiwen-AI/#/semester/ethics~3.2) | 常规 | s1（章） | [发现转发的本地历史故事有误，澄清是否会损害认同？](../../../curriculum/ethics.json#L403) | 1 / 1 | 1.4 |
+| [3.3 改革创新从问题开始](https://xkr66607.github.io/Shiwen-AI/#/semester/ethics~3.3) | 常规 | s1（章） | [把纸表换成网页，为什么大家还在抱怨？](../../../curriculum/ethics.json#L439) | 1 / 2 | 未单列 |
+| [4.1 把二十四字读成三个问题](https://xkr66607.github.io/Shiwen-AI/#/semester/ethics~4.1) | 常规 | s1（章） | [自由和平等与诚信友善在同一层面吗？](../../../curriculum/ethics.json#L492) | 1 / 1 | 3.1 |
+| [4.2 怎样判断价值主张有现实支撑](https://xkr66607.github.io/Shiwen-AI/#/semester/ethics~4.2) | 常规 | s1（章） | [一份服务守则写着“以使用者为中心”，怎样看它是否可信？](../../../curriculum/ethics.json#L526) | 1 / 1 | 4.3 |
+| [4.3 把价值选择变成习惯](https://xkr66607.github.io/Shiwen-AI/#/semester/ethics~4.3) | 常规 | s1（章） | [明知引用要标出处，临近截止又忘了，怎么办？](../../../curriculum/ethics.json#L562) | 1 / 2 | 未单列 |
+| [5.1 道德的核心与原则](https://xkr66607.github.io/Shiwen-AI/#/semester/ethics~5.1) | 常规 | s1（章） | [为了团队得分，可以把所有成果写成负责人的功劳吗？](../../../curriculum/ethics.json#L615) | 1 / 1 | 3.3 |
+| [5.2 继承和借鉴中的判断](https://xkr66607.github.io/Shiwen-AI/#/semester/ethics~5.2) | 常规 | s1（章） | [传统美德、革命道德和其他文明成果可以怎样进入今天的生活？](../../../curriculum/ethics.json#L649) | 1 / 1 | 4.2 |
+| [5.3 同一个人面对多种角色](https://xkr66607.github.io/Shiwen-AI/#/semester/ethics~5.3) | 常规 | s1（章） | [家庭关心、同事信任和公共秩序发生冲突时先看什么？](../../../curriculum/ethics.json#L685) | 1 / 2 | 4.4 |
+| [6.1 法律怎样进入实际生活](https://xkr66607.github.io/Shiwen-AI/#/semester/ethics~6.1) | 常规 | s1（章） | [为什么校园倡议不能直接当作国家法律？](../../../curriculum/ethics.json#L738) | 1 / 1 | 未单列 |
+| [6.2 全面依法治国的不同环节](https://xkr66607.github.io/Shiwen-AI/#/semester/ethics~6.2) | 常规 | s1（章） | [有了法律文本，为什么仍要谈执行和监督？](../../../curriculum/ethics.json#L772) | 1 / 1 | 4.1 |
+| [6.3 宪法权威与规范层级](https://xkr66607.github.io/Shiwen-AI/#/semester/ethics~6.3) | 常规 | s1（章） | [为什么不能用一条内部通知改变宪法原则？](../../../curriculum/ethics.json#L808) | 1 / 1 | 3.2 |
+| [6.4 权利与义务如何一起理解](https://xkr66607.github.io/Shiwen-AI/#/semester/ethics~6.4) | 常规 | s1（章） | [受教育为什么既是权利又是义务？](../../../curriculum/ethics.json#L844) | 1 / 2 | 3.4 |
 
 ## 独立考核
 

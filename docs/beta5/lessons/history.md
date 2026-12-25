@@ -1,6 +1,6 @@
 # 中国近现代史纲要 · 逐节对照
 
-[开始学习](https://xkr66607.github.io/OneRow-SQL/#/semester/history) · [课程清单](../curriculum.md) · [范围与复算记录](../history.md) · [全部原始字段](../../../curriculum/history.json)
+[开始学习](https://xkr66607.github.io/Shiwen-AI/#/semester/history) · [课程清单](../curriculum.md) · [范围与复算记录](../history.md) · [全部原始字段](../../../curriculum/history.json)
 
 hep-2023-history-r1 · 教材 37/37 节及导言。2023 年版，10 章 36 节与导言。共 11 组、37 节、85 项课内任务。20 节有考核直接定位，另 17 节可练但未单列考核。本人教学班待导入通知或大纲后另核。
 
@@ -12,43 +12,43 @@ hep-2023-history-r1 · 教材 37/37 节及导言。2023 年版，10 章 36 节�
 
 | 节及入口 | 范围 | 依据编号 | 核心问题与内容行 | 课内选 / 评 | 卷题 |
 | --- | --- | --- | --- | ---: | --- |
-| [0.1 一段历史为何有几条分界线](https://xkr66607.github.io/OneRow-SQL/#/semester/history~0.1) | 常规 | s1（章） | [1919 年和 1949 年为什么都出现在分期题里？](../../../curriculum/history.json#L164) | 1 / 2 | 1.1 |
-| [1.1 鸦片战争前后的中国与世界](https://xkr66607.github.io/OneRow-SQL/#/semester/history~1.1) | 常规 | s1（章） | [为什么不能只用一次战役解释 1840 年后的变化？](../../../curriculum/history.json#L214) | 1 / 1 | 未单列 |
-| [1.2 条约怎样影响主权和社会](https://xkr66607.github.io/OneRow-SQL/#/semester/history~1.2) | 常规 | s1（章） | [通商口岸、协定关税和割地是否属于同一种影响？](../../../curriculum/history.json#L248) | 1 / 1 | 2.1 |
-| [1.3 抵抗主体和多种方式](https://xkr66607.github.io/OneRow-SQL/#/semester/history~1.3) | 常规 | s1（章） | [一场战争最后失败，就说明无人抵抗吗？](../../../curriculum/history.json#L284) | 1 / 1 | 未单列 |
-| [1.4 反侵略失败与民族意识的变化](https://xkr66607.github.io/OneRow-SQL/#/semester/history~1.4) | 常规 | s1（章） | [战败的原因能否只写“武器不如人”？](../../../curriculum/history.json#L320) | 1 / 2 | 未单列 |
-| [2.1 太平天国的纲领与实施](https://xkr66607.github.io/OneRow-SQL/#/semester/history~2.1) | 常规 | s1（章） | [《天朝田亩制度》和《资政新篇》为何不能合成一项政策？](../../../curriculum/history.json#L372) | 1 / 1 | 2.2 |
-| [2.2 洋务事业的范围和限度](https://xkr66607.github.io/OneRow-SQL/#/semester/history~2.2) | 常规 | s1（章） | [有了新式企业，为什么仍需讨论洋务运动的局限？](../../../curriculum/history.json#L406) | 1 / 1 | 1.2 |
-| [2.3 戊戌变法与维新主张](https://xkr66607.github.io/OneRow-SQL/#/semester/history~2.3) | 常规 | s1（章） | [1898 年的变法为什么不止是办工厂？](../../../curriculum/history.json#L442) | 1 / 2 | 2.4 |
-| [3.1 从改良到革命的争论](https://xkr66607.github.io/OneRow-SQL/#/semester/history~3.1) | 常规 | s1（章） | [同盟会提出的革命主张与维新改良有何不同？](../../../curriculum/history.json#L494) | 1 / 1 | 未单列 |
-| [3.2 从武昌起义到临时约法](https://xkr66607.github.io/OneRow-SQL/#/semester/history~3.2) | 常规 | s1（章） | [起义、成立临时政府和清帝退位，哪件事先发生？](../../../curriculum/history.json#L528) | 1 / 1 | 1.4 |
-| [3.3 北洋军阀统治与未竟任务](https://xkr66607.github.io/OneRow-SQL/#/semester/history~3.3) | 常规 | s1（章） | [共和名称保留下来，是否就意味着民主政治充分实现？](../../../curriculum/history.json#L564) | 1 / 2 | 未单列 |
-| [4.1 思想文化变革与五四运动](https://xkr66607.github.io/OneRow-SQL/#/semester/history~4.1) | 常规 | s1（章） | [《青年杂志》创刊与五四运动是一个事件吗？](../../../curriculum/history.json#L616) | 1 / 1 | 2.5 |
-| [4.2 马克思主义传播与建党](https://xkr66607.github.io/OneRow-SQL/#/semester/history~4.2) | 常规 | s1（章） | [有了理论刊物，为什么还要研究早期组织和工人运动？](../../../curriculum/history.json#L650) | 1 / 1 | 1.3 |
-| [4.3 民主革命纲领与大革命进程](https://xkr66607.github.io/OneRow-SQL/#/semester/history~4.3) | 常规 | s1（章） | [中共一大和二大的任务怎样区别？](../../../curriculum/history.json#L686) | 1 / 2 | 未单列 |
-| [5.1 大革命失败后的道路选择](https://xkr66607.github.io/OneRow-SQL/#/semester/history~5.1) | 常规 | s1（章） | [为什么分析井冈山的历史意义要看城乡社会条件？](../../../curriculum/history.json#L738) | 1 / 1 | 1.5 |
-| [5.2 遵义会议与长征的时间尺度](https://xkr66607.github.io/OneRow-SQL/#/semester/history~5.2) | 常规 | s1（章） | [为什么有人写长征 1935 年抵达陕北，又有人写 1936 年胜利结束？](../../../curriculum/history.json#L772) | 1 / 2 | 2.3 |
-| [6.1 侵略进程与抗战的起点](https://xkr66607.github.io/OneRow-SQL/#/semester/history~6.1) | 常规 | s1（章） | [为什么同一场抗战会有十四年和八年两种时间说法？](../../../curriculum/history.json#L824) | 1 / 1 | 3.1 |
-| [6.2 救亡动员与抗日民族统一战线](https://xkr66607.github.io/OneRow-SQL/#/semester/history~6.2) | 常规 | s1（章） | [1936 年西安事变和平解决和 1937 年国共合作是同一时点吗？](../../../curriculum/history.json#L858) | 1 / 1 | 未单列 |
-| [6.3 正面战场的阶段变化](https://xkr66607.github.io/OneRow-SQL/#/semester/history~6.3) | 常规 | s1（章） | [淞沪会战和台儿庄战役怎样放进全局？](../../../curriculum/history.json#L894) | 1 / 1 | 未单列 |
-| [6.4 敌后抗战与全民族力量](https://xkr66607.github.io/OneRow-SQL/#/semester/history~6.4) | 常规 | s1（章） | [只统计会战名称，会漏掉哪些坚持抗战的条件？](../../../curriculum/history.json#L930) | 1 / 1 | 4.4 |
-| [6.5 胜利的时点和世界意义](https://xkr66607.github.io/OneRow-SQL/#/semester/history~6.5) | 常规 | s1（章） | [8 月 15 日、9 月 2 日和 9 月 3 日各指什么？](../../../curriculum/history.json#L966) | 1 / 2 | 4.1 |
-| [7.1 重庆谈判与全面内战](https://xkr66607.github.io/OneRow-SQL/#/semester/history~7.1) | 常规 | s1（章） | [既有《双十协定》，为什么还需要研究随后的形势？](../../../curriculum/history.json#L1018) | 1 / 1 | 未单列 |
-| [7.2 解放战争与社会动员](https://xkr66607.github.io/OneRow-SQL/#/semester/history~7.2) | 常规 | s1（章） | [教材中的“第二条战线”是在说又一场军事会战吗？](../../../curriculum/history.json#L1052) | 1 / 1 | 未单列 |
-| [7.3 民主党派合作与政治协商](https://xkr66607.github.io/OneRow-SQL/#/semester/history~7.3) | 常规 | s1（章） | [1948 年“五一口号”为什么常和新政协筹备放在一起？](../../../curriculum/history.json#L1088) | 1 / 1 | 4.2 |
-| [7.4 人民政协与新国家的制度准备](https://xkr66607.github.io/OneRow-SQL/#/semester/history~7.4) | 常规 | s1（章） | [1949 年《共同纲领》与 1954 年宪法的关系如何理解？](../../../curriculum/history.json#L1124) | 1 / 2 | 3.2 |
-| [8.1 新生国家和早期任务](https://xkr66607.github.io/OneRow-SQL/#/semester/history~8.1) | 常规 | s1（章） | [开国大典以后，国家还面临哪些需要解决的问题？](../../../curriculum/history.json#L1176) | 1 / 1 | 未单列 |
-| [8.2 过渡时期总路线与第一个五年计划](https://xkr66607.github.io/OneRow-SQL/#/semester/history~8.2) | 常规 | s1（章） | [1953 年开始的一五计划和社会主义改造有什么关系？](../../../curriculum/history.json#L1210) | 1 / 1 | 未单列 |
-| [8.3 社会主义基本制度的初步确立](https://xkr66607.github.io/OneRow-SQL/#/semester/history~8.3) | 常规 | s1（章） | [1954 年和 1956 年分别适合用哪类证据说明？](../../../curriculum/history.json#L1246) | 1 / 1 | 3.4 |
-| [8.4 全面建设起步中的道路思考](https://xkr66607.github.io/OneRow-SQL/#/semester/history~8.4) | 常规 | s1（章） | [1956 年为什么既是改造进程的重要节点，也是建设探索的一年？](../../../curriculum/history.json#L1282) | 1 / 1 | 未单列 |
-| [8.5 曲折发展与历史教训](https://xkr66607.github.io/OneRow-SQL/#/semester/history~8.5) | 常规 | s1（章） | [如何在同一张年表中呈现成就、调整和失误？](../../../curriculum/history.json#L1318) | 1 / 2 | 4.5 |
-| [9.1 十一届三中全会与改革开放起步](https://xkr66607.github.io/OneRow-SQL/#/semester/history~9.1) | 常规 | s1（章） | [1978 年的历史性转折体现在哪些方面？](../../../curriculum/history.json#L1370) | 1 / 1 | 4.3 |
-| [9.2 从农村改革到城市与沿海开放](https://xkr66607.github.io/OneRow-SQL/#/semester/history~9.2) | 常规 | s1（章） | [把改革和开放写成同一个词，会漏掉什么？](../../../curriculum/history.json#L1404) | 1 / 1 | 未单列 |
-| [9.3 经济体制目标与港澳回归](https://xkr66607.github.io/OneRow-SQL/#/semester/history~9.3) | 常规 | s1（章） | [同在二十世纪九十年代，哪些材料谈体制改革，哪些谈国家统一？](../../../curriculum/history.json#L1440) | 1 / 1 | 3.3 |
-| [9.4 新世纪的全面建设任务](https://xkr66607.github.io/OneRow-SQL/#/semester/history~9.4) | 常规 | s1（章） | [“全面建设”和“全面建成”只差一字，历史位置一样吗？](../../../curriculum/history.json#L1476) | 1 / 2 | 未单列 |
-| [10.1 新时代判断与总体布局](https://xkr66607.github.io/OneRow-SQL/#/semester/history~10.1) | 常规 | s1（章） | [怎样区分“五位一体”和“四个全面”的问题层次？](../../../curriculum/history.json#L1528) | 1 / 1 | 未单列 |
-| [10.2 新时代思想与国家治理](https://xkr66607.github.io/OneRow-SQL/#/semester/history~10.2) | 常规 | s1（章） | [十九大报告与十九届四中全会文件研究的问题一样吗？](../../../curriculum/history.json#L1562) | 1 / 1 | 未单列 |
-| [10.3 两个百年目标的历史交汇](https://xkr66607.github.io/OneRow-SQL/#/semester/history~10.3) | 常规 | s1（章） | [2021 年宣布的成果与 2022 年提出的新任务如何区分？](../../../curriculum/history.json#L1598) | 1 / 2 | 3.5 |
+| [0.1 一段历史为何有几条分界线](https://xkr66607.github.io/Shiwen-AI/#/semester/history~0.1) | 常规 | s1（章） | [1919 年和 1949 年为什么都出现在分期题里？](../../../curriculum/history.json#L164) | 1 / 2 | 1.1 |
+| [1.1 鸦片战争前后的中国与世界](https://xkr66607.github.io/Shiwen-AI/#/semester/history~1.1) | 常规 | s1（章） | [为什么不能只用一次战役解释 1840 年后的变化？](../../../curriculum/history.json#L214) | 1 / 1 | 未单列 |
+| [1.2 条约怎样影响主权和社会](https://xkr66607.github.io/Shiwen-AI/#/semester/history~1.2) | 常规 | s1（章） | [通商口岸、协定关税和割地是否属于同一种影响？](../../../curriculum/history.json#L248) | 1 / 1 | 2.1 |
+| [1.3 抵抗主体和多种方式](https://xkr66607.github.io/Shiwen-AI/#/semester/history~1.3) | 常规 | s1（章） | [一场战争最后失败，就说明无人抵抗吗？](../../../curriculum/history.json#L284) | 1 / 1 | 未单列 |
+| [1.4 反侵略失败与民族意识的变化](https://xkr66607.github.io/Shiwen-AI/#/semester/history~1.4) | 常规 | s1（章） | [战败的原因能否只写“武器不如人”？](../../../curriculum/history.json#L320) | 1 / 2 | 未单列 |
+| [2.1 太平天国的纲领与实施](https://xkr66607.github.io/Shiwen-AI/#/semester/history~2.1) | 常规 | s1（章） | [《天朝田亩制度》和《资政新篇》为何不能合成一项政策？](../../../curriculum/history.json#L372) | 1 / 1 | 2.2 |
+| [2.2 洋务事业的范围和限度](https://xkr66607.github.io/Shiwen-AI/#/semester/history~2.2) | 常规 | s1（章） | [有了新式企业，为什么仍需讨论洋务运动的局限？](../../../curriculum/history.json#L406) | 1 / 1 | 1.2 |
+| [2.3 戊戌变法与维新主张](https://xkr66607.github.io/Shiwen-AI/#/semester/history~2.3) | 常规 | s1（章） | [1898 年的变法为什么不止是办工厂？](../../../curriculum/history.json#L442) | 1 / 2 | 2.4 |
+| [3.1 从改良到革命的争论](https://xkr66607.github.io/Shiwen-AI/#/semester/history~3.1) | 常规 | s1（章） | [同盟会提出的革命主张与维新改良有何不同？](../../../curriculum/history.json#L494) | 1 / 1 | 未单列 |
+| [3.2 从武昌起义到临时约法](https://xkr66607.github.io/Shiwen-AI/#/semester/history~3.2) | 常规 | s1（章） | [起义、成立临时政府和清帝退位，哪件事先发生？](../../../curriculum/history.json#L528) | 1 / 1 | 1.4 |
+| [3.3 北洋军阀统治与未竟任务](https://xkr66607.github.io/Shiwen-AI/#/semester/history~3.3) | 常规 | s1（章） | [共和名称保留下来，是否就意味着民主政治充分实现？](../../../curriculum/history.json#L564) | 1 / 2 | 未单列 |
+| [4.1 思想文化变革与五四运动](https://xkr66607.github.io/Shiwen-AI/#/semester/history~4.1) | 常规 | s1（章） | [《青年杂志》创刊与五四运动是一个事件吗？](../../../curriculum/history.json#L616) | 1 / 1 | 2.5 |
+| [4.2 马克思主义传播与建党](https://xkr66607.github.io/Shiwen-AI/#/semester/history~4.2) | 常规 | s1（章） | [有了理论刊物，为什么还要研究早期组织和工人运动？](../../../curriculum/history.json#L650) | 1 / 1 | 1.3 |
+| [4.3 民主革命纲领与大革命进程](https://xkr66607.github.io/Shiwen-AI/#/semester/history~4.3) | 常规 | s1（章） | [中共一大和二大的任务怎样区别？](../../../curriculum/history.json#L686) | 1 / 2 | 未单列 |
+| [5.1 大革命失败后的道路选择](https://xkr66607.github.io/Shiwen-AI/#/semester/history~5.1) | 常规 | s1（章） | [为什么分析井冈山的历史意义要看城乡社会条件？](../../../curriculum/history.json#L738) | 1 / 1 | 1.5 |
+| [5.2 遵义会议与长征的时间尺度](https://xkr66607.github.io/Shiwen-AI/#/semester/history~5.2) | 常规 | s1（章） | [为什么有人写长征 1935 年抵达陕北，又有人写 1936 年胜利结束？](../../../curriculum/history.json#L772) | 1 / 2 | 2.3 |
+| [6.1 侵略进程与抗战的起点](https://xkr66607.github.io/Shiwen-AI/#/semester/history~6.1) | 常规 | s1（章） | [为什么同一场抗战会有十四年和八年两种时间说法？](../../../curriculum/history.json#L824) | 1 / 1 | 3.1 |
+| [6.2 救亡动员与抗日民族统一战线](https://xkr66607.github.io/Shiwen-AI/#/semester/history~6.2) | 常规 | s1（章） | [1936 年西安事变和平解决和 1937 年国共合作是同一时点吗？](../../../curriculum/history.json#L858) | 1 / 1 | 未单列 |
+| [6.3 正面战场的阶段变化](https://xkr66607.github.io/Shiwen-AI/#/semester/history~6.3) | 常规 | s1（章） | [淞沪会战和台儿庄战役怎样放进全局？](../../../curriculum/history.json#L894) | 1 / 1 | 未单列 |
+| [6.4 敌后抗战与全民族力量](https://xkr66607.github.io/Shiwen-AI/#/semester/history~6.4) | 常规 | s1（章） | [只统计会战名称，会漏掉哪些坚持抗战的条件？](../../../curriculum/history.json#L930) | 1 / 1 | 4.4 |
+| [6.5 胜利的时点和世界意义](https://xkr66607.github.io/Shiwen-AI/#/semester/history~6.5) | 常规 | s1（章） | [8 月 15 日、9 月 2 日和 9 月 3 日各指什么？](../../../curriculum/history.json#L966) | 1 / 2 | 4.1 |
+| [7.1 重庆谈判与全面内战](https://xkr66607.github.io/Shiwen-AI/#/semester/history~7.1) | 常规 | s1（章） | [既有《双十协定》，为什么还需要研究随后的形势？](../../../curriculum/history.json#L1018) | 1 / 1 | 未单列 |
+| [7.2 解放战争与社会动员](https://xkr66607.github.io/Shiwen-AI/#/semester/history~7.2) | 常规 | s1（章） | [教材中的“第二条战线”是在说又一场军事会战吗？](../../../curriculum/history.json#L1052) | 1 / 1 | 未单列 |
+| [7.3 民主党派合作与政治协商](https://xkr66607.github.io/Shiwen-AI/#/semester/history~7.3) | 常规 | s1（章） | [1948 年“五一口号”为什么常和新政协筹备放在一起？](../../../curriculum/history.json#L1088) | 1 / 1 | 4.2 |
+| [7.4 人民政协与新国家的制度准备](https://xkr66607.github.io/Shiwen-AI/#/semester/history~7.4) | 常规 | s1（章） | [1949 年《共同纲领》与 1954 年宪法的关系如何理解？](../../../curriculum/history.json#L1124) | 1 / 2 | 3.2 |
+| [8.1 新生国家和早期任务](https://xkr66607.github.io/Shiwen-AI/#/semester/history~8.1) | 常规 | s1（章） | [开国大典以后，国家还面临哪些需要解决的问题？](../../../curriculum/history.json#L1176) | 1 / 1 | 未单列 |
+| [8.2 过渡时期总路线与第一个五年计划](https://xkr66607.github.io/Shiwen-AI/#/semester/history~8.2) | 常规 | s1（章） | [1953 年开始的一五计划和社会主义改造有什么关系？](../../../curriculum/history.json#L1210) | 1 / 1 | 未单列 |
+| [8.3 社会主义基本制度的初步确立](https://xkr66607.github.io/Shiwen-AI/#/semester/history~8.3) | 常规 | s1（章） | [1954 年和 1956 年分别适合用哪类证据说明？](../../../curriculum/history.json#L1246) | 1 / 1 | 3.4 |
+| [8.4 全面建设起步中的道路思考](https://xkr66607.github.io/Shiwen-AI/#/semester/history~8.4) | 常规 | s1（章） | [1956 年为什么既是改造进程的重要节点，也是建设探索的一年？](../../../curriculum/history.json#L1282) | 1 / 1 | 未单列 |
+| [8.5 曲折发展与历史教训](https://xkr66607.github.io/Shiwen-AI/#/semester/history~8.5) | 常规 | s1（章） | [如何在同一张年表中呈现成就、调整和失误？](../../../curriculum/history.json#L1318) | 1 / 2 | 4.5 |
+| [9.1 十一届三中全会与改革开放起步](https://xkr66607.github.io/Shiwen-AI/#/semester/history~9.1) | 常规 | s1（章） | [1978 年的历史性转折体现在哪些方面？](../../../curriculum/history.json#L1370) | 1 / 1 | 4.3 |
+| [9.2 从农村改革到城市与沿海开放](https://xkr66607.github.io/Shiwen-AI/#/semester/history~9.2) | 常规 | s1（章） | [把改革和开放写成同一个词，会漏掉什么？](../../../curriculum/history.json#L1404) | 1 / 1 | 未单列 |
+| [9.3 经济体制目标与港澳回归](https://xkr66607.github.io/Shiwen-AI/#/semester/history~9.3) | 常规 | s1（章） | [同在二十世纪九十年代，哪些材料谈体制改革，哪些谈国家统一？](../../../curriculum/history.json#L1440) | 1 / 1 | 3.3 |
+| [9.4 新世纪的全面建设任务](https://xkr66607.github.io/Shiwen-AI/#/semester/history~9.4) | 常规 | s1（章） | [“全面建设”和“全面建成”只差一字，历史位置一样吗？](../../../curriculum/history.json#L1476) | 1 / 2 | 未单列 |
+| [10.1 新时代判断与总体布局](https://xkr66607.github.io/Shiwen-AI/#/semester/history~10.1) | 常规 | s1（章） | [怎样区分“五位一体”和“四个全面”的问题层次？](../../../curriculum/history.json#L1528) | 1 / 1 | 未单列 |
+| [10.2 新时代思想与国家治理](https://xkr66607.github.io/Shiwen-AI/#/semester/history~10.2) | 常规 | s1（章） | [十九大报告与十九届四中全会文件研究的问题一样吗？](../../../curriculum/history.json#L1562) | 1 / 1 | 未单列 |
+| [10.3 两个百年目标的历史交汇](https://xkr66607.github.io/Shiwen-AI/#/semester/history~10.3) | 常规 | s1（章） | [2021 年宣布的成果与 2022 年提出的新任务如何区分？](../../../curriculum/history.json#L1598) | 1 / 2 | 3.5 |
 
 ## 独立考核
 

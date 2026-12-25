@@ -1,6 +1,6 @@
 # 文献检索与利用 · 逐节对照
 
-[开始学习](https://xkr66607.github.io/OneRow-SQL/#/semester/retrieval) · [课程清单](../curriculum.md) · [范围与复算记录](../retrieval.md) · [全部原始字段](../../../curriculum/retrieval.json)
+[开始学习](https://xkr66607.github.io/Shiwen-AI/#/semester/retrieval) · [课程清单](../curriculum.md) · [范围与复算记录](../retrieval.md) · [全部原始字段](../../../curriculum/retrieval.json)
 
 qhu-2023-r1 · 课程 14/14 节。青海大学 2023 版，16 学时。共 5 组、14 节、33 项课内任务。11 节有考核直接定位，另 3 节可练但未单列考核。本人教学班待导入通知或大纲后另核。
 
@@ -12,20 +12,20 @@ qhu-2023-r1 · 课程 14/14 节。青海大学 2023 版，16 学时。共 5 组�
 
 | 节及入口 | 范围 | 依据编号 | 核心问题与内容行 | 课内选 / 评 | 卷题 |
 | --- | --- | --- | --- | ---: | --- |
-| [1.1 记录、数据和研究结论](https://xkr66607.github.io/OneRow-SQL/#/semester/retrieval~1.1) | 常规 | s1（章） | [门口显示“今日进馆 460 人次”，能写成“460 名学生觉得图书馆好用”吗？](../../../curriculum/retrieval.json#L53) | 1 / 1 | 1.1 |
-| [1.2 已知篇名与未知主题怎么找](https://xkr66607.github.io/OneRow-SQL/#/semester/retrieval~1.2) | 常规 | s1（章） | [老师只记得作者姓林和“宿舍采光”，从哪里切入？](../../../curriculum/retrieval.json#L88) | 1 / 1 | 2.1 |
-| [1.3 馆藏查询与获取渠道](https://xkr66607.github.io/OneRow-SQL/#/semester/retrieval~1.3) | 常规 | s1（章） | [搜索到书目却没有下载键，是没收录吗？](../../../curriculum/retrieval.json#L125) | 1 / 2 | 未单列 |
-| [2.1 布尔检索与字段](https://xkr66607.github.io/OneRow-SQL/#/semester/retrieval~2.1) | 常规 | s1（章） | [为什么给检索式多加一个词，结果反而更多？](../../../curriculum/retrieval.json#L179) | 1 / 1 | 1.2、2.2 |
-| [2.2 用馆藏目录定位到册](https://xkr66607.github.io/OneRow-SQL/#/semester/retrieval~2.2) | 常规 | s1（章） | [图书编号和书架标签有什么区别？](../../../curriculum/retrieval.json#L214) | 1 / 1 | 1.3 |
-| [2.3 字典、年鉴与手册的边界](https://xkr66607.github.io/OneRow-SQL/#/semester/retrieval~2.3) | 常规 | s1（章） | [查某年末在校生人数，该翻百科还是年鉴？](../../../curriculum/retrieval.json#L251) | 1 / 2 | 2.3 |
-| [3.1 题录、摘要和全文](https://xkr66607.github.io/OneRow-SQL/#/semester/retrieval~3.1) | 常规 | s1（章） | [摘要只写“显著增加”，能据此写出平均增加量吗？](../../../curriculum/retrieval.json#L305) | 1 / 1 | 3.1 |
-| [3.2 跨库追踪与筛选](https://xkr66607.github.io/OneRow-SQL/#/semester/retrieval~3.2) | 常规 | s1（章） | [为什么在两个库用同一句话，命中数差一倍？](../../../curriculum/retrieval.json#L340) | 1 / 2 | 3.2 |
-| [4.1 期刊和电子书的实见范围](https://xkr66607.github.io/OneRow-SQL/#/semester/retrieval~4.1) | 常规 | s1（章） | [数据库有“查看详情”就等于看过全文了吗？](../../../curriculum/retrieval.json#L394) | 1 / 1 | 未单列 |
-| [4.2 学位论文、会议论文与后续发表](https://xkr66607.github.io/OneRow-SQL/#/semester/retrieval~4.2) | 常规 | s1（章） | [三篇文献能算三次独立观察吗？](../../../curriculum/retrieval.json#L429) | 1 / 1 | 3.3 |
-| [4.3 专利记录与标准版本](https://xkr66607.github.io/OneRow-SQL/#/semester/retrieval~4.3) | 常规 | s1（章） | [文件编号很像，怎样分清技术公开和标准要求？](../../../curriculum/retrieval.json#L466) | 1 / 2 | 4.1 |
-| [5.1 网页、数据库与原始发布](https://xkr66607.github.io/OneRow-SQL/#/semester/retrieval~5.1) | 常规 | s1（章） | [三家网站都发了同一张图，算三条证据吗？](../../../curriculum/retrieval.json#L520) | 1 / 1 | 4.2 |
-| [5.2 搜索引擎与检索日志](https://xkr66607.github.io/OneRow-SQL/#/semester/retrieval~5.2) | 常规 | s1（章） | [为什么我发给同学的搜索词，他却看不到同一结果？](../../../curriculum/retrieval.json#L555) | 1 / 1 | 未单列 |
-| [5.3 开放获取与合理利用](https://xkr66607.github.io/OneRow-SQL/#/semester/retrieval~5.3) | 常规 | s1（章） | [能免费下载的 PDF 都能直接发到公开仓库吗？](../../../curriculum/retrieval.json#L592) | 1 / 2 | 4.3 |
+| [1.1 记录、数据和研究结论](https://xkr66607.github.io/Shiwen-AI/#/semester/retrieval~1.1) | 常规 | s1（章） | [门口显示“今日进馆 460 人次”，能写成“460 名学生觉得图书馆好用”吗？](../../../curriculum/retrieval.json#L53) | 1 / 1 | 1.1 |
+| [1.2 已知篇名与未知主题怎么找](https://xkr66607.github.io/Shiwen-AI/#/semester/retrieval~1.2) | 常规 | s1（章） | [老师只记得作者姓林和“宿舍采光”，从哪里切入？](../../../curriculum/retrieval.json#L88) | 1 / 1 | 2.1 |
+| [1.3 馆藏查询与获取渠道](https://xkr66607.github.io/Shiwen-AI/#/semester/retrieval~1.3) | 常规 | s1（章） | [搜索到书目却没有下载键，是没收录吗？](../../../curriculum/retrieval.json#L125) | 1 / 2 | 未单列 |
+| [2.1 布尔检索与字段](https://xkr66607.github.io/Shiwen-AI/#/semester/retrieval~2.1) | 常规 | s1（章） | [为什么给检索式多加一个词，结果反而更多？](../../../curriculum/retrieval.json#L179) | 1 / 1 | 1.2、2.2 |
+| [2.2 用馆藏目录定位到册](https://xkr66607.github.io/Shiwen-AI/#/semester/retrieval~2.2) | 常规 | s1（章） | [图书编号和书架标签有什么区别？](../../../curriculum/retrieval.json#L214) | 1 / 1 | 1.3 |
+| [2.3 字典、年鉴与手册的边界](https://xkr66607.github.io/Shiwen-AI/#/semester/retrieval~2.3) | 常规 | s1（章） | [查某年末在校生人数，该翻百科还是年鉴？](../../../curriculum/retrieval.json#L251) | 1 / 2 | 2.3 |
+| [3.1 题录、摘要和全文](https://xkr66607.github.io/Shiwen-AI/#/semester/retrieval~3.1) | 常规 | s1（章） | [摘要只写“显著增加”，能据此写出平均增加量吗？](../../../curriculum/retrieval.json#L305) | 1 / 1 | 3.1 |
+| [3.2 跨库追踪与筛选](https://xkr66607.github.io/Shiwen-AI/#/semester/retrieval~3.2) | 常规 | s1（章） | [为什么在两个库用同一句话，命中数差一倍？](../../../curriculum/retrieval.json#L340) | 1 / 2 | 3.2 |
+| [4.1 期刊和电子书的实见范围](https://xkr66607.github.io/Shiwen-AI/#/semester/retrieval~4.1) | 常规 | s1（章） | [数据库有“查看详情”就等于看过全文了吗？](../../../curriculum/retrieval.json#L394) | 1 / 1 | 未单列 |
+| [4.2 学位论文、会议论文与后续发表](https://xkr66607.github.io/Shiwen-AI/#/semester/retrieval~4.2) | 常规 | s1（章） | [三篇文献能算三次独立观察吗？](../../../curriculum/retrieval.json#L429) | 1 / 1 | 3.3 |
+| [4.3 专利记录与标准版本](https://xkr66607.github.io/Shiwen-AI/#/semester/retrieval~4.3) | 常规 | s1（章） | [文件编号很像，怎样分清技术公开和标准要求？](../../../curriculum/retrieval.json#L466) | 1 / 2 | 4.1 |
+| [5.1 网页、数据库与原始发布](https://xkr66607.github.io/Shiwen-AI/#/semester/retrieval~5.1) | 常规 | s1（章） | [三家网站都发了同一张图，算三条证据吗？](../../../curriculum/retrieval.json#L520) | 1 / 1 | 4.2 |
+| [5.2 搜索引擎与检索日志](https://xkr66607.github.io/Shiwen-AI/#/semester/retrieval~5.2) | 常规 | s1（章） | [为什么我发给同学的搜索词，他却看不到同一结果？](../../../curriculum/retrieval.json#L555) | 1 / 1 | 未单列 |
+| [5.3 开放获取与合理利用](https://xkr66607.github.io/Shiwen-AI/#/semester/retrieval~5.3) | 常规 | s1（章） | [能免费下载的 PDF 都能直接发到公开仓库吗？](../../../curriculum/retrieval.json#L592) | 1 / 2 | 4.3 |
 
 ## 独立考核
 
