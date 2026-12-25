@@ -71,7 +71,7 @@ class SubstitutionFlow {
         val copied = "u:0→2"
         val fixed = "u:1→5"
         try {
-            tap("拍照提问")
+            tap("学习眼")
             tap("多页推导草稿")
             type("草稿名称", title)
             tap("打开空白纸")

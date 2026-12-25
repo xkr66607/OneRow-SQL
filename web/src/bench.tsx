@@ -760,10 +760,15 @@ function LabIndex() {
   return (
     <>
       <Title
-        title="我的实验"
-        subtitle="改用自己的数据。预测、核对和草稿自动留在本机。"
+        title="实验室"
+        subtitle="用自己的数据做预测或核对。实验记录和草稿自动留在本机。"
         back="today"
       />
+      <nav className="sw1-quick" aria-label="实践与研究">
+        <button onClick={()=>go('projects')}>技能与研究</button>
+        <button onClick={()=>go('films')}>网课与跟读</button>
+        <button onClick={()=>go('paths')}>实践课程</button>
+      </nav>
       <nav className="lab-menu">
         <button onClick={() => create(beginExperiment())}>
           <FlaskConical />

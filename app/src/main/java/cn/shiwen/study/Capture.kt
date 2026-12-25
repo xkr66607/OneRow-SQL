@@ -575,9 +575,31 @@ fun Capture(vm: StudyModel, r: Route, shelf: Shelf) {
             }
         }
     }
+    val hasInput = page != null || pdf != null || busy.isNotEmpty() || drawing || prompt.isNotEmpty() ||
+        text.isNotEmpty() || answer.isNotEmpty() || tip.isNotEmpty() || course.isNotEmpty() ||
+        r.opt.isNotBlank() || linked != null || r.incoming.isNotEmpty() || r.uri != null
+    DisposableEffect(r.nonce, hasInput) {
+        if (hasInput) vm.captureDraft = r.nonce
+        onDispose { if (vm.captureDraft == r.nonce) vm.captureDraft = null }
+    }
+    var leave by remember { mutableStateOf(false) }
+    fun leaveCapture() {
+        if (busy.isNotBlank()) vm.notice("正在处理，请稍后再返回。")
+        else if (hasInput) leave = true
+        else vm.back()
+    }
+    androidx.activity.compose.BackHandler(hasInput) { leaveCapture() }
+    if (leave) AlertDialog(
+        onDismissRequest = { leave = false },
+        title = { Head("离开学习眼？", 21) },
+        text = { Body("未保存的内容将丢失。") },
+        confirmButton = { Link("放弃输入", color = Red) { vm.back() } },
+        dismissButton = { Link("继续编辑") { leave = false } },
+    )
     FlowPage(
         vm,
-        if (r.opt == "cloze") "制一张学习卡" else "新建",
+        if (r.opt == "cloze") "制一张学习卡" else "学习眼",
+        onBack = { leaveCapture() },
         footer = {
             Foot {
                 Action(
@@ -597,6 +619,11 @@ fun Capture(vm: StudyModel, r: Route, shelf: Shelf) {
             }
         },
     ) {
+        if (!hasInput) {
+            val owner = shelf.desk.pages.firstOrNull()?.id
+            val active = remember(shelf) { owner?.let { StudyTasks(shelf).entry(it) } }
+            if (active != null) Link("回到学习任务") { vm.enterTask(active) }
+        }
         Head(if (page == null) "哪一行没听懂？" else "圈出想问的那一行", 21)
         if (linked != null)
             Notice(

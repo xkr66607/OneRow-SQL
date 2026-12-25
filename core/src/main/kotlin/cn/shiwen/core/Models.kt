@@ -396,6 +396,7 @@ data class Shelf(
     val degrees: List<DegreeProfile> = emptyList(),
     val volumes: List<Volume> = emptyList(),
     val workbook: Workbook = Workbook(),
+    val desk: LearningDesk = LearningDesk(),
 ) {
     fun entry(id: String) = items.firstOrNull { it.id == id }
 

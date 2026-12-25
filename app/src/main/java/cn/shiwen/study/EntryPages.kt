@@ -115,6 +115,12 @@ fun Detail(vm: StudyModel, s: Shelf, e: Entry) {
             if (pinned) Chip("已固定", Celery, Pine)
         }
         Head(e.question, if (e.question.length > 60) 18 else 24)
+        if (note == e.note && content == e.source && remember(s) { StudyTasks(s).entry(e.id) != null }) {
+            val known = s.desk.pages.any { it.id == e.id }
+            LightAction(if (known) "回到学习任务" else "从这份材料开始学习", icon = Icons.Outlined.Explore) {
+                vm.enterTask(e)
+            }
+        }
         RelatedCourses(vm, s, e)
         if (e.accessible && !e.hidden && !e.reviewSource)
             LineItem(

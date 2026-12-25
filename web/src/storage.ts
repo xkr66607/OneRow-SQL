@@ -1,6 +1,7 @@
 import { blankScratch, retiredScratch, scratch, scratchKey, type Scratch } from './step-scratch.ts'
 import { emptyMemory, memoryState, pruneMemory, type Memory } from './companion.ts'
 import { retire } from './recall.ts'
+import { reconcileDesk } from './learning-desk.ts'
 import { retainPrivateCopies } from './lineage.ts'
 import { filmId } from './film.ts'
 import { answerPhotoIds, photoKey } from './answer-evidence.ts'
@@ -54,7 +55,7 @@ export async function load() {
   const stored = await request((await db()).transaction('state').objectStore('state').get('data'))
   if (stored === undefined) return fresh()
   const state = stateSchema.parse(stored)
-  return { ...state, entries: retainPrivateCopies(state.entries) }
+  return reconcileDesk({ ...state, entries: retainPrivateCopies(state.entries) })
 }
 // Only called by the signed-in learner after choosing to preview device courses.
 // Do not switch or reuse the current account's database handle.
@@ -88,11 +89,11 @@ export class Conflict extends Error {}
 export async function commit(prev: Library, updated: Library, files: Uploads = new Map()) {
   const stamp = generationOf()
   const prior = new Map(prev.entries.map((e) => [e.id, e]))
-  const saved = stateSchema.parse({
+  const saved = reconcileDesk(stateSchema.parse({
     ...updated,
     entries: retainPrivateCopies(updated.entries).map((e) => retire(prior.get(e.id), e)),
     rev: prev.rev + 1,
-  })
+  }))
   const before = idsOf(prev.entries),
     after = idsOf(saved.entries)
   // Separate names prevent a note or restored attachment from addressing an answer photo.

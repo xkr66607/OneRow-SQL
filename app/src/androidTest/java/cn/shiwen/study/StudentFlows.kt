@@ -78,7 +78,7 @@ class StudentFlows {
 
     @Test
     fun transferIsReviewedThenTestedWithoutRevealingTheKey() {
-        hit("拍照提问")
+        hit("学习眼")
         hit("文字挖空")
         visible("想遮住的原词")
         fill(0, "物理")
@@ -173,7 +173,7 @@ class StudentFlows {
 
     @Test
     fun handwrittenWorkSurvivesDraftSubmissionAndDeletesWithItsOwner() {
-        hit("拍照提问")
+        hit("学习眼")
         hit("文字挖空")
         visible("想遮住的原词")
         hit("提问")
@@ -203,7 +203,7 @@ class StudentFlows {
 
     @Test
     fun multipleCoveredRegionsRemainHiddenUntilReveal() {
-        hit("拍照提问")
+        hit("学习眼")
         hit("文字挖空")
         visible("想遮住的原词")
         hit("手写")
@@ -244,7 +244,7 @@ class StudentFlows {
 
     @Test
     fun clozeRewriteDoesNotCreditAnIndependentAnswer() {
-        hit("拍照提问")
+        hit("学习眼")
         hit("文字挖空")
         visible("想遮住的原词")
         fill(0, "实验记录")
@@ -301,7 +301,8 @@ class StudentFlows {
             store.insert(child)
         }
         app.waitForIdle()
-        hit("继续学习")
+        hit("继续这一步")
+        hit("原资料")
         visible("引用与更正内容已折叠")
         app.onAllNodes(hasText("120", true)).assertCountEquals(0)
         hit("先自己试试")
@@ -323,6 +324,7 @@ class StudentFlows {
     }
 
     private fun ratio() {
+        hit("更多学习工具")
         hit("试用示例")
         hit("两个 120，该用哪个？")
         hit("先自己试试")
@@ -395,6 +397,7 @@ class StudentFlows {
 
     @Test
     fun historyDistinguishesReprintsAndInterview() {
+        hit("更多学习工具")
         hit("试用示例")
         hit("两篇报道，几份证据？")
         hit("先自己试试")
@@ -422,6 +425,7 @@ class StudentFlows {
 
     @Test
     fun erratumWalksAllThreeAndNeedsAuthorConsent() {
+        hit("更多学习工具")
         hit("试用示例")
         hit("同一份勘误，三种结果")
         hit("确认教师勘误，查看影响")
@@ -442,7 +446,7 @@ class StudentFlows {
 
     @Test
     fun offlineClozeCreationRetryAndCorrection() {
-        hit("拍照提问")
+        hit("学习眼")
         hit("文字挖空")
         visible("想遮住的原词")
         fill(0, "离线课堂")
@@ -541,7 +545,8 @@ class StudentFlows {
             store.settings { it.copy(enabled = true) }
             store.insert(entry)
         }
-        hit("继续学习")
+        hit("继续这一步")
+        hit("原资料")
         hit("问一问")
         visible("复核后设为换题")
         hit("这条回答存疑")
@@ -593,7 +598,7 @@ class StudentFlows {
             store.settings { it.copy(enabled = true) }
             store.insert(entry)
         }
-        hit("复习")
+        hit("复习计划")
         visible("问答待核实")
         hit("回答存疑，原有安排不变")
         visible("核对备注 · 核验基数")
@@ -613,6 +618,7 @@ class StudentFlows {
 
     @Test
     fun localTutorAndNoUnconsentedModel() {
+        hit("更多学习工具")
         hit("试用示例")
         hit("两个 120，该用哪个？")
         hit("问一问")

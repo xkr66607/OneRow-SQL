@@ -65,7 +65,7 @@ fun Today(vm: StudyModel, shelf: Shelf) {
     val hasNotes = !first
     val lastLecture = shelf.lectures.firstOrNull { it.ended && it.duration > 0 }
     Column(
-        Modifier.fillMaxSize()
+        Modifier.fillMaxHeight().widthIn(max = 800.dp).fillMaxWidth()
             .verticalScroll(rememberScrollState())
             .padding(start = Sides, end = Sides, top = 17.dp, bottom = 30.dp),
         verticalArrangement = Arrangement.spacedBy(15.dp),
@@ -76,7 +76,7 @@ fun Today(vm: StudyModel, shelf: Shelf) {
                     dayTitle(vm.today),
                     Modifier.clickable { vm.go(Place.AGENDA) }.padding(vertical = 4.dp),
                 )
-                Head(if (hasNotes) "今天接着学" else "今天学什么？", 28)
+                Head(if (hasNotes) "继续学习" else "开始学习", 27)
             }
             IconTouch(Icons.Outlined.Search, "搜索课程、笔记、疑问和录音", PaperWhite) { vm.go(Place.SEARCH) }
             Spacer(Modifier.width(7.dp))
@@ -93,91 +93,100 @@ fun Today(vm: StudyModel, shelf: Shelf) {
         }
         val study = shelf.campus
         val due = vm.catalog.due(study, vm.today)
-        if (first) StartWithQuestion(vm)
-        FocusHeading(vm, shelf, cards)
-        if (atVideo) ReturnToVideo(vm, archive, lastVideo!!)
-        StepDue(vm, shelf,focus.startsWith("step/"))
-        if (focus == "solve") PendingSheet(vm, study)
-        if (focus == "review") ReviewStrip(vm, study, due)
-        if (focus.startsWith("learn/")) CourseHero(vm, study)
-        if (focus.startsWith("project/")) ProjectLink(vm, shelf)
-        if (
-            current != null && cards.firstOrNull()?.action==null &&
-                focus in listOf("test/" + current.id, "guide/" + current.id, "item/" + current.id)
-        ) {
-            val resume = current.draft != null && !current.waitingForCheck
-            val currentGuide = current.guidance.firstOrNull { it.current(current) }
-            val guiding =
-                currentGuide != null &&
-                    !currentGuide.done &&
-                    currentGuide.tried.isNotBlank() &&
-                    !current.waitingForCheck &&
-                    current.draft?.copy(help = Aid.NONE).let { it == null || it == Work() } &&
-                    current.draftVariant == 0
-            val go =
-                when {
-                    current.waitingForCheck -> "复核材料"
-                    guiding -> "继续分步辅导"
-                    resume -> "继续作答"
-                    else -> "继续学习"
-                }
-            val course = if (current.protected) "仅本机" else current.course
-            val pinned = current.id == shelf.profile.pinned
-            Panel(bg = Pine, pad = 20, gap = 13) {
-                Row(
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(7.dp),
-                ) {
-                    Icon(
-                        if (pinned) Icons.Outlined.PushPin else Icons.Outlined.History,
-                        null,
-                        Modifier.size(18.dp),
-                        Lime,
+        val tasks = remember(shelf) { StudyTasks(shelf) }
+        val candidate = tasks.current()
+        val card = cards.firstOrNull()
+        val showTask = candidate != null && (
+            card == null || focus == "item/" + candidate.id ||
+                card.priority < 96 && tasks.desk.page(candidate).at >= card.at
+            )
+        val showPending = card != null && (!showTask || focus != "item/" + candidate?.id)
+        if (showTask || card == null) StudyFront(vm, tasks, candidate)
+        @Composable
+        fun Pending() {
+            FocusHeading(vm, shelf, cards)
+            if (atVideo) ReturnToVideo(vm, archive, lastVideo!!)
+            if (focus == "solve") PendingSheet(vm, study)
+            if (focus == "review") ReviewStrip(vm, study, due)
+            if (focus.startsWith("learn/")) CourseHero(vm, study)
+            if (focus.startsWith("project/")) ProjectLink(vm, shelf)
+            if (
+                current != null && cards.firstOrNull()?.action==null &&
+                    focus in listOf("test/" + current.id, "guide/" + current.id, "item/" + current.id)
+            ) {
+                val resume = current.draft != null && !current.waitingForCheck
+                val currentGuide = current.guidance.firstOrNull { it.current(current) }
+                val guiding =
+                    currentGuide != null &&
+                        !currentGuide.done &&
+                        currentGuide.tried.isNotBlank() &&
+                        !current.waitingForCheck &&
+                        current.draft?.copy(help = Aid.NONE).let { it == null || it == Work() } &&
+                        current.draftVariant == 0
+                val go =
+                    when {
+                        current.waitingForCheck -> "复核材料"
+                        guiding -> "继续分步辅导"
+                        resume -> "继续作答"
+                        else -> "继续学习"
+                    }
+                val course = if (current.protected) "仅本机" else current.course
+                val pinned = current.id == shelf.profile.pinned
+                Panel(bg = Pine, pad = 20, gap = 13) {
+                    Row(
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(7.dp),
+                    ) {
+                        Icon(
+                            if (pinned) Icons.Outlined.PushPin else Icons.Outlined.History,
+                            null,
+                            Modifier.size(18.dp),
+                            Lime,
+                        )
+                        Body(
+                            "继续上次  ·  " + (if (pinned) "已固定  ·  " else "") + course,
+                            13,
+                            Bud,
+                            lines = 1,
+                        )
+                    }
+                    Text(
+                        if (current.protected) "继续你的保密记录" else current.question,
+                        color = PaperWhite,
+                        fontSize = 21.sp,
+                        lineHeight = 30.sp,
+                        fontFamily = Display,
+                        maxLines = 2,
+                        overflow = TextOverflow.Ellipsis,
                     )
-                    Body(
-                        "继续上次  ·  " + (if (pinned) "已固定  ·  " else "") + course,
-                        13,
-                        Bud,
-                        lines = 1,
-                    )
-                }
-                Text(
-                    if (current.protected) "继续你的保密记录" else current.question,
-                    color = PaperWhite,
-                    fontSize = 21.sp,
-                    lineHeight = 30.sp,
-                    fontFamily = Display,
-                    maxLines = 2,
-                    overflow = TextOverflow.Ellipsis,
-                )
-                Action(
-                    go,
-                    tint = Lime,
-                    fg = Night,
-                    icon = Icons.AutoMirrored.Outlined.ArrowForward,
-                ) {
-                    if (guiding) vm.go(Place.GUIDE, current.id)
-                    else if (resume) vm.startTest(current) else vm.item(current.id)
+                    Action(
+                        go,
+                        tint = Lime,
+                        fg = Night,
+                        icon = Icons.AutoMirrored.Outlined.ArrowForward,
+                    ) {
+                        if (guiding) vm.go(Place.GUIDE, current.id)
+                        else if (resume) vm.startTest(current) else vm.item(current.id)
+                    }
                 }
             }
         }
-        HomeActions(vm, first)
-        InstantNote(vm, shelf.workbook)
-        val justRecorded = atVideo && cards.size == 1 && shelf.real.isEmpty() &&
-            shelf.workbook.visits.isEmpty() && shelf.workbook.sheets.isEmpty() && shelf.workbook.focus.skip.isBlank()
-        if (first || justRecorded) CourseHero(vm, study)
+        if (!showTask && showPending) Pending()
+        // Keep the dialog mounted until the student closes it, even once submission changes priority.
+        StepDue(vm, shelf, focus.startsWith("step/"))
+        DeskShortcuts(vm)
+        if (candidate != null) LocalStars(vm, tasks, candidate)
+        RecentStudy(vm, tasks, if (showTask) candidate?.id else null)
+        if (showTask && showPending) {
+            Section("其他待办")
+            Pending()
+        }
+        if (card == null) FocusHeading(vm, shelf, cards)
+        LearningLibrary(vm, shelf, first)
         if (shelf.workbook.joins.any { it.active } || shelf.workbook.drafts.isNotEmpty())
-            LineItem(
-                "我在学",
-                Icons.Outlined.AutoStories,
-                "已加入 " +
-                    shelf.workbook.joins.count { it.active } +
-                    " 门  ·  未交卷 " +
-                    shelf.workbook.drafts.size +
-                    " 份",
-            ) {
-                vm.go(Place.COURSES, "joined")
-            }
+            LineItem("我在学", Icons.Outlined.AutoStories,
+                "已加入 " + shelf.workbook.joins.count { it.active } + " 门  ·  未交卷 " +
+                    shelf.workbook.drafts.size + " 份") { vm.go(Place.COURSES, "joined") }
         if (!atVideo && lastVideo != null)
             LineItem("这节课标了 " + lastVideo!!.marks.size + " 处", Icons.Outlined.Videocam, "本机课堂录像") {
                 vm.go(Place.LIVE, lastVideo!!.id, "video-review")
@@ -187,7 +196,7 @@ fun Today(vm: StudyModel, shelf: Shelf) {
         val review = ready.filterNot { focus.substringAfter('/') == it.id }
 
         if (review.isNotEmpty()) {
-            Section("今日复习", "查看全部 · ${ready.size}") { vm.home(Place.REVIEW) }
+            Section("今日复习", "查看全部 · ${ready.size}") { vm.go(Place.REVIEW) }
             Column {
                 review.take(2).forEachIndexed { i, e ->
                     if (i > 0) Separation()
@@ -231,35 +240,41 @@ fun Today(vm: StudyModel, shelf: Shelf) {
                 }
             }
         }
-        StudyDoors(
-            vm,
-            shelf,
-            showLast = focus.substringBefore("/") !in setOf("lab", "paper", "reading"),
-        )
-        LineItem("学习路线", Icons.Outlined.Route, "从目标出发，分步实践与调整时间", Celery to Pine) {
-            vm.go(Place.PATHS)
-        }
-        LineItem("成长档案", Icons.Outlined.School, "按学期查看贡献、核对证明", Sky to Ocean) {
-            vm.go(Place.PORTFOLIO)
-        }
-        LineItem("学习日程", Icons.Outlined.Event, "拆通知、调时间、专注计时", Celery to Pine) {
-            vm.go(Place.AGENDA)
-        }
-        LineItem("网课与作品", Icons.Outlined.Movie, "转写、精听、插题和两次作品对照", Sky to Ocean) {
-            vm.go(Place.FILMS)
-        }
-        if (!focus.startsWith("project/")) ProjectLink(vm, shelf)
-        Panel(pad = 12, gap = 1) {
-            LineItem("我的资料", Icons.Outlined.Bookmarks, "讲义、笔记、照片和录音") { vm.go(Place.LIBRARY) }
-            LineItem("答卷与错题", Icons.AutoMirrored.Outlined.Assignment, "查看判定依据和个人错题") {
-                vm.go(Place.ANSWERS)
+        var expanded by rememberSaveable { mutableStateOf(false) }
+        Link(if (expanded) "收起更多学习工具" else "更多学习工具") { expanded = !expanded }
+        if (expanded) {
+            InstantNote(vm, shelf.workbook)
+            if (!focus.startsWith("learn/")) CourseHero(vm, study)
+            StudyDoors(
+                vm,
+                shelf,
+                showLast = focus.substringBefore("/") !in setOf("lab", "paper", "reading"),
+            )
+            LineItem("学习路线", Icons.Outlined.Route, "从目标出发，分步实践与调整时间", Celery to Pine) {
+                vm.go(Place.PATHS)
             }
-            LineItem("试用示例", Icons.Outlined.AutoStories, "统计学、史料研读、编程与勘误", Sand to Ochre) {
-                vm.go(Place.SAMPLES)
+            LineItem("成长档案", Icons.Outlined.School, "按学期查看贡献、核对证明", Sky to Ocean) {
+                vm.go(Place.PORTFOLIO)
             }
-        }
-        Link(if (study.tasksFirst) "切换为课程优先" else "切换为任务优先") {
-            vm.job { campus { it.copy(tasksFirst = !it.tasksFirst) } }
+            LineItem("学习日程", Icons.Outlined.Event, "拆通知、调时间、专注计时", Celery to Pine) {
+                vm.go(Place.AGENDA)
+            }
+            LineItem("网课与作品", Icons.Outlined.Movie, "转写、精听、插题和两次作品对照", Sky to Ocean) {
+                vm.go(Place.FILMS)
+            }
+            if (!focus.startsWith("project/")) ProjectLink(vm, shelf)
+            Panel(pad = 12, gap = 1) {
+                LineItem("考前练习", Icons.AutoMirrored.Outlined.FactCheck, "按学科或考点准备") { vm.go(Place.COURSES, "exams") }
+                LineItem("答卷与错题", Icons.AutoMirrored.Outlined.Assignment, "查看判定依据和个人错题") {
+                    vm.go(Place.ANSWERS)
+                }
+                LineItem("试用示例", Icons.Outlined.AutoStories, "统计学、史料研读、编程与勘误", Sand to Ochre) {
+                    vm.go(Place.SAMPLES)
+                }
+            }
+            Link(if (study.tasksFirst) "切换为课程优先" else "切换为任务优先") {
+                vm.job { campus { it.copy(tasksFirst = !it.tasksFirst) } }
+            }
         }
         Row(
             Modifier.fillMaxWidth().padding(top = 4.dp),
@@ -603,7 +618,7 @@ fun Reviews(vm: StudyModel, s: Shelf) {
         contentPadding = PaddingValues(start = Sides, end = Sides, top = 23.dp, bottom = 35.dp),
         verticalArrangement = Arrangement.spacedBy(14.dp),
     ) {
-        item { Head("复习", 28) }
+        item { Header(vm, "复习计划") }
         val practice =
             s.workbook.follow().filter { !it.paused && it.due <= vm.today.date().toString() }
         item { Section("分章复习", "答卷与错题") { vm.go(Place.WORKBOOK) } }

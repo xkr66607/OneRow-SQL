@@ -211,7 +211,9 @@ fun Conversation(vm: StudyModel, s: Shelf, e: Entry) {
     val history = remember(e, p.enabled) { Dialogue.history(e, p.enabled) }
     val cloud = external && cloudAvailable
     val step = cloud && mode == Teaching.STEP
+    val task = s.desk.pages.find { it.id == e.id && it.matches(e) }
     val selected = fromGuide?.takeIf { it.checked }?.segment
+        ?: task?.segment?.takeIf { vm.route.opt == "study" && vm.route.n == it && StudyTasks(s).entry(e.id) != null }
     LaunchedEffect(cloudAvailable) {
         if (!cloudAvailable) {
             external = false
@@ -385,7 +387,7 @@ fun Conversation(vm: StudyModel, s: Shelf, e: Entry) {
                     if (cloud) {
                         pending =
                             runCatching {
-                                Tutor.request(e, query.trim(), mode, attempt, selected)
+                                Tutor.request(e, query.trim(), mode, attempt, selected, restrictToSelected = vm.route.opt == "study")
                                     .copy(question = outbound)
                             }
                                 .getOrElse {
@@ -404,7 +406,18 @@ fun Conversation(vm: StudyModel, s: Shelf, e: Entry) {
             Link("回到原文") { vm.go(Place.SOURCE, e.id) }
         }
         if (!e.hidden && !e.reviewSource && !sending && !external)
-            Link("本机分步辅导 · 不用配置") { vm.go(Place.GUIDE, e.id) }
+            Link("本机分步辅导 · 不用配置") {
+                if (vm.route.opt != "study") vm.go(Place.GUIDE, e.id)
+                else if (task == null || selected == null) vm.notice("原文已变化，请回到学习任务重新选择。")
+                else {
+                    val hasLine = selected in Tutor.lines(e).indices
+                    val segment = if (hasLine) selected else -1
+                    val saved = e.guidance.find { it.current(e) && it.checked == hasLine && it.segment == segment }
+                    val guide = saved ?: Guidance.new(e).copy(checked = hasLine, segment = segment)
+                    val advice = vm.advice(StudyTasks(s), e, task)
+                    vm.openStudyGuide(e, guide, attach = saved == null, assisted = advice?.action?.id)
+                }
+            }
         if (e.protected) Notice("这条疑问只能在本机学习。", tone = Sand, icon = Icons.Outlined.Lock)
         else if (p.enabled) {
             Row(horizontalArrangement = Arrangement.spacedBy(9.dp)) {

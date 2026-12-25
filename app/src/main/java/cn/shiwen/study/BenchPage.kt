@@ -84,7 +84,7 @@ private fun BenchList(vm: StudyModel, s: Shelf) {
             vm.job { removeLab(labToRemove) }
         }
     Column(Modifier.fillMaxSize()) {
-        Header(vm, "我的实验")
+        Header(vm, "实验室")
         LazyColumn(
             contentPadding = PaddingValues(horizontal = Sides, vertical = 10.dp),
             verticalArrangement = Arrangement.spacedBy(10.dp),

@@ -282,7 +282,7 @@ export default function Capture() {
   }
   return (
     <>
-      <Title title="用我的资料提问" subtitle="先选取一段材料，或直接写下疑问。" back="today">
+      <Title title="学习眼" subtitle="拍照圈选、导入讲义或输入文字。录课堂可标记原秒。" back="today">
         <button className="outline" onClick={() => go('record')}>
           <Mic />
           录课堂

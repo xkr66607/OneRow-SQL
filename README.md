@@ -1,6 +1,27 @@
 # 拾问 · Shiwen
 
-**把没听懂的那一步留在原处。今天看一句提示，明天换个条件自己做。**
+拾问面向从本科到博士、跨专业学习的大学生。你可以从课程、课堂记录或自己的一份资料开始，学知识、练技能、做研究。切换学法时，手上的问题、选中的原句和草稿还能找回来。
+
+## 当前分支 · 第一阶段，学习任务贯通
+
+**第一阶段审查版，等待阶段确认。** 进入「学习、星图、学习眼、实验室、我的」五个入口。首次使用可以直接找课、导入材料或新建任务。回访时首页给出一个建议及理由和预计用时。当前建议来自本机规则。AI 私人教师需另接网关，未配置也可以学习。
+
+<p>
+  <img src="docs/phase1/screens/continue.png" width="31%" alt="回到上次第 2 句，建议先补一个前提">
+  <img src="docs/phase1/screens/task.png" width="31%" alt="安卓端在原任务中按当前目标练习">
+  <img src="docs/phase1/screens/stars.png" width="31%" alt="在星图中查看先修关系和原始依据">
+</p>
+
+1. 在本分支的项目根目录运行 `npm --prefix web ci --ignore-scripts` 和 `npm --prefix web run dev`，打开终端给出的地址。安卓按下方[从源码运行](#从源码运行)构建。
+2. 点「新建任务」，填「这两则报道能相互印证吗？」。材料填「甲报援引校方通报。乙报转载甲报。」。选「做研究」，记下各自的出处。
+3. 切到「练技能」或切换学法，再回「做研究」，检查之前的文字。另建一条相关任务后，可到星图添加关系。电子信息、英语表达和文史研究的完整操作见[阶段说明](docs/phase1/workspace.md)。
+
+**先用练习材料。** 学法草稿、练习自述和关系只留在本机当前学习库，不随账号同步或普通备份迁移。两端共用推荐规则。完整八种学法、六级掌握判断、连续纸笔追踪、开放建模与跨设备续做尚待后续工作。
+
+[实测与复现](docs/phase1/verification.md) · [前端复核](docs/phase1/frontend.md) · [122 项验收登记](docs/phase1/acceptance-register.csv)
+
+<details>
+<summary>已发布的历史版本 Beta 5.1、旧界面和使用示例（不含本阶段重构）</summary>
 
 [打开网页版](https://xkr66607.github.io/Shiwen-AI/)　·　[安装 Android Beta 5.1](https://github.com/xkr66607/Shiwen-AI/releases/download/shiwen-v1.0.0-beta.5.1/Shiwen-1.0.0-beta.5.1.apk)　·　[下载 Beta 5 试用材料](https://github.com/xkr66607/Shiwen-AI/releases/download/shiwen-v1.0.0-beta.5/Shiwen-Pilot-1.0.0-beta.5.zip)　·　[看 Beta 5 的六段录屏](https://github.com/xkr66607/Shiwen-AI/releases/download/shiwen-v1.0.0-beta.5/Shiwen-Walkthrough-1.0.0-beta.5.zip)　·　[静态网页包](https://github.com/xkr66607/Shiwen-AI/releases/download/shiwen-v1.0.0-beta.5.1/Shiwen-Web-1.0.0-beta.5.1.zip)　·　[发布说明与校验值](https://github.com/xkr66607/Shiwen-AI/releases/tag/shiwen-v1.0.0-beta.5.1)
 
@@ -16,7 +37,7 @@
   <img src="docs/screens/beta51-repair.png" width="31%" alt="同节另一题答对后，仍可找回漏判端点的第二步并重做">
 </p>
 
-## 第一次用，试哪一题
+### 旧版第一次用，试哪一题
 
 1. 在[找课](https://xkr66607.github.io/Shiwen-AI/#/courses)输入「高数幂级数」，点第 12.3 节。不必从第一章开始。看例题推演，自己判断区间的两个端点。
 2. 如果认为两个端点都能收敛，先代入右端点。观察这一次的分母是 `n` 还是 `n²`。回到讲义核对，再用「换情境」自己做一次。原答案、看过帮助的记录和新作答分别保留。
@@ -24,7 +45,7 @@
 
 想直接看条件如何改变答案，可以打开[我的实验](https://xkr66607.github.io/Shiwen-AI/#/labs)。在区间 [0, 2] 上，把 `y=2x−1` 改成 `y=2x−3`。定积分从 2 变成 −2，几何面积仍为 2.5。核对图形，留一道明天练的题。详见[板书、换元与循环](docs/beta5/experiment.md)。
 
-## 带什么来，能带走什么
+### 旧版资料和产出
 
 | 你手边有 | 可以试的操作 | 留下的结果 |
 | --- | --- | --- |
@@ -39,9 +60,11 @@
 
 **课程范围**按[指定教材或公开大纲](docs/beta5/sources.md)计 30 门、279 个章节组、1,113 节。课内 2,781 项，124 份模拟卷或作品考核中另有 650 项。3,431 项里有 1,923 项需要按要点自评。其中 604 节能反查到卷题，详见[逐节清单](docs/beta5/curriculum.md)与[内容复核](docs/beta5/content-review.md)。旧短课、复习包、同名班和上下册不重复计数。课程为自编，未经逐节教师审定，校内考试以任课教师通知为准。
 
+</details>
+
 ## 模型、账号与离线
 
-- **只想在本机学**　在网页的「设置与隐私」准备离线资源。保持同一浏览器、网址和资料库。安卓安装后可直接使用随包内容。删除站点数据或卸载会失去未备份记录。
+- **只想在本机学**　在网页「我的」中准备离线资源。保持同一浏览器、网址和资料库。安卓安装后可直接使用随包内容。删除站点数据或卸载会失去未备份记录。
 - **用百炼接 DeepSeek**　安装 Node.js 24，双击 [启动拾问.cmd](启动拾问.cmd) 或在根目录运行 `npm --prefix server run setup:bailian`。首次生成 `server/.env`，只需在 `DASHSCOPE_API_KEY=` 后填入自己的[百炼北京 API Key](https://help.aliyun.com/zh/model-studio/get-api-key/)。保存后再次双击启动，或运行 `npm --prefix server run local`。打开窗口显示的网址，用 8 位连接码配对，预览时核对 `DeepSeek / Bailian/deepseek-v4.1-flash-1214`。确认发送会将所选文字提交给百炼，可能计费。
 - **已有配置**　升级不会覆盖 `server/.env`。切换百炼、DeepSeek 官方或 Ollama 请看[网关说明](docs/model-service.md)。`npm --prefix server run check` 仅检查本机配置。浏览器和手机都不要填 API Key，不要把 `.env` 上传到 GitHub。
 - **给队友用**　由一位运营者按[学习账号说明](docs/beta5/account.md)启动团队服务并签发一次性注册码。异地连接需要可信 HTTPS。学生登录后连接账号模型，确认本次允许发送的选段。不要把个人网关暴露到公网。
@@ -51,11 +74,11 @@
 
 ## 从源码运行
 
-克隆完整仓库。网页也会读取共享课程、模型、字体和计算模块。只复制 `web/src` 无法构建。
+本轮代码在 `refactor/shiwen-workspace-1`。公开网页仍运行 Beta 5.1。可[下载第一阶段源码 ZIP](https://github.com/xkr66607/Shiwen-AI/archive/refs/heads/refactor/shiwen-workspace-1.zip) 并完整解压，或用下面的命令克隆到独立目录。若已解压，请在含有 `docs/phase1` 的源码根目录直接执行两条 npm 命令。网页需要共享课程、模型、字体和计算模块。
 
 ```powershell
-git clone https://github.com/xkr66607/Shiwen-AI.git
-cd Shiwen-AI
+git clone --branch refactor/shiwen-workspace-1 --single-branch https://github.com/xkr66607/Shiwen-AI.git Shiwen-AI-phase1
+cd Shiwen-AI-phase1
 npm --prefix web ci --ignore-scripts
 npm --prefix web run dev
 ```
@@ -87,10 +110,10 @@ npm --prefix server test
 | [curriculum](curriculum) · [resources](resources) · [courses](courses) · [activities](activities) | 学期课、教学依据、工具、讲义和短课 |
 | [tools](tools) | 课程复算、音视频准备、试用包、录屏和验证 |
 
-## 交付核对
+## Beta 5.1 历史记录
 
 [第六次反馈与复验](docs/beta5/review-6.md)　·　[下载逐项结果 JSON](https://github.com/xkr66607/Shiwen-AI/releases/download/shiwen-v1.0.0-beta.5.1/Shiwen-1.0.0-beta.5.1-checks.json)　·　[六条任务与缺口](docs/beta5/acceptance.md)　·　[16 个模块与 20 项扩展](docs/beta5/module-checks.md)　·　[网络与离线](docs/beta5/network-checks.md)　·　[操作对照](docs/beta5/comparison.md)　·　[复测记录](docs/beta5/validation.md)　·　[路线图](docs/roadmap.md)
 
 本版用于试用。浏览器自动化、安卓模拟器、合成音视频和代码验算各有适用范围。真实学生的长期效果、实体手机录课表现、校方系统对接和正式服务运维尚未验证。
 
-请从最新 `main` 创建协作分支。不要提交真实学生资料、内部课件、账号、服务口令、密钥、签名文件或本机数据库。自编源码按 [MIT](LICENSE) 开源，依赖与资源另见[第三方说明](THIRD_PARTY_NOTICES.md)。[技术结构](docs/architecture.md) · [Beta 4.2 记录](docs/beta42/validation.md) · [早期示例](docs/walkthrough.md)
+参与本阶段开发前，请核对分支与提交。不要提交真实学生资料、内部课件、账号、服务口令、密钥、签名文件或本机数据库。自编源码按 [MIT](LICENSE) 开源，依赖与资源另见[第三方说明](THIRD_PARTY_NOTICES.md)。[技术结构](docs/architecture.md) · [Beta 4.2 记录](docs/beta42/validation.md) · [早期示例](docs/walkthrough.md)

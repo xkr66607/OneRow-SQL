@@ -74,6 +74,9 @@ class MainActivity : ComponentActivity() {
 
 enum class Place {
     TODAY,
+    NEW_STUDY,
+    STUDY_TASK,
+    STARS,
     TOOLS,
     RECALL,
     LOCKER,
@@ -159,6 +162,7 @@ class StudyModel(app: Application) : AndroidViewModel(app) {
     lateinit var semesters: List<CourseInfo>
         private set
 
+    lateinit var studyPolicy: StudyPolicy
     lateinit var tools: List<StudentTool>
     lateinit var fieldGuide: List<SubjectView>
     lateinit var handbook: Handbook
@@ -173,6 +177,7 @@ class StudyModel(app: Application) : AndroidViewModel(app) {
     lateinit var packs: Map<String, RoomPack>
         private set
 
+    var captureDraft by mutableStateOf<String?>(null)
     var contentReady by mutableStateOf(false)
         private set
 
@@ -203,6 +208,7 @@ class StudyModel(app: Application) : AndroidViewModel(app) {
                 fun asset(name: String) =
                     assets.open(name + ".json").bufferedReader().use { it.readText() }
                 semesters = codec.decodeFromString(asset("curriculum/directory"))
+                studyPolicy = codec.decodeFromString(asset("study-actions"))
                 tools = codec.decodeFromString(asset("tools"))
                 fieldGuide = codec.decodeFromString(asset("fieldguide"))
                 lexicon = Lexicon(codec.decodeFromString<List<TermCard>>(asset("lexicon")))
@@ -415,7 +421,10 @@ private fun LibraryApp(vm: StudyModel) {
                                     label = "页面切换",
                                 ) { r ->
                                     if (r.place != Place.LOCKER || current.place == Place.LOCKER)
-                                        PageContent(r, shelf, vm)
+                                        Column(Modifier.fillMaxSize()) {
+                                            StudyReturn(vm, shelf, r)
+                                            Box(Modifier.weight(1f).fillMaxWidth(), contentAlignment = Alignment.TopCenter) { PageContent(r, shelf, vm) }
+                                        }
                                 }
                         }
                     }
@@ -424,13 +433,13 @@ private fun LibraryApp(vm: StudyModel) {
                         Snackbar(it, containerColor = Ink, contentColor = PaperWhite)
                     }
                     if (
-                        ready &&
+                        ready && current.nonce != vm.captureDraft &&
                             current.place in
                                 listOf(
                                     Place.TODAY,
-                                    Place.COURSES,
-                                    Place.LIBRARY,
-                                    Place.REVIEW,
+                                    Place.STARS,
+                                    Place.LABS,
+                                    Place.CAPTURE,
                                     Place.ME,
                                 )
                     )
@@ -453,6 +462,9 @@ private fun LibraryApp(vm: StudyModel) {
 private fun PageContent(r: Route, shelf: Shelf, vm: StudyModel) {
     val e = shelf.entry(r.id)
     when (r.place) {
+        Place.NEW_STUDY -> CreateStudy(vm)
+        Place.STUDY_TASK -> StudyEditor(vm, shelf, r.id)
+        Place.STARS -> StudyStars(vm, shelf, r.id)
         Place.TOOLS -> ToolPage(vm, shelf)
         Place.TODAY -> {
             val activeLecture by LectureService.state.collectAsStateWithLifecycle()

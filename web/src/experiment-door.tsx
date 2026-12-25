@@ -2,11 +2,11 @@ import { useRef } from 'react'
 import { FlaskConical } from 'lucide-react'
 import { useApp } from './ui.tsx'
 import { sentences, type Entry } from './model.ts'
-import { currentGuide, type Session } from './guide.ts'
+import { currentGuide, storeGuide, type Session } from './guide.ts'
 import { beginExperiment, inferInput } from './experiments.ts'
 import { sheetFor } from './traces.ts'
 
-export default function ExperimentDoor({ e, session: s }: { e: Entry; session: Session }) {
+export default function ExperimentDoor({ e, session: s, attach=false }: { e: Entry; session: Session; attach?: boolean }) {
   const { save, go, lib } = useApp()
   const active = useRef(false)
   const old = lib.benches.list.find(
@@ -56,11 +56,12 @@ export default function ExperimentDoor({ e, session: s }: { e: Entry; session: S
           r.local !== e.local ||
           !!r.attempts.at(-1)?.dispute ||
           !currentGuide(r, s) ||
-          !r.guidance?.some((g) => g.id === s.id && g.at === s.at)
+          (!attach&&!r.guidance?.some((g) => g.id === s.id && g.at === s.at)) || (attach && (r.draft?.help==='none' || r.local || r.updated!==e.updated))
         )
           throw Error('原句已变，请先核对。')
         if (d.benches.list.length >= 400) throw Error('请先整理已存实验。')
-        return { ...d, benches: { ...d.benches, list: [row, ...d.benches.list] } }
+        return { ...d, entries:attach?d.entries.map(x=>x.id===r.id?storeGuide(r,s):x):d.entries,
+          benches: { ...d.benches, list: [row, ...d.benches.list] } }
       })
       if (ok && hash === location.hash) go('lab/' + row.id)
     } finally {

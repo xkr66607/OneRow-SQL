@@ -27,10 +27,10 @@ with scenario("first-results") as app:
             p.on("request", lambda r: calls.append(r.method) if r.method not in ("HEAD", "GET") else None)
             begin = time.perf_counter()
             p.goto(app.base, wait_until="domcontentloaded")
-            expect(app.btn("找课程学").first).to_be_visible()
+            expect(app.btn("直接找课").first).to_be_visible()
             home = time.perf_counter()
             if task == "section":
-                app.hit("找课程学")
+                app.hit("直接找课")
                 app.field("查找公共课程").fill("高数幂级数")
                 p.locator(".sw-matches button").filter(has_text="12.3").first.click()
                 expect(p.locator(".sw-section-index")).to_have_text("第 12.3 节")
@@ -41,7 +41,7 @@ with scenario("first-results") as app:
                 app.hit("推演 · 第 1 步")
                 steps = 5
             else:
-                p.get_by_role("button",name=re.compile("^我的实验")).first.click()
+                app.hit("做实验")
                 p.get_by_role("button", name=re.compile("^跑一段循环")).first.click()
                 app.hit("推演我的 Python")
                 app.field("我的 Python 代码").fill(source)

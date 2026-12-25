@@ -16,7 +16,7 @@ import cn.shiwen.core.*
 import kotlin.math.*
 
 @Composable
-fun ExperimentDoor(vm: StudyModel, e: Entry, g: Guidance, labs: List<LabNote>) {
+fun ExperimentDoor(vm: StudyModel, e: Entry, g: Guidance, labs: List<LabNote>, attach: Boolean = false) {
     val ref =
         ExperimentRef(
             e.id,
@@ -37,7 +37,7 @@ fun ExperimentDoor(vm: StudyModel, e: Entry, g: Guidance, labs: List<LabNote>) {
             val mode =
                 if (e.protected) ExperimentMode.CURVE
                 else
-                    ref.candidate(e)?.mode
+                    ref.candidate(if (attach) g.attach(e) else e)?.mode
                         ?: when {
                             Regex("位移|路程").containsMatchIn(g.question) -> ExperimentMode.MOTION
                             "矩阵" in g.question -> ExperimentMode.MATRIX
@@ -49,7 +49,7 @@ fun ExperimentDoor(vm: StudyModel, e: Entry, g: Guidance, labs: List<LabNote>) {
             creating = true
             vm.job {
                 try {
-                    openLab(lab)
+                    openLab(lab, if (attach) g else null)
                     if (vm.route.nonce == route) vm.go(Place.LAB, lab.id)
                 } finally {
                     creating = false

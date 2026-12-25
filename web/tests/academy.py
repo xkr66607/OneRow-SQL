@@ -36,6 +36,7 @@ with scenario("academy") as app:
     sent = []
     p.on("request", lambda r: sent.append(r.url) if r.method == "POST" else None)
     app.goto()
+    p.locator(".sw1-more > summary").click()
     app.see("方程组何时无解")
     app.shot("start")
     assert "今天没有到期任务" not in p.locator("body").inner_text()
@@ -47,6 +48,7 @@ with scenario("academy") as app:
     ctx.set_offline(True)
     p.reload(wait_until="networkidle")
     app.see("离线使用中")
+    p.locator(".sw1-more > summary").click()
     app.btn("开始这一课").tap()
     app.see("相交 · 唯一解")
     app.btn("减小系数 a").tap()
@@ -128,6 +130,7 @@ with scenario("academy") as app:
     content = download.value.path().read_text(encoding="utf8")
     assert all(t["title"] in content for t in data["lessons"]) and note not in content
     app.goto("today")
+    p.locator(".sw1-more > summary").click()
     app.hit("考前练习")
     app.hit("短课组卷 5 科 · 15 节")
     app.hit("期中模拟")
@@ -174,6 +177,7 @@ with scenario("academy") as app:
         "leave preserves annotations, reference excludes private note, custom B paper, timer auto-finish, wrong-only retry"
     )
     app.goto()
+    p.locator(".sw1-more > summary").click()
     app.field("随手记下疑问").fill("线程为什么还要独立的栈？")
     app.hit("保存疑问")
     app.hit("提示一步")
@@ -210,7 +214,7 @@ with scenario("academy") as app:
     )
     app.page = p = app.newtab(ctx)
     app.goto()
-    btn = app.btn("开始这一课")
+    btn = app.btn("直接找课")
     box = btn.bounding_box()
     p.mouse.move(box["x"] + 10, box["y"] + 12)
     p.mouse.down()
@@ -219,12 +223,14 @@ with scenario("academy") as app:
     p.mouse.up()
     assert "#/today" in p.url
     app.shot("course-first")
-    p.locator(".viewmode").click()
-    app.see("首页布局 · 任务优先")
+    p.locator(".sw1-more > summary").click()
+    app.hit("其他待办 · 切换为任务优先")
+    app.see("其他待办 · 切换为课程优先")
     app.shot("task-first")
     p.reload(wait_until="networkidle")
-    app.see("首页布局 · 任务优先")
-    app.hit("找课程学")
+    p.locator(".sw1-more > summary").click()
+    app.see("其他待办 · 切换为课程优先")
+    app.hit("直接找课")
     app.hit("互动短课 5 科 · 15 节")
     p.locator(".booklist .course-line").first.click()
     app.hit("考前练习")
@@ -261,7 +267,7 @@ with scenario("academy") as app:
                     if dest.startswith("course/")
                     else ".recap"
                     if dest == "history"
-                    else ".dashboard"
+                    else ".sw1-head"
                     if dest == "today"
                     else ".study-tasks"
                 )

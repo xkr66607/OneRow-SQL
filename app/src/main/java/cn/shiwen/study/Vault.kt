@@ -119,7 +119,7 @@ class Vault(private val ctx: Context, private val label: String = "study") :
         val encoded = text.encodeToByteArray()
         // A large exam can exceed CursorWindow even though each individual answer is small.
         // The encrypted manifest and all pieces are written in the same SQLite transaction.
-        val canSplit = type in setOf("wb-drafts", "wb-sheets", "item")
+        val canSplit = type in setOf("wb-drafts", "wb-sheets", "item", "study-desk")
         val raw =
             if (encoded.size >= 1_200_000 && canSplit) {
                 check(writableDatabase.inTransaction())
@@ -251,6 +251,8 @@ class Vault(private val ctx: Context, private val label: String = "study") :
     fun put(item: Entry) = put(item.id, "item", item.touched, codec.encodeToString(item))
 
     fun put(item: Lecture) = put(item.id, "lecture", item.at, codec.encodeToString(item))
+
+    fun put(value: LearningDesk) = put("study-desk", "study-desk", 0L, codec.encodeToString(value))
 
     fun put(p: Profile) = put("settings", "settings", 0L, codec.encodeToString(p))
 
@@ -496,6 +498,7 @@ class Vault(private val ctx: Context, private val label: String = "study") :
         val wbdates = mutableListOf<CourseDate>()
         val wbissues = mutableListOf<CourseIssue>()
         var wbFocus = BookFocus()
+        var desk = LearningDesk()
         val degrees = mutableListOf<DegreeProfile>()
         var withdrawn = emptyList<String>()
         val todos = mutableListOf<Todo>()
@@ -536,6 +539,7 @@ class Vault(private val ctx: Context, private val label: String = "study") :
                         "wb-dates" -> wbdates.add(codec.decodeFromString<CourseDate>(s))
                         "wb-issues" -> wbissues.add(codec.decodeFromString<CourseIssue>(s))
                         "wb-focus" -> wbFocus = codec.decodeFromString(s)
+                        "study-desk" -> desk = codec.decodeFromString(s)
                         "degree" -> degrees.add(codec.decodeFromString<DegreeProfile>(s))
                         "warmup" -> warmups.add(codec.decodeFromString<Warmup>(s))
                         "term" -> agenda = codec.decodeFromString(s)
@@ -594,6 +598,7 @@ class Vault(private val ctx: Context, private val label: String = "study") :
                 wbissues,
                 wbFocus,
             ),
+            desk.prune(items),
         )
     }
 
@@ -671,6 +676,9 @@ class Store private constructor(ctx: Context, label: String = "study") {
             var updated = before
             db.transaction {
                 updated = TeachingMemory.keep(before,block(before),db::put)
+                val desk = updated.desk.prune(updated.items)
+                if (desk != before.desk) db.put(desk)
+                updated = updated.copy(desk = desk)
                 StepScratch.retired(before.items, updated.items).forEach(db::remove)
             }
             data.value = updated
@@ -733,6 +741,19 @@ class Store private constructor(ctx: Context, label: String = "study") {
         db.writeLibrary(owner, before, next, prior, check)
         if (!guard()) throw LibraryEdited()
         next
+    }
+
+    // Store only account-local progress. Source and model permissions remain with the entry.
+    suspend fun study(change: (StudyTasks) -> LearningDesk) = write { s ->
+        s.copy(desk = change(StudyTasks(s)))
+    }
+
+    suspend fun startStudy(e: Entry, goal: String) = write { s ->
+        require(s.entry(e.id) == null && !e.sample && e.kind == Kind.NOTE && e.question.isNotBlank())
+        val next = s.copy(items = listOf(e) + s.items)
+        val desk = StudyTasks(next).edit(e) { it.copy(goal = goal) }
+        db.put(e)
+        next.copy(desk = desk)
     }
 
     suspend fun workbook(change: (Workbook) -> Workbook) = write { before ->
@@ -920,11 +941,19 @@ class Store private constructor(ctx: Context, label: String = "study") {
         )
     }
 
-    suspend fun openLab(item: LabNote) = write { before ->
+    suspend fun openLab(item: LabNote, attach: Guidance? = null) = write { before ->
         check(before.labs.none { it.id == item.id } && before.labs.size < 400)
-        item.experiment?.parent?.let { check(it.valid(before.entry(it.id))) }
+        val ref = item.experiment?.parent
+        val updated = if (attach != null) {
+            val e = checkNotNull(StudyTasks(before).entry(checkNotNull(ref).id))
+            check(e.guidance.none { it.id == attach.id })
+            val next = attach.attach(e)
+            db.put(next)
+            before.copy(items = before.items.map { if (it.id == e.id) next else it })
+        } else before
+        ref?.let { check(it.valid(updated.entry(it.id))) }
         db.put(item)
-        before.copy(labs = listOf(item) + before.labs)
+        updated.copy(labs = listOf(item) + updated.labs)
     }
 
     suspend fun lab(id: String, change: (LabNote) -> LabNote) = write { before ->
